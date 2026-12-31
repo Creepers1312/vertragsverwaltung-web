@@ -65,6 +65,65 @@ const passwort = 'Test-Passwort-123';
     await noa.getByRole('heading', { name: 'Personen' }).waitFor();
     assert.equal(await noa.getByRole('button', { name: 'Person einladen' }).count(), 0, 'Mitglieder dürfen nicht einladen');
 
+    // Vertrag eintragen: Vorgaben, Berechnung, Bestätigung
+    await kim.getByRole('link', { name: 'Verträge' }).click();
+    await kim.getByRole('link', { name: 'Neuer Vertrag' }).click();
+    await kim.getByLabel('Versicherung', { exact: true }).check();
+    assert.equal(await kim.getByLabel('Kündigungsfrist', { exact: true }).inputValue(), '3');
+    await kim.getByLabel('Name', { exact: true }).fill('Privathaftpflicht');
+    await kim.getByLabel('Anbieter').fill('Musterversicherung');
+    await kim.getByLabel('Betrag in Euro').fill('abc');
+    await kim.getByLabel('Zahlung').selectOption('jährlich');
+    await kim.getByLabel('Vertragsbeginn').fill('2019-04-01');
+    await kim.getByLabel('Wer kümmert sich darum?').selectOption('Noa');
+    await kim.getByText('Mit üblichen Werten vorbelegt.').waitFor();
+    await bild(kim, 'vertrag-neu');
+    await kim.getByRole('button', { name: 'Speichern' }).click();
+    await kim.getByText('Bitte einen Betrag wie 12,99 angeben.').waitFor();
+    await kim.getByLabel('Betrag in Euro').fill('68,50');
+    await kim.getByRole('button', { name: 'Speichern' }).click();
+    await kim.getByRole('heading', { name: 'Kündigen bis 31.12.' }).waitFor();
+    await kim.getByText('um 12 Monate. Das kostet 68,50 €.').waitFor();
+    await bild(kim, 'vertrag');
+    await kim.getByRole('button', { name: 'Angaben stimmen' }).click();
+    await kim.getByText('Die Frist gilt jetzt als geprüft.').waitFor();
+
+    // Ein privater Vertrag bleibt privat, auch vor dem Verwalter
+    await noa.getByRole('link', { name: 'Verträge' }).click();
+    await noa.getByText('Privathaftpflicht').waitFor();
+    await noa.getByRole('link', { name: 'Neuer Vertrag' }).click();
+    await noa.getByLabel('Abo', { exact: true }).check();
+    await noa.getByLabel('Name', { exact: true }).fill('Geschenk');
+    await noa.getByLabel('Wer darf den Vertrag sehen?').selectOption('Nur ich');
+    await bild(noa, 'mobil-neu');
+    await noa.getByRole('button', { name: 'Speichern' }).click();
+    await noa.getByRole('heading', { name: 'Angaben fehlen' }).waitFor();
+    const privat = noa.url();
+    await noa.getByRole('link', { name: 'Verträge', exact: true }).click();
+    await noa.getByText('Geschenk').waitFor();
+    await bild(noa, 'mobil-liste');
+    const listenbreite = await noa.evaluate(() => document.documentElement.scrollWidth);
+    assert.ok(listenbreite <= 390, `Vertragsliste ist auf dem Smartphone ${listenbreite} px breit`);
+    await kim.getByRole('link', { name: 'Verträge', exact: true }).click();
+    await kim.getByLabel('Suchen').fill('muster noa');
+    await kim.getByText('Privathaftpflicht').waitFor();
+    assert.equal(await kim.getByText('Geschenk').count(), 0, 'Private Verträge sind für andere unsichtbar');
+    await kim.goto(privat);
+    await kim.getByRole('heading', { name: 'Nicht gefunden' }).waitFor();
+
+    // Papierkorb und zurück
+    await kim.goto(`${basis}/vertraege`);
+    await kim.getByRole('link', { name: 'Privathaftpflicht' }).click();
+    await kim.getByRole('button', { name: 'Vertrag löschen' }).click();
+    await kim.getByRole('button', { name: 'In den Papierkorb legen' }).click();
+    await kim.getByRole('link', { name: 'Papierkorb (1)' }).click();
+    await kim.getByRole('button', { name: 'Privathaftpflicht wiederherstellen' }).click();
+    await kim.getByText('Der Vertrag ist wieder da.').waitFor();
+    await kim.getByRole('link', { name: 'Übersicht' }).click();
+    await kim.getByText('In den nächsten 90 Tagen').waitFor();
+    await bild(kim, 'uebersicht-voll');
+    await kim.goto(`${basis}/einstellungen/haushalt`);
+
     // Letzter Verwalter bleibt, entfernte Personen verlieren den Zugang sofort
     await kim.reload();
     const person = (name) => kim.locator('.person', { hasText: name });

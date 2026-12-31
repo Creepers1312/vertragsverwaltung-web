@@ -3,6 +3,16 @@ defineProps({ name: { type: String, required: true } });
 const formen = {
     uebersicht: 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z',
     einstellungen: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4',
+    vertraege: 'M8 4h11v13H8zM5 8v12h11M11 8h5M11 12h5',
+    versicherung: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z',
+    internet: 'M3 9c6-5 12-5 18 0M6 13c4-3 8-3 12 0M9 17c2-1.5 4-1.5 6 0',
+    mobilfunk: 'M7 3h10v18H7zM11 18h2',
+    energie: 'M13 3L5 14h6l-1 7 8-11h-6z',
+    wohnen: 'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',
+    abo: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14',
+    freizeit: 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12',
+    finanzen: 'M3 9l9-5 9 5zM5 9v9M10 9v9M14 9v9M19 9v9M3 20h18',
+    sonstiges: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
     vertrag: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
 };
 </script>
