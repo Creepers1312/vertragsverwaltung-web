@@ -10,7 +10,8 @@
   `HaushaltSetzen`) und `$ich->mandant->…()`, nie über eine ID aus der Anfrage allein. Für jede neue Route einen Test mit
   fremdem Haushalt ergänzen. Verträge immer über `$ich->vertraege()`, nie über `$mandant->vertraege()`,
   sonst werden private Verträge sichtbar. Tabellen mit Vertragsdaten bekommen zusätzlich Zeilenregeln in PostgreSQL
-  (`app.mandant`, `app.person`, gesetzt in `HaushaltSetzen`). Hintergrundaufgaben müssen beides selbst setzen.
+  (`app.mandant`, `app.person`, gesetzt mit `Zugriff::als()`). Hintergrundaufgaben rufen das je Person selbst auf und
+  danach `Zugriff::niemand()`. Benachrichtigungen mit Vertragsdaten sind `ShouldBeEncrypted`.
 - **Fristen** rechnet nur `App\Support\Frist`, jede Änderung dort mit einem Fall in `tests/Unit/FristTest.php`. Status und
   mögliche Schritte bestimmt `App\Support\Lage`. Änderungen am Vertrag mit `$vertrag->festhalten()` in den Verlauf schreiben.
 - **Datenbankrollen:** Migrationen laufen als Eigentümer (`einrichten`), die Anwendung als `<DB_USERNAME>_app` ohne

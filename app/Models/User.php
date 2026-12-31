@@ -13,18 +13,18 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'email', 'password', 'darstellung'])]
+#[Fillable(['name', 'email', 'password', 'darstellung', 'erinnerung_tage'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    protected $attributes = ['darstellung' => 'dunkel'];
+    protected $attributes = ['darstellung' => 'dunkel', 'erinnerung_tage' => '[60, 30, 7, 1]'];
 
     protected function casts(): array
     {
-        return ['password' => 'hashed'];
+        return ['password' => 'hashed', 'erinnerung_tage' => 'array'];
     }
 
     /** E-Mail-Adressen immer klein, damit Anmeldung und Eindeutigkeit nicht an der Schreibweise hängen */

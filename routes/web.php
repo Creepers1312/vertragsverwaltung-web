@@ -47,6 +47,7 @@ Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use (
     Route::get('/einstellungen/haushalt', [PersonenController::class, 'zeigen'])->name('haushalt');
     Route::put('/einstellungen/profil', [KontoController::class, 'profil']);
     Route::put('/einstellungen/passwort', [KontoController::class, 'passwort'])->middleware('throttle:zugang');
+    Route::put('/einstellungen/erinnerungen', [KontoController::class, 'erinnerungen']);
     Route::put('/einstellungen/darstellung', [KontoController::class, 'darstellung']);
 
     Route::middleware('verwalter')->group(function () use ($id) {
