@@ -1,0 +1,111 @@
+# Vertragsverwaltung – Docker Compose
+#
+#   db           PostgreSQL, nur im internen Netz erreichbar, kein Port nach außen
+#   einrichten   legt beim Start Tabellen, Rolle und Rechte an und beendet sich
+#   web          Webanwendung (Port WEB_PORT)
+#   hintergrund  E-Mails und regelmäßige Aufgaben
+#
+# Einstellungen stehen in der .env – am einfachsten mit ./deploy.sh anlegen.
+
+name: ${COMPOSE_PROJECT_NAME:-vertragsverwaltung}
+
+x-dienst: &dienst
+  image: ${COMPOSE_PROJECT_NAME:-vertragsverwaltung}:lokal
+  pull_policy: never   # wird vom Dienst einrichten gebaut
+  init: true
+  # Gehärtet: keine Linux-Sonderrechte, keine Rechteausweitung, Dateisystem schreibgeschützt
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: ["/tmp:size=64m,mode=1777"]
+  logging: &logging
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+x-umgebung: &umgebung
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_NAME: ${APP_NAME:-Vertragsverwaltung}
+  APP_URL: ${APP_URL:?APP_URL fehlt - bitte ./deploy.sh ausführen}
+  APP_KEY: ${APP_KEY:?APP_KEY fehlt - bitte ./deploy.sh ausführen}
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+  TZ: ${TZ:-Europe/Berlin}
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: warning
+  DB_HOST: db
+  DB_DATABASE: ${DB_DATABASE:-vertragsverwaltung}
+  MAIL_HOST: ${MAIL_HOST:-}
+  MAIL_PORT: ${MAIL_PORT:-587}
+  MAIL_USERNAME: ${MAIL_USERNAME:-}
+  MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+  MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-vertragsverwaltung@example.com}
+  MAIL_FROM_NAME: ${APP_NAME:-Vertragsverwaltung}
+
+services:
+  db:
+    image: ${DB_IMAGE:-postgres:18-alpine}
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    shm_size: 128m
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-vertragsverwaltung}
+      POSTGRES_USER: ${DB_USERNAME:-vertragsverwaltung}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt - bitte ./deploy.sh ausführen}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      # Im Projektordner statt in einem Docker-Volume: überlebt auch „docker compose down -v“
+      - ${DATEN_DIR:-./daten}/postgres:/var/lib/postgresql
+    networks: [intern]
+    healthcheck:
+      # Über TCP: der vorläufige Server während der Ersteinrichtung zählt noch nicht
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  einrichten:
+    <<: *dienst
+    build: { context: ., dockerfile: docker/Dockerfile }
+    restart: "no"
+    command: ["einrichten"]
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      <<: *umgebung
+      DB_USERNAME: ${DB_USERNAME:-vertragsverwaltung}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt}
+      DB_APP_USERNAME: ${DB_USERNAME:-vertragsverwaltung}_app
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?DB_APP_PASSWORD fehlt}
+    networks: [intern]
+
+  web:
+    <<: *dienst
+    restart: unless-stopped
+    depends_on: &fertig
+      einrichten: { condition: service_completed_successfully }
+    environment: &app
+      <<: *umgebung
+      DB_USERNAME: ${DB_USERNAME:-vertragsverwaltung}_app
+      DB_PASSWORD: ${DB_APP_PASSWORD:?DB_APP_PASSWORD fehlt}
+    ports: ["${WEB_BIND:-0.0.0.0}:${WEB_PORT:-8090}:8080"]
+    networks: [intern, extern]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/up"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      start_interval: 1s
+
+  hintergrund:
+    <<: *dienst
+    restart: unless-stopped
+    command: ["hintergrund"]
+    depends_on: *fertig
+    environment: *app
+    networks: [intern, extern]
+
+networks:
+  intern: { internal: true }
+  extern: {}

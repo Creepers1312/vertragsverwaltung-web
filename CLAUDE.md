@@ -1,0 +1,17 @@
+# Projektnotizen für Claude Code
+
+> **Das Repository ist öffentlich.** Keine echten Vertragsdaten, Namen, Adressen, Domains oder Zugangsdaten in Code, Tests,
+> Bildern, Commits oder Pull Requests. Beispiele mit `example.com`, `example.test` und „Familie Muster“.
+
+- Oberfläche, Doku, Commits und Pull Requests auf Deutsch, Anrede „du“, ohne Fachjargon.
+- Fachbegriffe im Code auf Deutsch (`Mandant`, `Mitgliedschaft`, `Einladung`), Laravel-Begriffe bleiben englisch.
+- Ein Entwicklungsschritt je Pull Request.
+- **Trennung:** Alles Fachliche gehört zu einem Mandanten. Zugriffe laufen über `Mitgliedschaft $ich` (gesetzt von
+  `HaushaltSetzen`) und `$ich->mandant->…()`, nie über eine ID aus der Anfrage allein. Für jede neue Route einen Test mit
+  fremdem Haushalt ergänzen. Die Tabellen für Verträge bekommen zusätzlich Zeilenregeln in PostgreSQL.
+- **Datenbankrollen:** Migrationen laufen als Eigentümer (`einrichten`), die Anwendung als `<DB_USERNAME>_app` ohne
+  Schema-Rechte und ohne `BYPASSRLS` (`app:datenbankrolle` gleicht die Rechte nach jeder Migration ab).
+- **Content-Security-Policy** ohne `unsafe-inline`: keine Inline-Skripte, keine `style`-Attribute in Blade, nichts von fremden Servern.
+- Benachrichtigungen mit Zugangslink sind `ShouldBeEncrypted`; solche Adressen stehen nicht im Zugriffsprotokoll.
+- Neue Einstellungen in `.env.example` und `docker-compose.yml` ergänzen; `deploy.sh` trägt sie bei Updates in die `.env` nach.
+- Vor dem Pull Request: `vendor/bin/pint`, `vendor/bin/phpunit`, `npm run build`, bei Änderungen an der Oberfläche der Browser-Test.

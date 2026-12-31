@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Models\Mitgliedschaft;
+use Illuminate\Http\Request;
+use Inertia\Middleware;
+
+class HandleInertiaRequests extends Middleware
+{
+    protected $rootView = 'app';
+
+    /** Daten, die jede Seite bekommt */
+    public function share(Request $request): array
+    {
+        return [
+            ...parent::share($request),
+            'app' => ['name' => config('app.name')],
+            'ich' => fn () => $request->user()?->only('id', 'name', 'email', 'darstellung'),
+            'haushalt' => function () {
+                if (! app()->bound(Mitgliedschaft::class)) {
+                    return null;
+                }
+                $m = app(Mitgliedschaft::class);
+
+                return ['name' => $m->mandant->name, 'verwalter' => $m->istVerwalter()];
+            },
+            'meldung' => fn () => $request->session()->get('meldung'),
+        ];
+    }
+}
