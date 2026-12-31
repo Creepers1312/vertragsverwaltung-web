@@ -27,6 +27,7 @@ Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use (
     Route::get('/', fn () => Inertia::render('Uebersicht'))->name('uebersicht');
 
     Route::get('/einstellungen', [KontoController::class, 'zeigen'])->name('einstellungen');
+    Route::get('/einstellungen/haushalt', [PersonenController::class, 'zeigen'])->name('haushalt');
     Route::put('/einstellungen/profil', [KontoController::class, 'profil']);
     Route::put('/einstellungen/passwort', [KontoController::class, 'passwort'])->middleware('throttle:zugang');
     Route::put('/einstellungen/darstellung', [KontoController::class, 'darstellung']);

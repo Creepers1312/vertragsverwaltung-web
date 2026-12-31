@@ -35,10 +35,18 @@ const passwort = 'Test-Passwort-123';
     await bild(kim, 'uebersicht');
 
     await kim.getByRole('link', { name: 'Einstellungen' }).click();
+    await kim.getByRole('button', { name: 'Name: Ändern' }).click();
+    await kim.getByLabel('Name', { exact: true }).fill('Kim M.');
+    await kim.getByRole('button', { name: 'Speichern' }).click();
+    await kim.getByText('Dein Name ist gespeichert.').waitFor();
+    await bild(kim, 'konto');
+    await kim.getByRole('link', { name: 'Haushalt und Personen' }).click();
+    await kim.getByRole('button', { name: 'Person einladen' }).click();
+    await bild(kim, 'einladen');
     await kim.getByLabel('E-Mail-Adresse', { exact: true }).fill('noa@example.test');
-    await kim.getByRole('button', { name: 'Einladen' }).click();
+    await kim.getByRole('button', { name: 'Einladen', exact: true }).click();
     const zweiterLink = await kim.getByLabel('Einladungslink').inputValue();
-    await bild(kim, 'einstellungen');
+    await bild(kim, 'haushalt');
 
     const noa = await neu({ viewport: { width: 390, height: 844 } });
     await noa.goto(zweiterLink);
@@ -48,20 +56,23 @@ const passwort = 'Test-Passwort-123';
     await noa.getByRole('button', { name: 'Zugang einrichten' }).click();
     await noa.getByRole('heading', { name: 'Hallo Noa' }).waitFor();
     await noa.getByRole('link', { name: 'Einstellungen' }).click();
-    await noa.getByRole('heading', { name: 'Personen im Haushalt' }).waitFor();
-    assert.equal(await noa.getByRole('heading', { name: 'Person einladen' }).count(), 0, 'Mitglieder dürfen nicht einladen');
     await noa.getByRole('button', { name: 'Hell', exact: true }).click();
     await noa.waitForFunction(() => document.documentElement.dataset.darstellung === 'hell');
     const breite = await noa.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(breite <= 390, `Seite ist auf dem Smartphone ${breite} px breit`);
     await bild(noa, 'mobil');
+    await noa.getByRole('link', { name: 'Haushalt und Personen' }).click();
+    await noa.getByRole('heading', { name: 'Personen' }).waitFor();
+    assert.equal(await noa.getByRole('button', { name: 'Person einladen' }).count(), 0, 'Mitglieder dürfen nicht einladen');
 
     // Letzter Verwalter bleibt, entfernte Personen verlieren den Zugang sofort
     await kim.reload();
     const person = (name) => kim.locator('.person', { hasText: name });
-    await person('Kim').getByRole('button', { name: 'Zum Mitglied machen' }).click();
-    await kim.getByText('Mindestens ein Verwalter muss bleiben.').waitFor();
-    await person('Noa').getByRole('button', { name: 'Entfernen' }).click();
+    assert.equal(await person('Kim').getByRole('button').count(), 0, 'Der letzte Verwalter ist nicht entfernbar');
+    await person('Noa').getByLabel('Rolle von Noa').selectOption('verwalter');
+    await kim.getByText('Die Rolle ist geändert.').waitFor();
+    await bild(kim, 'personen');
+    await person('Noa').getByRole('button', { name: 'Noa entfernen' }).click();
     await person('Noa').getByRole('button', { name: 'Zugang wirklich entfernen' }).click();
     await person('Noa').waitFor({ state: 'detached' });
     await noa.goto(`${basis}/`);
@@ -73,7 +84,7 @@ const passwort = 'Test-Passwort-123';
     await kim.getByLabel('Passwort', { exact: true }).fill(passwort);
     await bild(kim, 'anmelden');
     await kim.getByRole('button', { name: 'Anmelden' }).click();
-    await kim.getByRole('heading', { name: 'Hallo Kim' }).waitFor();
+    await kim.getByRole('heading', { name: 'Hallo Kim M.' }).waitFor();
 
     await kim.goto(`${basis}/gibt-es-nicht`);
     await kim.getByRole('heading', { name: 'Nicht gefunden' }).waitFor();

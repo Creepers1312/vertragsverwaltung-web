@@ -98,7 +98,7 @@ class PersonenTest extends TestCase
         $this->delete("/personen/einladungen/{$einladung->id}")->assertForbidden();
         $this->put("/personen/{$id}", ['rolle' => 'mitglied'])->assertForbidden();
         $this->delete("/personen/{$id}")->assertForbidden();
-        $this->get('/einstellungen')->assertInertia(fn (AssertableInertia $s) => $s->has('personen', 2)->where('personen.0.email', null)->where('einladungen', []));
+        $this->get('/einstellungen/haushalt')->assertInertia(fn (AssertableInertia $s) => $s->has('personen', 2)->where('personen.0.email', null)->where('einladungen', []));
     }
 
     public function test_fremde_haushalte_sind_unerreichbar(): void
@@ -112,7 +112,7 @@ class PersonenTest extends TestCase
         $this->delete("/personen/{$id}")->assertNotFound();
         $this->delete('/personen/99999999999999999999')->assertNotFound();
         $this->delete("/personen/einladungen/{$einladung->id}")->assertNotFound();
-        $this->get('/einstellungen')->assertInertia(fn (AssertableInertia $s) => $s->has('personen', 1)->has('einladungen', 0));
+        $this->get('/einstellungen/haushalt')->assertInertia(fn (AssertableInertia $s) => $s->has('personen', 1)->has('einladungen', 0));
     }
 
     public function test_letzter_verwalter_bleibt(): void

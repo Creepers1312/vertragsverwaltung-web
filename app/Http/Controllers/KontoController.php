@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Mitgliedschaft;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,27 +12,9 @@ use Inertia\Response;
 
 class KontoController extends Controller
 {
-    public function zeigen(Mitgliedschaft $ich): Response
+    public function zeigen(): Response
     {
-        $mandant = $ich->mandant;
-
-        return Inertia::render('Einstellungen', [
-            'personen' => $mandant->mitgliedschaften()->with('user')->get()
-                ->sortBy(fn ($m) => Str::lower($m->user->name))->values()
-                ->map(fn ($m) => [
-                    'id' => $m->id, 'name' => $m->user->name, 'rolle' => $m->rolle->value, 'ich' => $m->id === $ich->id,
-                    'email' => $ich->istVerwalter() ? $m->user->email : null,
-                ]),
-            'einladungen' => ! $ich->istVerwalter() ? [] : $mandant->einladungen()->orderBy('email')->get()
-                ->map(fn ($e) => [
-                    'id' => $e->id, 'email' => $e->email, 'rolle' => $e->rolle->value,
-                    'gueltigBis' => $e->gueltig_bis->timezone(config('app.anzeige_zeitzone'))->format('d.m.Y'),
-                    'abgelaufen' => $e->gueltig_bis->isPast(),
-                ]),
-            // Nur direkt nach dem Einladen, danach ist der Link nirgends mehr abrufbar
-            'einladungslink' => fn () => session('einladungslink'),
-            'mailAktiv' => config('mail.default') !== 'log',
-        ]);
+        return Inertia::render('Einstellungen/Konto');
     }
 
     public function profil(Request $request): RedirectResponse

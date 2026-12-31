@@ -72,11 +72,34 @@ button:disabled { opacity: .6; cursor: default; }
 .inhalt { flex: 1 1 0; min-width: 0; }
 .leiste { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px clamp(16px, 3vw, 32px); border-bottom: 1px solid var(--line); }
 .leiste span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-main { display: flex; flex-direction: column; gap: 20px; max-width: 1184px; margin: 0 auto; padding: 28px clamp(16px, 3vw, 32px) 72px; }
-.spalten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 16px; align-items: start; }
-.person { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 14px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+main { display: flex; flex-direction: column; gap: 20px; max-width: 1184px; padding: 28px clamp(16px, 3vw, 32px) 72px; }
+h3 { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.4; }
+.schmal { display: flex; flex-direction: column; gap: 20px; max-width: 800px; }
+.reiter { display: flex; gap: 24px; border-bottom: 1px solid var(--line); }
+.reiter a { display: flex; align-items: center; min-height: 44px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--mut); font-weight: 500; text-decoration: none; }
+.reiter a[aria-current] { border-color: var(--acc); color: var(--ink); }
+
+/* Karte aus durchgehenden Zeilen: links worum es geht, rechts Wert und Aktion */
+.karte.liste { gap: 0; padding: 0; }
+.karte.liste > * + * { border-top: 1px solid var(--line); }
+.zeile { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 8px 24px; align-items: center; min-height: 76px; padding: 16px 20px; }
+.zeile:has(form) { align-items: start; }
+.zeile .wert.reihe { flex-wrap: nowrap; justify-content: space-between; gap: 16px; }
+.zeile .text { min-width: 0; overflow-wrap: anywhere; }
+.auswahl { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: var(--soft); }
+.auswahl button { min-height: 40px; padding: 0 14px; border: 1px solid transparent; border-radius: 7px; background: none; font-size: 15px; }
+.auswahl button[aria-pressed='true'] { border-color: var(--line2); background: var(--card); font-weight: 600; }
+.listenkopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; }
+.listenteil { padding: 12px 20px; }
+.einladen { display: flex; flex-direction: column; gap: 14px; padding: 16px 20px 20px; }
+.felder { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 14px; }
+.person { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 76px; padding: 14px 20px; }
+.person .wer { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.knopf.gefahr { border-color: var(--warn); color: var(--warn); }
+select.knopf { padding: 0 10px; }
 
 @media (max-width: 760px) {
+    .zeile, .felder { grid-template-columns: minmax(0, 1fr); }
     .rahmen { flex-direction: column; }
     .seite { flex: none; gap: 8px; padding: 12px 0 6px; border-right: 0; border-bottom: 1px solid var(--line); }
     .haushalt { margin: 0 16px; }

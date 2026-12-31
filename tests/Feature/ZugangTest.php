@@ -101,7 +101,7 @@ class ZugangTest extends TestCase
         $neu = ['password' => 'neues-passwort', 'password_confirmation' => 'neues-passwort'];
         $this->put('/einstellungen/passwort', ['aktuell' => 'falsch', ...$neu])->assertSessionHasErrors('aktuell');
         $this->put('/einstellungen/passwort', ['aktuell' => 'password', ...$neu])->assertSessionHasNoErrors();
-        $this->get('/')->assertOk();
+        $this->get('/einstellungen')->assertInertia(fn (AssertableInertia $s) => $s->component('Einstellungen/Konto'));
 
         $user->refresh();
         $this->assertSame(['Kim Neu', 'hell'], [$user->name, $user->darstellung]);

@@ -1,0 +1,15 @@
+<script setup>
+import { Link, usePage } from '@inertiajs/vue3';
+
+const page = usePage();
+const reiter = [
+    { ziel: '/einstellungen', text: 'Mein Konto' },
+    { ziel: '/einstellungen/haushalt', text: 'Haushalt und Personen' },
+];
+</script>
+
+<template>
+    <nav class="reiter" aria-label="Einstellungen">
+        <Link v-for="r in reiter" :key="r.ziel" :href="r.ziel" :aria-current="page.url.split('?')[0] === r.ziel ? 'page' : undefined">{{ r.text }}</Link>
+    </nav>
+</template>

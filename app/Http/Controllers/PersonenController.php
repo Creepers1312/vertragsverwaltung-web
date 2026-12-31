@@ -14,10 +14,35 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /** Personen und Einladungen. Alle Zugriffe laufen über den eigenen Mandanten, fremde IDs ergeben 404. */
 class PersonenController extends Controller
 {
+    public function zeigen(Mitgliedschaft $ich): Response
+    {
+        $mandant = $ich->mandant;
+
+        return Inertia::render('Einstellungen/Haushalt', [
+            'personen' => $mandant->mitgliedschaften()->with('user')->get()
+                ->sortBy(fn ($m) => Str::lower($m->user->name))->values()
+                ->map(fn ($m) => [
+                    'id' => $m->id, 'name' => $m->user->name, 'rolle' => $m->rolle->value, 'ich' => $m->id === $ich->id,
+                    'email' => $ich->istVerwalter() ? $m->user->email : null,
+                ]),
+            'einladungen' => ! $ich->istVerwalter() ? [] : $mandant->einladungen()->orderBy('email')->get()
+                ->map(fn ($e) => [
+                    'id' => $e->id, 'email' => $e->email, 'rolle' => $e->rolle->value,
+                    'gueltigBis' => $e->gueltig_bis->timezone(config('app.anzeige_zeitzone'))->format('d.m.Y'),
+                    'abgelaufen' => $e->gueltig_bis->isPast(),
+                ]),
+            // Nur direkt nach dem Einladen, danach ist der Link nirgends mehr abrufbar
+            'einladungslink' => fn () => session('einladungslink'),
+            'mailAktiv' => config('mail.default') !== 'log',
+        ]);
+    }
+
     public function umbenennen(Request $request, Mitgliedschaft $ich): RedirectResponse
     {
         $ich->mandant->update($request->validate(['name' => 'required|string|max:100']));

@@ -8,7 +8,10 @@ const menue = [
     { ziel: '/', text: 'Übersicht', symbol: 'uebersicht' },
     { ziel: '/einstellungen', text: 'Einstellungen', symbol: 'einstellungen' },
 ];
-const hier = (ziel) => page.url.split('?')[0] === ziel;
+const hier = (ziel) => {
+    const pfad = page.url.split('?')[0];
+    return pfad === ziel || (ziel !== '/' && pfad.startsWith(`${ziel}/`));
+};
 watchEffect(() => (document.documentElement.dataset.darstellung = page.props.ich?.darstellung ?? 'dunkel'));
 </script>
 
