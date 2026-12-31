@@ -1,0 +1,113 @@
+/* Farben und Bausteine aus dem Entwurf. Farbe trägt nie allein eine Bedeutung. */
+:root {
+    color-scheme: light;
+    --bg: #f5f6f9; --side: #fff; --card: #fff; --ink: #1a1f2b; --mut: #565f70; --line: #dfe3ea; --line2: #8790a2;
+    --soft: #e9ecf3; --warn: #ab2f1f; --rbg: #fbe4e0; --wbg: #fbefcf; --wfg: #775200; --gbg: #ddf2e7; --gfg: #176443;
+    --acc: #4454b8; --onacc: #fff;
+}
+:root[data-darstellung='dunkel'] {
+    color-scheme: dark;
+    --bg: #0f1218; --side: #0c0f14; --card: #171b23; --ink: #eceff5; --mut: #a5adbb; --line: #29303b; --line2: #4d5769;
+    --soft: #212733; --warn: #ff9182; --rbg: #40211f; --wbg: #3a2f16; --wfg: #f2c661; --gbg: #17352a; --gfg: #79d3a6;
+    --acc: #a9b6ff; --onacc: #141a38;
+}
+@media (prefers-color-scheme: dark) {
+    :root[data-darstellung='system'] {
+        color-scheme: dark;
+        --bg: #0f1218; --side: #0c0f14; --card: #171b23; --ink: #eceff5; --mut: #a5adbb; --line: #29303b; --line2: #4d5769;
+        --soft: #212733; --warn: #ff9182; --rbg: #40211f; --wbg: #3a2f16; --wfg: #f2c661; --gbg: #17352a; --gfg: #79d3a6;
+        --acc: #a9b6ff; --onacc: #141a38;
+    }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Inter, system-ui, sans-serif; }
+h1, h2 { margin: 0; font-weight: 600; letter-spacing: -.01em; line-height: 1.25; text-wrap: balance; }
+h1 { font-size: 28px; }
+h2 { font-size: 18px; }
+p { margin: 0; text-wrap: pretty; }
+a { color: inherit; text-decoration-color: var(--line2); text-underline-offset: 4px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+
+.gedaempft { color: var(--mut); }
+.klein { font-size: 14px; }
+.knopf { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line2); border-radius: 8px; background: var(--card); font-weight: 500; text-decoration: none; }
+.knopf.haupt { background: var(--acc); border-color: var(--acc); color: var(--onacc); }
+.knopf.an { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+.karte { display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.stapel { display: flex; flex-direction: column; gap: 14px; }
+.marke { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--soft); font-size: 13px; font-weight: 500; line-height: 1.35; }
+.marke.warnung { background: var(--wbg); color: var(--wfg); }
+.feld { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500; }
+.feld input, .feld select { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 8px; background: var(--card); font-size: 16px; font-weight: 400; }
+.feld input[readonly] { background: var(--soft); }
+.feld input[aria-invalid='true'] { border-color: var(--warn); }
+.fehler { color: var(--warn); font-size: 14px; font-weight: 500; }
+.haken { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
+.haken input { width: 20px; height: 20px; accent-color: var(--acc); }
+.hinweis { padding: 12px 16px; border-radius: 8px; background: var(--gbg); color: var(--gfg); font-weight: 500; }
+.symbol { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.symbolfeld { display: flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 9px; background: var(--soft); color: var(--acc); }
+
+.zugang { display: grid; place-items: center; min-height: 100vh; padding: 24px 16px; }
+.zugang > div { width: 100%; max-width: 400px; }
+.zugang .kopf { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; font-weight: 600; }
+.zugang .kopf img { width: 36px; height: 36px; }
+.zugang h1 { font-size: 22px; }
+
+.rahmen { display: flex; min-height: 100vh; }
+.seite { display: flex; flex: 0 0 256px; flex-direction: column; gap: 14px; padding: 16px 12px; border-right: 1px solid var(--line); background: var(--side); }
+.haushalt { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow-wrap: anywhere; }
+.haushalt div { color: var(--mut); font-size: 13px; }
+.haushalt strong { font-weight: 600; }
+.menue { display: flex; flex-direction: column; gap: 4px; }
+.menue a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 15px; text-decoration: none; }
+.menue a .symbol { color: var(--mut); }
+.menue a[aria-current] { background: var(--soft); font-weight: 600; }
+.menue a[aria-current] .symbol { color: var(--acc); }
+.inhalt { flex: 1 1 0; min-width: 0; }
+.leiste { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px clamp(16px, 3vw, 32px); border-bottom: 1px solid var(--line); }
+.leiste span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+main { display: flex; flex-direction: column; gap: 20px; max-width: 1184px; padding: 28px clamp(16px, 3vw, 32px) 72px; }
+h3 { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.4; }
+.schmal { display: flex; flex-direction: column; gap: 20px; max-width: 800px; }
+.reiter { display: flex; gap: 24px; border-bottom: 1px solid var(--line); }
+.reiter a { display: flex; align-items: center; min-height: 44px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--mut); font-weight: 500; text-decoration: none; }
+.reiter a[aria-current] { border-color: var(--acc); color: var(--ink); }
+
+/* Karte aus durchgehenden Zeilen: links worum es geht, rechts Wert und Aktion */
+.karte.liste { gap: 0; padding: 0; }
+.karte.liste > * + * { border-top: 1px solid var(--line); }
+.zeile { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 8px 24px; align-items: center; min-height: 76px; padding: 16px 20px; }
+.zeile:has(form) { align-items: start; }
+.zeile .wert.reihe { flex-wrap: nowrap; justify-content: space-between; gap: 16px; }
+.zeile .text { min-width: 0; overflow-wrap: anywhere; }
+.auswahl { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: var(--soft); }
+.auswahl button { min-height: 40px; padding: 0 14px; border: 1px solid transparent; border-radius: 7px; background: none; font-size: 15px; }
+.auswahl button[aria-pressed='true'] { border-color: var(--line2); background: var(--card); font-weight: 600; }
+.listenkopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; }
+.listenteil { padding: 12px 20px; }
+.einladen { display: flex; flex-direction: column; gap: 14px; padding: 16px 20px 20px; }
+.felder { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 14px; }
+.person { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 76px; padding: 14px 20px; }
+.person .wer { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.knopf.gefahr { border-color: var(--warn); color: var(--warn); }
+select.knopf { padding: 0 10px; }
+
+@media (max-width: 760px) {
+    .zeile, .felder { grid-template-columns: minmax(0, 1fr); }
+    .rahmen { flex-direction: column; }
+    .seite { flex: none; gap: 8px; padding: 12px 0 6px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .haushalt { margin: 0 16px; }
+    .menue { flex-direction: row; gap: 0; }
+    .menue a { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 6px 0; border-radius: 0; font-size: 12px; }
+}
+
+/* Inertia zeigt den Balken als Popover an, ohne diese Angaben erschiene ein Kästchen in der Mitte */
+#nprogress { position: fixed; inset: 0 0 auto; width: 100%; height: 3px; margin: 0; padding: 0; border: 0; background: none; overflow: visible; pointer-events: none; }
+#nprogress .bar { position: fixed; z-index: 10; top: 0; left: 0; width: 100%; height: 3px; background: var(--acc); }
+#nprogress .spinner { display: none; }

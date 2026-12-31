@@ -1,0 +1,10 @@
+import vue from '@vitejs/plugin-vue';
+import laravel from 'laravel-vite-plugin';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+    plugins: [laravel({ input: ['resources/css/app.css', 'resources/js/app.js'], refresh: true }), vue({ template: { transformAssetUrls: { base: null, includeAbsolute: false } } })],
+    // Schriften als eigene Dateien ausliefern, nie als data:-Adresse (Content-Security-Policy)
+    build: { assetsInlineLimit: 0 },
+    server: { watch: { ignored: ['**/storage/framework/views/**'] } },
+});

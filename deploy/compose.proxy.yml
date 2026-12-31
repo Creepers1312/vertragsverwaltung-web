@@ -1,0 +1,13 @@
+# Betriebsart „proxy“: web hängt zusätzlich im Docker-Netz eines vorhandenen Reverse Proxys auf demselben
+# Server und ist dort als http://<COMPOSE_PROJECT_NAME>-web:8080 erreichbar.
+# Wird von deploy.sh über COMPOSE_FILE in der .env eingebunden.
+services:
+  web:
+    networks:
+      proxy:
+        aliases: ["${COMPOSE_PROJECT_NAME:-vertragsverwaltung}-web"]
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?PROXY_NETWORK fehlt - bitte ./deploy.sh config ausführen}

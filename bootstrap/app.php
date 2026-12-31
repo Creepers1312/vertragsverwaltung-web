@@ -1,0 +1,40 @@
+<?php
+
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\HaushaltSetzen;
+use App\Http\Middleware\NurVerwalter;
+use App\Http\Middleware\Sicherheitskopf;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(Sicherheitskopf::class);
+        $middleware->web(append: [HandleInertiaRequests::class]);
+        $middleware->alias(['haushalt' => HaushaltSetzen::class, 'verwalter' => NurVerwalter::class]);
+        $middleware->redirectGuestsTo('/anmelden');
+        $middleware->redirectUsersTo('/');
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->respond(function (Response $antwort, Throwable $e, Request $request) {
+            $code = $antwort->getStatusCode();
+
+            if ($code === 419) {
+                return back()->withErrors(['allgemein' => 'Die Seite war zu lange offen. Bitte noch einmal versuchen.']);
+            }
+            if (in_array($code, [403, 404, 429, 500, 503]) && ! config('app.debug') && ! $request->is('up')) {
+                return Inertia::render('Fehler', ['code' => $code])->toResponse($request)->setStatusCode($code);
+            }
+
+            return $antwort;
+        });
+    })->create();
