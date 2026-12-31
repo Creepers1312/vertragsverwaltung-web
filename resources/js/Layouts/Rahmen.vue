@@ -7,6 +7,7 @@ const page = usePage();
 const menue = [
     { ziel: '/', text: 'Übersicht', symbol: 'uebersicht' },
     { ziel: '/vertraege', text: 'Verträge', symbol: 'vertraege' },
+    { ziel: '/termine', text: 'Termine', symbol: 'termine' },
     { ziel: '/einstellungen', text: 'Einstellungen', symbol: 'einstellungen' },
 ];
 const hier = (ziel) => {

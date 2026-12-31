@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import Entscheidung from '../../Komponenten/Entscheidung.vue';
 import Status from '../../Komponenten/Status.vue';
 
 const props = defineProps({ vertrag: Object });
@@ -14,7 +15,6 @@ const angaben = computed(() =>
         ['Kundennummer', props.vertrag.kundennummer],
         ['Zuständig', props.vertrag.zustaendig],
         ['Sichtbar für', props.vertrag.privat ? 'Nur dich' : 'Alle im Haushalt'],
-        ['Angelegt', props.vertrag.angelegt],
     ].filter(([, wert]) => wert),
 );
 </script>
@@ -32,13 +32,16 @@ const angaben = computed(() =>
         </div>
 
         <section class="karte">
-            <div class="reihe"><h2>{{ vertrag.fristtitel }}</h2><Status :v="vertrag" /></div>
+            <div class="reihe"><h2>{{ vertrag.titel }}</h2><Status :v="vertrag" /></div>
             <p>{{ vertrag.folge }}</p>
-            <div v-if="vertrag.fristart === 'fehlt'"><Link :href="`${pfad}/bearbeiten`" class="knopf haupt">Angaben ergänzen</Link></div>
-            <template v-else-if="!vertrag.geprueft">
-                <p class="gedaempft">Vergleiche die Angaben unten mit deinem Vertrag und bestätige sie, wenn alles stimmt.</p>
-                <div><button type="button" class="knopf haupt" @click="router.put(`${pfad}/geprueft`, {}, { preserveScroll: true })">Angaben stimmen</button></div>
-            </template>
+            <Entscheidung :v="vertrag" voll />
+            <div v-if="vertrag.pruefen && vertrag.unvollstaendig"><Link :href="`${pfad}/bearbeiten`" class="knopf">Angaben ergänzen</Link></div>
+        </section>
+
+        <section v-if="vertrag.pruefen && !vertrag.unvollstaendig" class="karte">
+            <h2>Stimmt die Frist?</h2>
+            <p class="gedaempft">Vergleiche die Angaben unten mit deinem Vertrag und bestätige sie, wenn alles stimmt.</p>
+            <div><button type="button" class="knopf" @click="router.put(`${pfad}/geprueft`, {}, { preserveScroll: true })">Angaben stimmen</button></div>
         </section>
 
         <section class="karte liste">
@@ -50,6 +53,11 @@ const angaben = computed(() =>
             <div class="listenkopf"><h2>Angaben</h2></div>
             <div v-for="[titel, wert] in angaben" :key="titel" class="zeile knapp"><div class="gedaempft">{{ titel }}</div><div class="text">{{ wert }}</div></div>
             <div v-if="vertrag.notizen" class="zeile knapp"><div class="gedaempft">Notizen</div><div class="text notiz">{{ vertrag.notizen }}</div></div>
+        </section>
+
+        <section class="karte liste">
+            <div class="listenkopf"><h2>Verlauf</h2></div>
+            <div v-for="e in vertrag.verlauf" :key="e.id" class="zeile knapp"><div class="gedaempft">{{ e.wann }}</div><div class="text">{{ e.text }}</div></div>
         </section>
 
         <div v-if="loeschen" class="reihe">

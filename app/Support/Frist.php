@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\Danach;
 use App\Enums\Fristeinheit;
+use App\Enums\Stichtag;
 use App\Models\Vertrag;
 use Carbon\CarbonImmutable;
 
@@ -42,6 +43,8 @@ final readonly class Frist
             ? self::plusMonate($v->laufzeit_ende->addDay(), $monate)
             : self::plusMonate($v->beginn, ($v->laufzeit_monate ?? 0) + $monate);
 
+        $stichtag = $v->danach === Danach::Unbefristet ? $v->stichtag : Stichtag::Tag;
+
         // Ohne Mindestlaufzeit ist ein unbefristeter Vertrag auch ohne Beginn berechenbar
         $sofortKuendbar = $v->danach === Danach::Unbefristet && $v->laufzeit_monate === 0 && ! $v->beginn && ! $v->laufzeit_ende;
         $fehlend = array_keys(array_filter([
@@ -64,7 +67,7 @@ final readonly class Frist
         if (! $sofortKuendbar) {
             $monate = 0;
             do {
-                $ende = $folgetag($monate);
+                $ende = $stichtag->naechster($folgetag($monate)->subDay())->addDay();
                 $bis = self::minusFrist($ende, $v->frist_wert, $v->frist_einheit)->subDay();
                 $monate += (int) $v->verlaengerung_monate;
             } while ($bis < $heute && $v->danach === Danach::Verlaengert);
@@ -74,7 +77,11 @@ final readonly class Frist
             }
         }
 
-        return new self(self::JEDERZEIT, ende: self::plusFrist($heute->addDay(), $v->frist_wert, $v->frist_einheit)->subDay());
+        $ende = $stichtag->naechster(self::plusFrist($heute->addDay(), $v->frist_wert, $v->frist_einheit)->subDay());
+
+        // Bei festen Stichtagen bleibt für dasselbe Ende oft noch Zeit
+        return new self(self::JEDERZEIT, $stichtag === Stichtag::Tag ? null
+            : self::minusFrist($ende->addDay(), $v->frist_wert, $v->frist_einheit)->subDay(), $ende);
     }
 
     private static function tage(CarbonImmutable $von, CarbonImmutable $bis): int
@@ -122,7 +129,7 @@ final readonly class Frist
         return match ($this->art) {
             self::FEHLT => 'Angaben fehlen',
             self::DATUM => 'Kündigen bis '.Anzeige::datum($this->kuendigenBis),
-            self::JEDERZEIT => 'Jederzeit kündbar',
+            self::JEDERZEIT => $this->kuendigenBis ? 'Kündbar zum '.Anzeige::datum($this->ende) : 'Jederzeit kündbar',
             self::ENDET => 'Endet am '.Anzeige::datum($this->ende),
             self::ABGELAUFEN => 'Abgelaufen am '.Anzeige::datum($this->ende),
         };
@@ -138,7 +145,9 @@ final readonly class Frist
             self::FEHLT => 'Für die Berechnung fehlt noch: '.implode(', ', $this->fehlend).'.',
             self::ENDET => 'Der Vertrag endet von selbst. Du musst nicht kündigen.',
             self::ABGELAUFEN => 'Der Vertrag ist von selbst ausgelaufen und zählt nicht mehr zu den Kosten.',
-            self::JEDERZEIT => 'Wenn die Kündigung heute ankommt, endet der Vertrag frühestens am '.Anzeige::datum($this->ende).'.',
+            self::JEDERZEIT => $this->kuendigenBis
+                ? 'Dafür muss die Kündigung bis '.Anzeige::datum($this->kuendigenBis).' beim Anbieter sein. Sonst läuft der Vertrag weiter.'
+                : 'Wenn die Kündigung heute ankommt, endet der Vertrag frühestens am '.Anzeige::datum($this->ende).'.',
             self::DATUM => $v->danach === Danach::Verlaengert
                 ? "Ohne Kündigung verlängert sich der Vertrag am {$weiter} um ".self::dauer($v->verlaengerung_monate, Fristeinheit::Monate).'.'
                     .($monat ? ' Das kostet '.Anzeige::euro((int) round($monat * $v->verlaengerung_monate)).'.' : '')

@@ -66,7 +66,7 @@ const passwort = 'Test-Passwort-123';
     assert.equal(await noa.getByRole('button', { name: 'Person einladen' }).count(), 0, 'Mitglieder dürfen nicht einladen');
 
     // Vertrag eintragen: Vorgaben, Berechnung, Bestätigung
-    await kim.getByRole('link', { name: 'Verträge' }).click();
+    await kim.getByRole('link', { name: 'Verträge', exact: true }).click();
     await kim.getByRole('link', { name: 'Neuer Vertrag' }).click();
     await kim.getByLabel('Versicherung', { exact: true }).check();
     assert.equal(await kim.getByLabel('Kündigungsfrist', { exact: true }).inputValue(), '3');
@@ -89,7 +89,7 @@ const passwort = 'Test-Passwort-123';
     await kim.getByText('Die Frist gilt jetzt als geprüft.').waitFor();
 
     // Ein privater Vertrag bleibt privat, auch vor dem Verwalter
-    await noa.getByRole('link', { name: 'Verträge' }).click();
+    await noa.getByRole('link', { name: 'Verträge', exact: true }).click();
     await noa.getByText('Privathaftpflicht').waitFor();
     await noa.getByRole('link', { name: 'Neuer Vertrag' }).click();
     await noa.getByLabel('Abo', { exact: true }).check();
@@ -119,9 +119,36 @@ const passwort = 'Test-Passwort-123';
     await kim.getByRole('link', { name: 'Papierkorb (1)' }).click();
     await kim.getByRole('button', { name: 'Privathaftpflicht wiederherstellen' }).click();
     await kim.getByText('Der Vertrag ist wieder da.').waitFor();
+
+    // Kündigung von der Entscheidung bis zur Bestätigung. Das Laufzeitende liegt immer 60 Tage nach heute.
+    const tag = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    await kim.getByRole('link', { name: 'Bearbeiten' }).click();
+    await kim.getByLabel('Laufzeit endet am, falls bekannt').fill(tag(60));
+    await kim.getByLabel('Kündigungsfrist', { exact: true }).fill('1');
+    await kim.getByRole('button', { name: 'Speichern' }).click();
+    await kim.getByText(/^Geändert: .*Laufzeitende, Kündigungsfrist/).waitFor();
     await kim.getByRole('link', { name: 'Übersicht' }).click();
-    await kim.getByText('In den nächsten 90 Tagen').waitFor();
+    await kim.getByRole('button', { name: 'Privathaftpflicht später entscheiden' }).waitFor();
     await bild(kim, 'uebersicht-voll');
+    await noa.goto(`${basis}/`);
+    await noa.getByRole('button', { name: 'Privathaftpflicht behalten' }).waitFor();
+    await bild(noa, 'mobil-uebersicht');
+    assert.ok((await noa.evaluate(() => document.documentElement.scrollWidth)) <= 390, 'Übersicht ist auf dem Smartphone zu breit');
+    await kim.getByRole('button', { name: 'Privathaftpflicht kündigen' }).click();
+    await kim.getByRole('link', { name: 'Privathaftpflicht: Ist verschickt' }).click();
+    await kim.getByRole('button', { name: 'Ist verschickt' }).click();
+    assert.equal(await kim.getByLabel('Gekündigt zum').inputValue(), tag(60));
+    await bild(kim, 'verschickt');
+    await kim.getByRole('button', { name: 'Speichern' }).click();
+    await kim.getByRole('heading', { name: 'Bestätigung steht aus' }).waitFor();
+    await kim.getByRole('button', { name: 'Bestätigung ist da' }).click();
+    await kim.getByRole('button', { name: 'Speichern' }).click();
+    await kim.getByRole('heading', { name: 'Endet am' }).waitFor();
+    await bild(kim, 'gekuendigt');
+    await kim.getByRole('link', { name: 'Termine' }).click();
+    await kim.getByRole('heading', { name: 'Termine' }).waitFor();
+    await kim.getByRole('link', { name: 'Privathaftpflicht' }).waitFor();
+    await bild(kim, 'termine');
     await kim.goto(`${basis}/einstellungen/haushalt`);
 
     // Letzter Verwalter bleibt, entfernte Personen verlieren den Zugang sofort

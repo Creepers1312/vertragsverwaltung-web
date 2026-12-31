@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\Danach;
 use App\Enums\Fristeinheit;
+use App\Enums\Stichtag;
 use App\Enums\Vertragsart;
 use App\Models\Mitgliedschaft;
 use Illuminate\Foundation\Http\FormRequest;
@@ -45,6 +46,7 @@ class VertragRequest extends FormRequest
             'verlaengerung_monate' => 'nullable|integer|between:1,120',
             'frist_wert' => 'nullable|integer|between:0,365',
             'frist_einheit' => ['required', Rule::enum(Fristeinheit::class)],
+            'stichtag' => ['required', Rule::enum(Stichtag::class)],
             'betrag' => ['nullable', 'string', 'regex:/^\d{1,7}(\.\d{1,2})?$/'],
             'zahlung_monate' => 'required|integer|in:0,1,3,6,12',
         ];
@@ -62,6 +64,9 @@ class VertragRequest extends FormRequest
         // Angaben, die zur Auswahl nicht passen, sollen nicht unsichtbar mitrechnen
         if (($daten['danach'] ?? null) !== Danach::Verlaengert->value) {
             $daten['verlaengerung_monate'] = null;
+        }
+        if (($daten['danach'] ?? null) !== Danach::Unbefristet->value) {
+            $daten['stichtag'] = Stichtag::Tag->value;
         }
         if (($daten['danach'] ?? null) === Danach::Endet->value) {
             $daten['frist_wert'] = null;

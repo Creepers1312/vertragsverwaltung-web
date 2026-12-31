@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AnmeldungController;
 use App\Http\Controllers\EinladungController;
+use App\Http\Controllers\EntscheidungController;
 use App\Http\Controllers\KontoController;
 use App\Http\Controllers\PasswortController;
 use App\Http\Controllers\PersonenController;
@@ -26,6 +27,7 @@ Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use (
     Route::post('/abmelden', [AnmeldungController::class, 'abmelden']);
     Route::get('/', [VertragController::class, 'uebersicht'])->name('uebersicht');
 
+    Route::get('/termine', [VertragController::class, 'termine']);
     Route::get('/vertraege', [VertragController::class, 'index'])->name('vertraege');
     Route::get('/vertraege/neu', [VertragController::class, 'neu']);
     Route::post('/vertraege', [VertragController::class, 'anlegen']);
@@ -35,6 +37,7 @@ Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use (
         Route::get('/bearbeiten', [VertragController::class, 'bearbeiten']);
         Route::put('/', [VertragController::class, 'speichern']);
         Route::put('/geprueft', [VertragController::class, 'geprueft']);
+        Route::put('/entscheidung', EntscheidungController::class);
         Route::delete('/', [VertragController::class, 'loeschen']);
         Route::put('/wiederherstellen', [VertragController::class, 'wiederherstellen']);
         Route::delete('/endgueltig', [VertragController::class, 'endgueltig']);

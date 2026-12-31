@@ -45,6 +45,11 @@ class FristTest extends TestCase
             'eingetragenes Ende liegt zurück' => [['laufzeit_ende' => '2025-12-31'] + $v, '2026-12-31', 'datum', '2027-09-30', '2027-12-31'],
             'letzter Tag läuft noch' => [['laufzeit_ende' => '2026-12-31', 'danach' => 'endet'], '2026-12-31', 'endet', null, '2026-12-31'],
             'abgelaufen' => [['laufzeit_ende' => '2026-12-30', 'danach' => 'endet'], '2026-12-31', 'abgelaufen', null, '2026-12-30'],
+            'Mindestlaufzeit bis zum Quartalsende' => [['stichtag' => 'quartal'] + $u, '2026-12-31', 'datum', '2027-05-31', '2027-06-30'],
+            'nur zum Monatsende' => [['laufzeit_monate' => 0, 'danach' => 'unbefristet', 'frist_wert' => 3, 'stichtag' => 'monat'], '2027-01-15', 'jederzeit', '2027-01-31', '2027-04-30'],
+            'nur zum Monatsende, letzter Tag' => [['laufzeit_monate' => 0, 'danach' => 'unbefristet', 'frist_wert' => 3, 'stichtag' => 'monat'], '2027-01-31', 'jederzeit', '2027-01-31', '2027-04-30'],
+            'nur zum Quartalsende' => [['laufzeit_monate' => 0, 'danach' => 'unbefristet', 'frist_wert' => 6, 'frist_einheit' => 'wochen', 'stichtag' => 'quartal'], '2027-02-18', 'jederzeit', '2027-05-19', '2027-06-30'],
+            'nur zum Jahresende' => [['laufzeit_monate' => 0, 'danach' => 'unbefristet', 'frist_wert' => 1, 'stichtag' => 'jahr'], '2027-12-01', 'jederzeit', '2028-11-30', '2028-12-31'],
             'keine Frist' => [['beginn' => '2026-01-01', 'frist_wert' => 0] + $jahr, '2026-06-01', 'datum', '2026-12-31', '2026-12-31'],
         ];
     }

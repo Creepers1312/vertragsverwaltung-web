@@ -7,7 +7,7 @@ import Symbol from '../../Komponenten/Symbol.vue';
 const props = defineProps({ vertrag: Object, arten: Array, personen: Array });
 const leer = {
     name: '', art: '', anbieter: '', vertragsnummer: '', kundennummer: '', notizen: '', privat: false, zustaendig_id: null,
-    beginn: '', laufzeit_monate: '', laufzeit_ende: '', danach: '', verlaengerung_monate: '', frist_wert: '', frist_einheit: 'monate',
+    beginn: '', laufzeit_monate: '', laufzeit_ende: '', danach: '', verlaengerung_monate: '', frist_wert: '', frist_einheit: 'monate', stichtag: 'tag',
     betrag: '', zahlung_monate: 1,
 };
 const { id, meiner = true, ...werte } = props.vertrag ?? {};
@@ -19,8 +19,8 @@ const vonHand = ref(!!id);
 const vorbelegt = computed(() => !vonHand.value && form.laufzeit_monate !== '');
 const artGewaehlt = () => {
     if (vonHand.value) return;
-    const { laufzeit_monate, danach, verlaengerung_monate, frist_wert, frist_einheit } = { ...leer, ...props.arten.find((a) => a.wert === form.art).vorgaben };
-    Object.assign(form, { laufzeit_monate, danach, verlaengerung_monate, frist_wert, frist_einheit });
+    const { laufzeit_monate, danach, verlaengerung_monate, frist_wert, frist_einheit, stichtag } = { ...leer, ...props.arten.find((a) => a.wert === form.art).vorgaben };
+    Object.assign(form, { laufzeit_monate, danach, verlaengerung_monate, frist_wert, frist_einheit, stichtag });
 };
 // Ein Tippfehler soll sichtbar sein, auch wenn das Feld weiter oben liegt
 const zumFehler = () => requestAnimationFrame(() => document.querySelector('[aria-invalid="true"], .fehler')?.scrollIntoView({ block: 'center' }));
@@ -89,6 +89,12 @@ const speichern = () => form[id ? 'put' : 'post'](id ? `/vertraege/${id}` : '/ve
                             <option value="tage">Tage</option>
                         </Feld>
                     </div>
+                    <Feld v-if="form.danach === 'unbefristet'" v-model="form.stichtag" label="Kündigung möglich" :fehler="form.errors.stichtag">
+                        <option value="tag">zu jedem Tag</option>
+                        <option value="monat">nur zum Monatsende</option>
+                        <option value="quartal">nur zum Quartalsende</option>
+                        <option value="jahr">nur zum Jahresende</option>
+                    </Feld>
                     <Feld v-model="form.laufzeit_ende" label="Laufzeit endet am, falls bekannt" type="date" min="1950-01-01" max="2099-12-31" hilfe="Steht das Datum im Vertrag oder auf der Rechnung, zählt es statt Beginn und Mindestlaufzeit." :fehler="form.errors.laufzeit_ende" />
                 </div>
             </div>
