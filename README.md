@@ -3,8 +3,8 @@
 Quelloffene, selbst gehostete Vertragsverwaltung für Haushalte. Sie soll rechtzeitig zeigen, welche Verträge eine
 Entscheidung brauchen und was passiert, wenn niemand handelt. Paperless-ngx lässt sich später anbinden, ist aber nicht nötig.
 
-> **Stand:** Grundgerüst. Anmeldung, Haushalt, Einladungen und Betrieb funktionieren. Verträge und Fristen folgen im
-> nächsten Schritt.
+> **Stand:** Verträge lassen sich erfassen, auch privat, und die Anwendung berechnet den letzten Kündigungstag. Erinnerungen per
+> E-Mail und Paperless-ngx folgen.
 
 ## Installation
 
@@ -46,6 +46,16 @@ Tägliche Sicherungen löscht das Skript nicht von selbst.
 **Reverse Proxy:** Für den Alltag gehört HTTPS davor. Läuft der Proxy (zum Beispiel Nginx Proxy Manager oder Traefik) auf demselben
 Server in Docker, wähle die Betriebsart `proxy`. Ziel ist dann `http://vertragsverwaltung-web:8080`. Läuft er auf einem anderen
 Rechner, wähle `port` und gib dessen IP-Adresse an.
+
+## So rechnet die Anwendung
+
+Aus Beginn, Mindestlaufzeit, Verlängerung und Kündigungsfrist entsteht der letzte Tag, an dem die Kündigung beim Anbieter sein
+muss. Beispiel: Beginn 01.04.2019, 12 Monate, Verlängerung um 12 Monate, Frist 3 Monate. Die Laufzeit endet am 31.03., die
+Kündigung muss am 31.12. da sein. Fällt ein Monatsende auf einen kürzeren Monat, gilt der frühere, sichere Tag. Die Berechnung
+ist eine Hilfe und keine Rechtsberatung, maßgeblich ist der Vertrag. Sonderkündigungsrechte berücksichtigt sie nicht.
+
+**Private Verträge** sieht in der Anwendung nur die Person, die sie angelegt hat. Wer den Server betreibt, kann technisch
+trotzdem auf die Datenbank zugreifen.
 
 ## Aufbau
 

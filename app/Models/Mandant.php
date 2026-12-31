@@ -16,6 +16,12 @@ class Mandant extends Model
         return $this->hasMany(Mitgliedschaft::class);
     }
 
+    /** Enthält auch private Verträge, für Anzeigen deshalb Mitgliedschaft::vertraege() verwenden */
+    public function vertraege(): HasMany
+    {
+        return $this->hasMany(Vertrag::class);
+    }
+
     public function einladungen(): HasMany
     {
         return $this->hasMany(Einladung::class);

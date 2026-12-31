@@ -1,0 +1,129 @@
+<script setup>
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import Feld from '../../Komponenten/Feld.vue';
+import Symbol from '../../Komponenten/Symbol.vue';
+
+const props = defineProps({ vertrag: Object, arten: Array, personen: Array });
+const leer = {
+    name: '', art: '', anbieter: '', vertragsnummer: '', kundennummer: '', notizen: '', privat: false, zustaendig_id: null,
+    beginn: '', laufzeit_monate: '', laufzeit_ende: '', danach: '', verlaengerung_monate: '', frist_wert: '', frist_einheit: 'monate',
+    betrag: '', zahlung_monate: 1,
+};
+const { id, meiner = true, ...werte } = props.vertrag ?? {};
+const form = useForm({ ...leer, ...Object.fromEntries(Object.entries(werte).map(([k, w]) => [k, w ?? leer[k]])) });
+const zurueck = id ? `/vertraege/${id}` : '/vertraege';
+
+// Übliche Werte nur bei neuen Verträgen und nur, solange die Laufzeit nicht von Hand geändert wurde
+const vonHand = ref(!!id);
+const vorbelegt = computed(() => !vonHand.value && form.laufzeit_monate !== '');
+const artGewaehlt = () => {
+    if (vonHand.value) return;
+    const { laufzeit_monate, danach, verlaengerung_monate, frist_wert, frist_einheit } = { ...leer, ...props.arten.find((a) => a.wert === form.art).vorgaben };
+    Object.assign(form, { laufzeit_monate, danach, verlaengerung_monate, frist_wert, frist_einheit });
+};
+// Ein Tippfehler soll sichtbar sein, auch wenn das Feld weiter oben liegt
+const zumFehler = () => requestAnimationFrame(() => document.querySelector('[aria-invalid="true"], .fehler')?.scrollIntoView({ block: 'center' }));
+const speichern = () => form[id ? 'put' : 'post'](id ? `/vertraege/${id}` : '/vertraege', { preserveScroll: true, onError: zumFehler });
+</script>
+
+<template>
+    <Head :title="id ? 'Vertrag bearbeiten' : 'Neuer Vertrag'" />
+    <form class="schmal" @submit.prevent="speichern">
+        <h1>{{ id ? 'Vertrag bearbeiten' : 'Neuer Vertrag' }}</h1>
+
+        <section class="karte">
+            <fieldset class="arten">
+                <legend><h2>Worum geht es?</h2></legend>
+                <label v-for="a in arten" :key="a.wert"><input v-model="form.art" type="radio" name="art" :value="a.wert" required @change="artGewaehlt" /><Symbol :name="a.wert" />{{ a.titel }}</label>
+            </fieldset>
+            <p v-if="form.errors.art" class="fehler">{{ form.errors.art }}</p>
+        </section>
+
+        <section class="karte liste">
+            <div class="abschnitt">
+                <h2>Vertrag</h2>
+                <div class="stapel">
+                    <div class="paar">
+                        <Feld v-model="form.name" label="Name" required maxlength="150" placeholder="z. B. Privathaftpflicht" :fehler="form.errors.name" />
+                        <Feld v-model="form.anbieter" label="Anbieter" maxlength="150" :fehler="form.errors.anbieter" />
+                    </div>
+                    <div class="paar">
+                        <Feld v-model="form.betrag" label="Betrag in Euro" inputmode="decimal" placeholder="12,99" :fehler="form.errors.betrag" />
+                        <Feld v-model="form.zahlung_monate" label="Zahlung" :fehler="form.errors.zahlung_monate">
+                            <option :value="1">monatlich</option>
+                            <option :value="3">vierteljährlich</option>
+                            <option :value="6">halbjährlich</option>
+                            <option :value="12">jährlich</option>
+                            <option :value="0">einmalig</option>
+                        </Feld>
+                    </div>
+                </div>
+            </div>
+
+            <div class="abschnitt" @input="vonHand ||= $event.target.type !== 'date'">
+                <div>
+                    <h2>Laufzeit und Frist</h2>
+                    <p class="klein gedaempft">Daraus entsteht der letzte Kündigungstag.</p>
+                </div>
+                <div class="stapel">
+                    <p v-if="vorbelegt" class="hinweis klein" role="status">Mit üblichen Werten vorbelegt. Vergleiche sie mit deinem Vertrag.</p>
+                    <div class="paar">
+                        <Feld v-model="form.beginn" label="Vertragsbeginn" type="date" min="1950-01-01" max="2099-12-31" :fehler="form.errors.beginn" />
+                        <Feld v-model="form.laufzeit_monate" label="Mindestlaufzeit in Monaten" type="number" min="0" max="600" hilfe="0, wenn es keine gibt" :fehler="form.errors.laufzeit_monate" />
+                    </div>
+                    <div class="paar breit">
+                        <Feld v-model="form.danach" label="Danach" :fehler="form.errors.danach">
+                            <option value="">Weiß ich noch nicht</option>
+                            <option value="unbefristet">läuft unbefristet weiter</option>
+                            <option value="verlaengert">verlängert sich fest</option>
+                            <option value="endet">endet von selbst</option>
+                        </Feld>
+                        <Feld v-if="form.danach === 'verlaengert'" v-model="form.verlaengerung_monate" label="Verlängerung in Monaten" type="number" min="1" max="120" :fehler="form.errors.verlaengerung_monate" />
+                    </div>
+                    <div v-if="form.danach !== 'endet'" class="paar">
+                        <Feld v-model="form.frist_wert" label="Kündigungsfrist" type="number" min="0" max="365" :fehler="form.errors.frist_wert" />
+                        <Feld v-model="form.frist_einheit" label="Einheit der Frist" :fehler="form.errors.frist_einheit">
+                            <option value="monate">Monate</option>
+                            <option value="wochen">Wochen</option>
+                            <option value="tage">Tage</option>
+                        </Feld>
+                    </div>
+                    <Feld v-model="form.laufzeit_ende" label="Laufzeit endet am, falls bekannt" type="date" min="1950-01-01" max="2099-12-31" hilfe="Steht das Datum im Vertrag oder auf der Rechnung, zählt es statt Beginn und Mindestlaufzeit." :fehler="form.errors.laufzeit_ende" />
+                </div>
+            </div>
+
+            <div class="abschnitt">
+                <h2>Personen</h2>
+                <div class="stapel">
+                    <div class="paar breit">
+                        <Feld v-model="form.privat" label="Wer darf den Vertrag sehen?" :disabled="!meiner" :hilfe="meiner ? undefined : 'Das ändert nur die Person, die ihn angelegt hat.'" :fehler="form.errors.privat">
+                            <option :value="false">Alle im Haushalt</option>
+                            <option :value="true">Nur ich</option>
+                        </Feld>
+                        <Feld v-if="!form.privat" v-model="form.zustaendig_id" label="Wer kümmert sich darum?" :fehler="form.errors.zustaendig_id">
+                            <option :value="null">Niemand Bestimmtes</option>
+                            <option v-for="p in personen" :key="p.id" :value="p.id">{{ p.name }}</option>
+                        </Feld>
+                    </div>
+                </div>
+            </div>
+
+            <div class="abschnitt">
+                <h2>Weitere Angaben</h2>
+                <div class="stapel">
+                    <div class="paar">
+                        <Feld v-model="form.vertragsnummer" label="Vertragsnummer" maxlength="100" autocomplete="off" :fehler="form.errors.vertragsnummer" />
+                        <Feld v-model="form.kundennummer" label="Kundennummer" maxlength="100" autocomplete="off" :fehler="form.errors.kundennummer" />
+                    </div>
+                    <Feld v-model="form.notizen" label="Notizen" mehrzeilig maxlength="5000" :fehler="form.errors.notizen" />
+                </div>
+            </div>
+        </section>
+
+        <div class="reihe">
+            <button class="knopf haupt" :disabled="form.processing">Speichern</button>
+            <Link :href="zurueck" class="knopf">Abbrechen</Link>
+        </div>
+    </form>
+</template>
