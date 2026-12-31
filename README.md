@@ -4,7 +4,7 @@ Quelloffene, selbst gehostete Vertragsverwaltung für Haushalte. Sie soll rechtz
 Entscheidung brauchen und was passiert, wenn niemand handelt. Paperless-ngx lässt sich später anbinden, ist aber nicht nötig.
 
 > **Stand:** Verträge lassen sich erfassen, auch privat, die Anwendung berechnet den letzten Kündigungstag und
-> begleitet Kündigungen bis zur Bestätigung. Erinnerungen per E-Mail und Paperless-ngx folgen.
+> begleitet Kündigungen bis zur Bestätigung und erinnert per E-Mail. Paperless-ngx folgt.
 
 ## Installation
 
@@ -57,6 +57,11 @@ ist eine Hilfe und keine Rechtsberatung, maßgeblich ist der Vertrag. Sonderkün
 **Entscheidungen** stehen ab 90 Tagen vor dem Kündigungstag in der Übersicht. „Behalten“ gilt bis zum nächsten Kündigungstag,
 „Später“ fragt nach einer Woche wieder, spätestens am Tag vor der Frist. Die Anwendung verschickt keine Kündigungen, sie hält
 fest, wann du sie verschickt hast und ob der Anbieter sie bestätigt hat.
+
+**Erinnerungen** kommen einmal am Tag ab 7 Uhr als eine gesammelte E-Mail, voreingestellt 60, 30, 7 und 1 Tag vor einer Frist.
+Jede Person ändert das unter **Einstellungen**. Fehlt nach einer verschickten Kündigung die Bestätigung, erinnert die Anwendung
+alle zwei Wochen. War der Server aus, holt sie die Prüfung nach. Nötig ist ein Mailserver (`./deploy.sh config`, danach
+`./deploy.sh mail-test E-MAIL`).
 
 **Private Verträge** sieht in der Anwendung nur die Person, die sie angelegt hat. Wer den Server betreibt, kann technisch
 trotzdem auf die Datenbank zugreifen.

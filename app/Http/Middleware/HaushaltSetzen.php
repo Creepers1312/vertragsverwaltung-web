@@ -3,10 +3,10 @@
 namespace App\Http\Middleware;
 
 use App\Models\Mitgliedschaft;
+use App\Support\Zugriff;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -27,8 +27,7 @@ class HaushaltSetzen
             return redirect()->route('login')->withErrors(['allgemein' => 'Dein Zugang zu diesem Haushalt wurde entfernt.']);
         }
 
-        // Grundlage der Zeilenregeln in PostgreSQL
-        DB::select("SELECT set_config('app.mandant', ?, false), set_config('app.person', ?, false)", [$mitgliedschaft->mandant_id, $mitgliedschaft->user_id]);
+        Zugriff::als($mitgliedschaft);
         app()->instance(Mitgliedschaft::class, $mitgliedschaft);
 
         return $next($request);
