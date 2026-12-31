@@ -8,13 +8,15 @@ const props = defineProps({ vertraege: Array, arten: Array, papierkorb: Number }
 const suche = ref('');
 const art = ref('');
 const sortierung = ref('frist');
+const archiv = ref(false);
+const imArchiv = computed(() => props.vertraege.filter((v) => v.archiv).length);
 
 const vorhandeneArten = computed(() => props.arten.filter((a) => props.vertraege.some((v) => v.art === a.wert)));
 const treffer = computed(() => {
     const worte = suche.value.toLocaleLowerCase('de').split(/\s+/).filter(Boolean);
     const liste = props.vertraege.filter((v) => {
         const text = [v.name, v.anbieter, v.artTitel, v.zustaendig].join(' ').toLocaleLowerCase('de');
-        return (!art.value || v.art === art.value) && worte.every((w) => text.includes(w));
+        return v.archiv === archiv.value && (!art.value || v.art === art.value) && worte.every((w) => text.includes(w));
     });
     // Nach Frist sortiert kommt die Liste schon vom Server
     if (sortierung.value === 'name') liste.sort((a, b) => a.name.localeCompare(b.name, 'de'));
@@ -34,6 +36,10 @@ const treffer = computed(() => {
         <Feld v-model="art" label="Vertragsart">
             <option value="">Alle</option>
             <option v-for="a in vorhandeneArten" :key="a.wert" :value="a.wert">{{ a.titel }}</option>
+        </Feld>
+        <Feld v-if="imArchiv" v-model="archiv" label="Anzeigen">
+            <option :value="false">Laufende</option>
+            <option :value="true">Archiv ({{ imArchiv }})</option>
         </Feld>
         <Feld v-model="sortierung" label="Sortieren">
             <option value="frist">Nächste Frist zuerst</option>

@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Danach;
+use App\Enums\Stand;
+use App\Enums\Stichtag;
 use App\Enums\Vertragsart;
 use App\Http\Requests\VertragRequest;
 use App\Models\Mitgliedschaft;
 use App\Models\Vertrag;
 use App\Support\Anzeige;
 use App\Support\Frist;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -18,23 +21,34 @@ use Inertia\Response;
 /** Alle Zugriffe laufen über $ich->vertraege(): fremde und private Verträge anderer ergeben 404. */
 class VertragController extends Controller
 {
-    private const BALD_TAGE = 90;
-
     private const ZAHLUNG = [0 => 'einmalig', 1 => 'im Monat', 3 => 'im Vierteljahr', 6 => 'im Halbjahr', 12 => 'im Jahr'];
 
     public function uebersicht(Mitgliedschaft $ich): Response
     {
-        $vertraege = $this->liste($ich);
-        $laufend = $vertraege->reject(fn ($v) => $v['fristart'] === Frist::ABGELAUFEN);
+        $laufend = $this->liste($ich)->reject(fn ($v) => $v['archiv']);
         $monat = $laufend->sum('monatCent');
+        $entscheiden = $laufend->filter(fn ($v) => $v['entscheiden']);
+        $kuendigungen = $laufend->filter(fn ($v) => in_array($v['stand'], [Stand::Geplant->value, Stand::Verschickt->value], true));
 
         return Inertia::render('Uebersicht', [
             'anzahl' => $laufend->count(),
             'kostenMonat' => Anzeige::euro((int) round($monat)),
             'kostenJahr' => Anzeige::euro((int) round($monat * 12)),
-            'bald' => $laufend->filter(fn ($v) => $v['tage'] !== null && $v['tage'] <= self::BALD_TAGE)->values(),
-            'naechster' => $laufend->firstWhere('fristart', Frist::DATUM),
-            'offen' => $laufend->filter(fn ($v) => ! $v['geprueft'])->values(),
+            'entscheiden' => $entscheiden->values(),
+            'kuendigungen' => $kuendigungen->values(),
+            'pruefen' => $laufend->filter(fn ($v) => $v['pruefen'] && ! $v['entscheiden'] && $v['stand'] === Stand::Laufend->value)->values(),
+        ]);
+    }
+
+    /** Alles mit Datum in zeitlicher Reihenfolge, dazu verschickte Kündigungen ohne Bestätigung */
+    public function termine(Mitgliedschaft $ich): Response
+    {
+        $laufend = $this->liste($ich)->reject(fn ($v) => $v['archiv']);
+
+        return Inertia::render('Termine', [
+            'monate' => $laufend->whereNotNull('tage')->groupBy(fn ($v) => substr($v['datum'], 0, 7))
+                ->map(fn ($v, $monat) => ['titel' => CarbonImmutable::parse("{$monat}-01")->locale('de')->isoFormat('MMMM YYYY'), 'vertraege' => $v->values()])->values(),
+            'warten' => $laufend->where('stand', Stand::Verschickt->value)->values(),
         ]);
     }
 
@@ -58,23 +72,28 @@ class VertragController extends Controller
         $vertrag->mandant_id = $ich->mandant_id;
         $vertrag->besitzer_id = $ich->user_id;
         $vertrag->save();
+        $vertrag->festhalten('Angelegt');
 
         return redirect()->route('vertrag', $vertrag->id)->with('meldung', 'Der Vertrag ist gespeichert.');
     }
 
     public function zeigen(Mitgliedschaft $ich, int $vertrag): Response
     {
-        $v = $ich->vertraege()->with(['zustaendig.user', 'besitzer'])->findOrFail($vertrag);
+        $v = $ich->vertraege()->with(['zustaendig.user', 'verlauf' => fn ($q) => $q->latest('id')->with('user')])->findOrFail($vertrag);
 
         return Inertia::render('Vertraege/Zeigen', [
             'vertrag' => $this->zeile($v) + [
-                'folge' => $v->frist()->folge($v),
                 'berechnung' => $this->berechnung($v),
-                'preis' => $v->betrag_cent === null ? null : Anzeige::euro($v->betrag_cent).' '.self::ZAHLUNG[$v->zahlung_monate],
+                'preis' => $this->preis($v->betrag_cent, $v->zahlung_monate),
                 'vertragsnummer' => $v->vertragsnummer,
                 'kundennummer' => $v->kundennummer,
                 'notizen' => $v->notizen,
-                'angelegt' => $v->besitzer->name.', '.$v->created_at->timezone(config('app.anzeige_zeitzone'))->format('d.m.Y'),
+                'heute' => Anzeige::heute()->toDateString(),
+                'kuendigungZum' => $v->kuendigung_zum?->toDateString(),
+                'verlauf' => $v->verlauf->map(fn ($e) => [
+                    'id' => $e->id, 'text' => $e->text,
+                    'wann' => $e->created_at->timezone(config('app.anzeige_zeitzone'))->format('d.m.Y').($e->user ? ', '.$e->user->name : ''),
+                ]),
             ],
         ]);
     }
@@ -86,7 +105,7 @@ class VertragController extends Controller
         return Inertia::render('Vertraege/Formular', $this->auswahl($ich) + [
             'vertrag' => [
                 ...$v->only('id', 'name', 'art', 'anbieter', 'vertragsnummer', 'kundennummer', 'notizen', 'privat', 'zustaendig_id',
-                    'laufzeit_monate', 'danach', 'verlaengerung_monate', 'frist_wert', 'frist_einheit', 'zahlung_monate'),
+                    'laufzeit_monate', 'danach', 'verlaengerung_monate', 'frist_wert', 'frist_einheit', 'stichtag', 'zahlung_monate'),
                 'beginn' => $v->beginn?->toDateString(),
                 'laufzeit_ende' => $v->laufzeit_ende?->toDateString(),
                 'betrag' => $v->betrag_cent === null ? '' : number_format($v->betrag_cent / 100, 2, ',', ''),
@@ -104,8 +123,16 @@ class VertragController extends Controller
         }
         if ($v->isDirty(Vertrag::FRISTANGABEN)) {
             $v->geprueft = false;
+            $v->spaeter_bis = null;
+            if ($v->stand === Stand::Geplant) {
+                $v->kuendigungPlanen();
+            }
         }
+        $eintrag = $this->aenderungen($v);
         $v->save();
+        if ($eintrag) {
+            $v->festhalten($eintrag);
+        }
 
         return redirect()->route('vertrag', $v->id)->with('meldung', 'Die Änderungen sind gespeichert.');
     }
@@ -117,13 +144,16 @@ class VertragController extends Controller
             throw ValidationException::withMessages(['allgemein' => 'Es fehlen noch Angaben für die Frist.']);
         }
         $v->forceFill(['geprueft' => true])->save();
+        $v->festhalten('Frist geprüft');
 
         return back()->with('meldung', 'Die Frist gilt jetzt als geprüft.');
     }
 
     public function loeschen(Mitgliedschaft $ich, int $vertrag): RedirectResponse
     {
-        $ich->vertraege()->findOrFail($vertrag)->delete();
+        $v = $ich->vertraege()->findOrFail($vertrag);
+        $v->delete();
+        $v->festhalten('In den Papierkorb gelegt');
 
         return redirect()->route('vertraege')->with('meldung', 'Der Vertrag liegt im Papierkorb.');
     }
@@ -140,7 +170,9 @@ class VertragController extends Controller
 
     public function wiederherstellen(Mitgliedschaft $ich, int $vertrag): RedirectResponse
     {
-        $ich->vertraege()->onlyTrashed()->findOrFail($vertrag)->restore();
+        $v = $ich->vertraege()->onlyTrashed()->findOrFail($vertrag);
+        $v->restore();
+        $v->festhalten('Wiederhergestellt');
 
         return redirect()->route('vertrag', $vertrag)->with('meldung', 'Der Vertrag ist wieder da.');
     }
@@ -162,18 +194,41 @@ class VertragController extends Controller
 
     private function zeile(Vertrag $v): array
     {
-        $frist = $v->frist();
+        $lage = $v->lage();
         $monat = $v->monatspreis();
 
         return [
             'id' => $v->id, 'name' => $v->name, 'anbieter' => $v->anbieter, 'art' => $v->art->value, 'artTitel' => $v->art->titel(),
             'privat' => $v->privat, 'zustaendig' => $v->zustaendig?->user->name,
             'monat' => $monat === null ? null : Anzeige::euro((int) round($monat)), 'monatCent' => $monat ?? 0,
-            'fristart' => $frist->art, 'fristtitel' => $frist->titel(), 'folge' => $frist->folge($v),
-            // Vergangene Enden sind keine anstehenden Termine
-            'tage' => $frist->art === Frist::ABGELAUFEN ? null : $frist->tage,
-            'geprueft' => $v->geprueft || $frist->art === Frist::ABGELAUFEN,
+            'stand' => $v->stand->value, 'unvollstaendig' => $v->frist()->art === Frist::FEHLT,
+            'titel' => $lage->titel, 'folge' => $lage->folge, 'status' => $lage->status, 'farbe' => $lage->farbe,
+            'datum' => $lage->datum?->toDateString(), 'datumText' => Anzeige::datum($lage->datum), 'tage' => $lage->tage,
+            'aktionen' => $lage->aktionen, 'entscheiden' => $lage->entscheiden, 'pruefen' => $lage->pruefen, 'archiv' => $lage->archiv,
         ];
+    }
+
+    /** Geänderte Angaben für den Verlauf, beim Preis mit altem und neuem Wert */
+    private function aenderungen(Vertrag $v): ?string
+    {
+        $namen = [
+            'name' => 'Name', 'art' => 'Vertragsart', 'anbieter' => 'Anbieter', 'vertragsnummer' => 'Vertragsnummer', 'kundennummer' => 'Kundennummer',
+            'notizen' => 'Notizen', 'privat' => 'Sichtbarkeit', 'zustaendig_id' => 'Zuständigkeit', 'beginn' => 'Vertragsbeginn',
+            'laufzeit_monate' => 'Mindestlaufzeit', 'laufzeit_ende' => 'Laufzeitende', 'danach' => 'Verhalten nach der Laufzeit',
+            'verlaengerung_monate' => 'Verlängerung', 'frist_wert' => 'Kündigungsfrist', 'frist_einheit' => 'Kündigungsfrist', 'stichtag' => 'Kündigungstermin',
+        ];
+        $teile = array_values(array_unique(array_intersect_key($namen, $v->getDirty())));
+        if ($v->isDirty(['betrag_cent', 'zahlung_monate'])) {
+            $alt = $this->preis($v->getOriginal('betrag_cent'), $v->getOriginal('zahlung_monate')) ?? 'ohne Betrag';
+            $teile[] = "Preis von {$alt} auf ".($this->preis($v->betrag_cent, $v->zahlung_monate) ?? 'ohne Betrag');
+        }
+
+        return $teile ? 'Geändert: '.implode(', ', $teile) : null;
+    }
+
+    private function preis(?int $cent, int $abstand): ?string
+    {
+        return $cent === null ? null : Anzeige::euro($cent).' '.self::ZAHLUNG[$abstand];
     }
 
     /** Rechenweg der Frist als Zeilen aus Bezeichnung und Wert */
@@ -181,6 +236,8 @@ class VertragController extends Controller
     {
         $frist = $v->frist();
         $offen = 'fehlt noch';
+        // Nach einer Kündigung zählt nicht mehr der nächste Kündigungstag, sondern der festgehaltene
+        $naechste = $v->stand === Stand::Laufend && $frist->art === Frist::DATUM;
 
         return array_values(array_filter([
             $v->beginn || ! $v->laufzeit_ende ? ['Vertragsbeginn', Anzeige::datum($v->beginn) ?? $offen] : null,
@@ -197,8 +254,9 @@ class VertragController extends Controller
             }],
             $v->danach === Danach::Endet ? null
                 : ['Kündigungsfrist', $v->frist_wert === null ? $offen : ($v->frist_wert ? Frist::dauer($v->frist_wert, $v->frist_einheit) : 'keine')],
-            $frist->art === Frist::DATUM ? ['Laufzeit endet am', Anzeige::datum($frist->ende)] : null,
-            $frist->art === Frist::DATUM ? ['Kündigung muss da sein bis', Anzeige::datum($frist->kuendigenBis)] : null,
+            $v->danach === Danach::Unbefristet && $v->stichtag !== Stichtag::Tag ? ['Kündigung möglich', $v->stichtag->titel()] : null,
+            $naechste ? ['Laufzeit endet am', Anzeige::datum($frist->ende)] : null,
+            $naechste ? ['Kündigung muss da sein bis', Anzeige::datum($frist->kuendigenBis)] : null,
         ]));
     }
 

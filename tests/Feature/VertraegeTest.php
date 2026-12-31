@@ -24,7 +24,7 @@ class VertraegeTest extends TestCase
 
     private const ANGABEN = [
         'name' => 'Haftpflicht', 'art' => 'versicherung', 'privat' => false, 'beginn' => '2019-04-01', 'laufzeit_monate' => 12,
-        'danach' => 'verlaengert', 'verlaengerung_monate' => 12, 'frist_wert' => 3, 'frist_einheit' => 'monate', 'betrag' => '68,50', 'zahlung_monate' => 12,
+        'danach' => 'verlaengert', 'verlaengerung_monate' => 12, 'frist_wert' => 3, 'frist_einheit' => 'monate', 'stichtag' => 'tag', 'betrag' => '68,50', 'zahlung_monate' => 12,
     ];
 
     protected function setUp(): void
@@ -53,9 +53,9 @@ class VertraegeTest extends TestCase
     {
         $id = $this->anlegen($this->kim);
         $this->get("/vertraege/{$id}")->assertInertia(fn (AssertableInertia $s) => $s->component('Vertraege/Zeigen')
-            ->where('vertrag.fristtitel', 'Kündigen bis 31.12.2026')->where('vertrag.tage', 30)->where('vertrag.geprueft', false)
+            ->where('vertrag.titel', 'Kündigen bis 31.12.2026')->where('vertrag.tage', 30)->where('vertrag.pruefen', true)
             ->where('vertrag.folge', "Ohne Kündigung verlängert sich der Vertrag am 01.04.2027 um 12 Monate. Das kostet 68,50\u{a0}€."));
-        $this->get('/')->assertInertia(fn (AssertableInertia $s) => $s->where('anzahl', 1)->where('kostenJahr', "68,50\u{a0}€")->has('bald', 1)->has('offen', 1));
+        $this->get('/')->assertInertia(fn (AssertableInertia $s) => $s->where('anzahl', 1)->where('kostenJahr', "68,50\u{a0}€")->has('entscheiden', 1)->has('pruefen', 0));
         $this->actingAs($this->noa)->get('/vertraege')->assertInertia(fn (AssertableInertia $s) => $s->has('vertraege', 1));
     }
 
@@ -63,7 +63,7 @@ class VertraegeTest extends TestCase
     {
         $this->actingAs($this->kim)->post('/vertraege', [])->assertSessionHasErrors(['name', 'art']);
         $id = $this->anlegen($this->kim, ['beginn' => '', 'laufzeit_monate' => '', 'danach' => '', 'verlaengerung_monate' => '', 'frist_wert' => '', 'betrag' => '']);
-        $this->get("/vertraege/{$id}")->assertInertia(fn (AssertableInertia $s) => $s->where('vertrag.fristart', 'fehlt')->where('vertrag.preis', null));
+        $this->get("/vertraege/{$id}")->assertInertia(fn (AssertableInertia $s) => $s->where('vertrag.unvollstaendig', true)->where('vertrag.preis', null));
         $this->put("/vertraege/{$id}/geprueft")->assertSessionHasErrors('allgemein');
     }
 
@@ -126,7 +126,7 @@ class VertraegeTest extends TestCase
     /** @return list<array{string, string}> jede Route mit einer Vertragsnummer */
     private function routen(int $id): array
     {
-        return [['get', "/vertraege/{$id}"], ['get', "/vertraege/{$id}/bearbeiten"], ['put', "/vertraege/{$id}"], ['put', "/vertraege/{$id}/geprueft"],
+        return [['get', "/vertraege/{$id}"], ['get', "/vertraege/{$id}/bearbeiten"], ['put', "/vertraege/{$id}"], ['put', "/vertraege/{$id}/geprueft"], ['put', "/vertraege/{$id}/entscheidung"],
             ['delete', "/vertraege/{$id}"], ['put', "/vertraege/{$id}/wiederherstellen"], ['delete', "/vertraege/{$id}/endgueltig"]];
     }
 
@@ -137,7 +137,7 @@ class VertraegeTest extends TestCase
         $this->delete("/vertraege/{$geloescht}");
         $this->actingAs($this->fremd);
         foreach ([...$this->routen($offen), ...$this->routen($geloescht)] as [$art, $pfad]) {
-            $this->{$art}($pfad, $art === 'get' ? [] : self::ANGABEN)->assertNotFound();
+            $this->{$art}($pfad, $art === 'get' ? [] : self::ANGABEN + ['aktion' => 'kuendigen'])->assertNotFound();
         }
         $this->get('/vertraege')->assertInertia(fn (AssertableInertia $s) => $s->has('vertraege', 0)->where('papierkorb', 0));
     }
@@ -152,9 +152,9 @@ class VertraegeTest extends TestCase
 
         $this->actingAs($this->kim);
         foreach ([...$this->routen($offen), ...$this->routen($geloescht)] as [$art, $pfad]) {
-            $this->{$art}($pfad, $art === 'get' ? [] : self::ANGABEN)->assertNotFound();
+            $this->{$art}($pfad, $art === 'get' ? [] : self::ANGABEN + ['aktion' => 'kuendigen'])->assertNotFound();
         }
-        foreach (['/', '/vertraege', '/vertraege/papierkorb'] as $pfad) {
+        foreach (['/', '/termine', '/vertraege', '/vertraege/papierkorb'] as $pfad) {
             $this->get($pfad)->assertOk()->assertDontSee('Geheim');
         }
         $this->get('/')->assertInertia(fn (AssertableInertia $s) => $s->where('anzahl', 0)->where('kostenMonat', "0,00\u{a0}€"));
@@ -205,6 +205,7 @@ class VertraegeTest extends TestCase
         foreach ([[$this->noa, 2], [$this->kim, 1], [$this->fremd, 0], [null, 0]] as [$wer, $anzahl]) {
             $als($wer);
             $this->assertSame($anzahl, DB::table('vertraege')->count());
+            $this->assertSame($anzahl, DB::table('verlauf')->count());
             $this->assertSame($anzahl, DB::table('vertraege')->update(['name' => 'x']));
         }
         $als($this->fremd);

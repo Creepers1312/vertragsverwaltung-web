@@ -4,11 +4,15 @@ namespace App\Models;
 
 use App\Enums\Danach;
 use App\Enums\Fristeinheit;
+use App\Enums\Stand;
+use App\Enums\Stichtag;
 use App\Enums\Vertragsart;
 use App\Support\Frist;
+use App\Support\Lage;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -16,7 +20,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 #[Fillable([
     'name', 'art', 'anbieter', 'vertragsnummer', 'kundennummer', 'notizen', 'zustaendig_id', 'privat',
-    'beginn', 'laufzeit_monate', 'laufzeit_ende', 'danach', 'verlaengerung_monate', 'frist_wert', 'frist_einheit',
+    'beginn', 'laufzeit_monate', 'laufzeit_ende', 'danach', 'verlaengerung_monate', 'frist_wert', 'frist_einheit', 'stichtag',
     'betrag_cent', 'zahlung_monate',
 ])]
 class Vertrag extends Model
@@ -24,15 +28,19 @@ class Vertrag extends Model
     use SoftDeletes;
 
     /** Ändert sich eine dieser Angaben, muss die Frist neu geprüft werden */
-    public const FRISTANGABEN = ['beginn', 'laufzeit_monate', 'laufzeit_ende', 'danach', 'verlaengerung_monate', 'frist_wert', 'frist_einheit'];
+    public const FRISTANGABEN = ['beginn', 'laufzeit_monate', 'laufzeit_ende', 'danach', 'verlaengerung_monate', 'frist_wert', 'frist_einheit', 'stichtag'];
 
     protected $table = 'vertraege';
+
+    protected $attributes = ['stand' => 'laufend', 'stichtag' => 'tag'];
 
     protected function casts(): array
     {
         return [
             'art' => Vertragsart::class, 'danach' => Danach::class, 'frist_einheit' => Fristeinheit::class,
             'beginn' => 'immutable_date', 'laufzeit_ende' => 'immutable_date', 'privat' => 'boolean', 'geprueft' => 'boolean',
+            'stand' => Stand::class, 'stichtag' => Stichtag::class, 'behalten_frist' => 'immutable_date', 'spaeter_bis' => 'immutable_date',
+            'kuendigung_frist' => 'immutable_date', 'kuendigung_zum' => 'immutable_date', 'verschickt_am' => 'immutable_date', 'endet_am' => 'immutable_date',
         ];
     }
 
@@ -49,6 +57,29 @@ class Vertrag extends Model
     public function frist(): Frist
     {
         return Frist::fuer($this);
+    }
+
+    public function lage(): Lage
+    {
+        return Lage::fuer($this);
+    }
+
+    public function verlauf(): HasMany
+    {
+        return $this->hasMany(Verlaufseintrag::class);
+    }
+
+    public function festhalten(string $text): void
+    {
+        $this->verlauf()->create(['user_id' => auth()->id(), 'text' => $text]);
+    }
+
+    /** Kündigung vormerken, mit dem Kündigungstag nach den aktuellen Angaben */
+    public function kuendigungPlanen(): void
+    {
+        $frist = $this->frist();
+        $this->forceFill(['stand' => Stand::Geplant, 'spaeter_bis' => null, 'behalten_frist' => null, 'kuendigung_frist' => $frist->kuendigenBis,
+            'kuendigung_zum' => $frist->kuendigenBis ? $frist->ende : null]);
     }
 
     /** Durchschnitt im Monat in Cent, null ohne Betrag oder bei einmaliger Zahlung */

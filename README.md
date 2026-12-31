@@ -3,8 +3,8 @@
 Quelloffene, selbst gehostete Vertragsverwaltung für Haushalte. Sie soll rechtzeitig zeigen, welche Verträge eine
 Entscheidung brauchen und was passiert, wenn niemand handelt. Paperless-ngx lässt sich später anbinden, ist aber nicht nötig.
 
-> **Stand:** Verträge lassen sich erfassen, auch privat, und die Anwendung berechnet den letzten Kündigungstag. Erinnerungen per
-> E-Mail und Paperless-ngx folgen.
+> **Stand:** Verträge lassen sich erfassen, auch privat, die Anwendung berechnet den letzten Kündigungstag und
+> begleitet Kündigungen bis zur Bestätigung. Erinnerungen per E-Mail und Paperless-ngx folgen.
 
 ## Installation
 
@@ -53,6 +53,10 @@ Aus Beginn, Mindestlaufzeit, Verlängerung und Kündigungsfrist entsteht der let
 muss. Beispiel: Beginn 01.04.2019, 12 Monate, Verlängerung um 12 Monate, Frist 3 Monate. Die Laufzeit endet am 31.03., die
 Kündigung muss am 31.12. da sein. Fällt ein Monatsende auf einen kürzeren Monat, gilt der frühere, sichere Tag. Die Berechnung
 ist eine Hilfe und keine Rechtsberatung, maßgeblich ist der Vertrag. Sonderkündigungsrechte berücksichtigt sie nicht.
+
+**Entscheidungen** stehen ab 90 Tagen vor dem Kündigungstag in der Übersicht. „Behalten“ gilt bis zum nächsten Kündigungstag,
+„Später“ fragt nach einer Woche wieder, spätestens am Tag vor der Frist. Die Anwendung verschickt keine Kündigungen, sie hält
+fest, wann du sie verschickt hast und ob der Anbieter sie bestätigt hat.
 
 **Private Verträge** sieht in der Anwendung nur die Person, die sie angelegt hat. Wer den Server betreibt, kann technisch
 trotzdem auf die Datenbank zugreifen.

@@ -11,7 +11,8 @@
   fremdem Haushalt ergänzen. Verträge immer über `$ich->vertraege()`, nie über `$mandant->vertraege()`,
   sonst werden private Verträge sichtbar. Tabellen mit Vertragsdaten bekommen zusätzlich Zeilenregeln in PostgreSQL
   (`app.mandant`, `app.person`, gesetzt in `HaushaltSetzen`). Hintergrundaufgaben müssen beides selbst setzen.
-- **Fristen** rechnet nur `App\Support\Frist`, jede Änderung dort mit einem Fall in `tests/Unit/FristTest.php`.
+- **Fristen** rechnet nur `App\Support\Frist`, jede Änderung dort mit einem Fall in `tests/Unit/FristTest.php`. Status und
+  mögliche Schritte bestimmt `App\Support\Lage`. Änderungen am Vertrag mit `$vertrag->festhalten()` in den Verlauf schreiben.
 - **Datenbankrollen:** Migrationen laufen als Eigentümer (`einrichten`), die Anwendung als `<DB_USERNAME>_app` ohne
   Schema-Rechte und ohne `BYPASSRLS` (`app:datenbankrolle` gleicht die Rechte nach jeder Migration ab).
 - **Content-Security-Policy** ohne `unsafe-inline`: keine Inline-Skripte, keine `style`-Attribute in Blade, nichts von fremden Servern.

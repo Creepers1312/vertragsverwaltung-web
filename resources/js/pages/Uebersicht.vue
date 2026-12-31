@@ -1,9 +1,9 @@
 <script setup>
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import Symbol from '../Komponenten/Symbol.vue';
-import Vertragszeile from '../Komponenten/Vertragszeile.vue';
+import Vertragsliste from '../Komponenten/Vertragsliste.vue';
 
-defineProps({ anzahl: Number, kostenMonat: String, kostenJahr: String, bald: Array, naechster: Object, offen: Array });
+defineProps({ anzahl: Number, kostenMonat: String, kostenJahr: String, entscheiden: Array, kuendigungen: Array, pruefen: Array });
 const page = usePage();
 </script>
 
@@ -25,32 +25,11 @@ const page = usePage();
         <div class="kennzahlen">
             <section class="karte"><h2>Laufende Verträge</h2><strong>{{ anzahl }}</strong></section>
             <section class="karte"><h2>Kosten im Monatsschnitt</h2><strong>{{ kostenMonat }}</strong><p class="klein gedaempft">{{ kostenJahr }} im Jahr</p></section>
-            <section class="karte">
-                <h2>Nächster Kündigungstag</h2>
-                <template v-if="naechster"><strong>{{ naechster.name }}</strong><p class="klein gedaempft">{{ naechster.fristtitel }}</p></template>
-                <strong v-else>Keiner</strong>
-            </section>
+            <section class="karte"><h2>Offene Entscheidungen</h2><strong>{{ entscheiden.length }}</strong></section>
         </div>
 
-        <section class="karte liste">
-            <div class="listenkopf">
-                <div>
-                    <h2>In den nächsten 90 Tagen</h2>
-                    <p class="klein gedaempft">Letzte Kündigungstage und Verträge, die von selbst enden</p>
-                </div>
-            </div>
-            <Vertragszeile v-for="v in bald" :key="v.id" :v="v" />
-            <p v-if="!bald.length" class="listenteil gedaempft">In dieser Zeit steht nichts an.</p>
-        </section>
-
-        <section v-if="offen.length" class="karte liste">
-            <div class="listenkopf">
-                <div>
-                    <h2>Angaben prüfen</h2>
-                    <p class="klein gedaempft">Hier fehlt etwas oder die berechnete Frist ist noch nicht bestätigt</p>
-                </div>
-            </div>
-            <Vertragszeile v-for="v in offen" :key="v.id" :v="v" />
-        </section>
+        <Vertragsliste titel="Jetzt entscheiden" hilfe="Verträge mit Kündigungstag in den nächsten 90 Tagen" :vertraege="entscheiden" entscheiden leer="Im Moment ist nichts zu entscheiden." />
+        <Vertragsliste v-if="kuendigungen.length" titel="Kündigungen" hilfe="Hier fehlt noch das Verschicken oder die Bestätigung" :vertraege="kuendigungen" entscheiden />
+        <Vertragsliste v-if="pruefen.length" titel="Angaben prüfen" hilfe="Hier fehlt etwas oder die berechnete Frist ist noch nicht bestätigt" :vertraege="pruefen" />
     </template>
 </template>
