@@ -57,6 +57,15 @@ class PersonenTest extends TestCase
         $this->post($link, $daten)->assertSessionHasErrors('password');
     }
 
+    public function test_namen_schmuggeln_keine_links_in_emails(): void
+    {
+        $name = '[Klick](http://boese.test) ![](http://boese.test/x.png) <a href="http://boese.test">x</a>';
+        $html = (string) (new EinladungGesendet($name, $name, 'http://localhost/einladung/x'))->toMail(new \stdClass)->render();
+
+        $this->assertDoesNotMatchRegularExpression('/<[^>]*boese/', $html);
+        $this->assertStringContainsString('(Klick)', $html);
+    }
+
     public function test_einladung_uebernimmt_kein_vorhandenes_konto(): void
     {
         $fremd = $this->person(Mandant::create(['name' => 'Anderer']), angaben: ['email' => 'alex@example.test']);
@@ -101,6 +110,7 @@ class PersonenTest extends TestCase
 
         $this->put("/personen/{$id}", ['rolle' => 'verwalter'])->assertNotFound();
         $this->delete("/personen/{$id}")->assertNotFound();
+        $this->delete('/personen/99999999999999999999')->assertNotFound();
         $this->delete("/personen/einladungen/{$einladung->id}")->assertNotFound();
         $this->get('/einstellungen')->assertInertia(fn (AssertableInertia $s) => $s->has('personen', 1)->has('einladungen', 0));
     }

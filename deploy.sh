@@ -299,6 +299,7 @@ starten() {
   compose config -q || die "Die Einstellungen sind ungültig (siehe Meldung oben)."
   if $BUILD; then compose build --pull --quiet || die "Bauen fehlgeschlagen. Die bisherige Version läuft weiter."; ok "Image gebaut"; fi
   mkdir -p "$(vorgabe DATEN_DIR ./daten)/postgres"
+  chmod 700 "$(vorgabe DATEN_DIR ./daten)" 2>/dev/null || true
   # Migrationen immer ausführen, auch wenn sich am Dienst selbst nichts geändert hat
   compose up -d --wait db >/dev/null 2>&1 || { compose logs --tail 30 db; die "Die Datenbank startet nicht."; }
   compose run --rm -T einrichten >/tmp/vv-einrichten.$$ 2>&1 || { cat /tmp/vv-einrichten.$$; rm -f /tmp/vv-einrichten.$$; die "Die Datenbank ließ sich nicht einrichten."; }

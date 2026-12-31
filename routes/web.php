@@ -8,6 +8,9 @@ use App\Http\Controllers\PersonenController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
+// Nur Zahlen, die in die Datenbankspalte passen, sonst 404
+$id = '[0-9]{1,18}';
+
 Route::middleware('guest')->group(function () {
     Route::get('/anmelden', [AnmeldungController::class, 'zeigen'])->name('login');
     Route::post('/anmelden', [AnmeldungController::class, 'anmelden']);
@@ -19,7 +22,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/einladung/{token}', [EinladungController::class, 'annehmen'])->middleware('throttle:zugang');
 });
 
-Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () {
+Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use ($id) {
     Route::post('/abmelden', [AnmeldungController::class, 'abmelden']);
     Route::get('/', fn () => Inertia::render('Uebersicht'))->name('uebersicht');
 
@@ -28,11 +31,11 @@ Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () {
     Route::put('/einstellungen/passwort', [KontoController::class, 'passwort'])->middleware('throttle:zugang');
     Route::put('/einstellungen/darstellung', [KontoController::class, 'darstellung']);
 
-    Route::middleware('verwalter')->group(function () {
+    Route::middleware('verwalter')->group(function () use ($id) {
         Route::put('/haushalt', [PersonenController::class, 'umbenennen']);
         Route::post('/personen/einladungen', [PersonenController::class, 'einladen'])->middleware('throttle:zugang');
-        Route::delete('/personen/einladungen/{einladung}', [PersonenController::class, 'zurueckziehen'])->whereNumber('einladung');
-        Route::put('/personen/{mitgliedschaft}', [PersonenController::class, 'rolle'])->whereNumber('mitgliedschaft');
-        Route::delete('/personen/{mitgliedschaft}', [PersonenController::class, 'entfernen'])->whereNumber('mitgliedschaft');
+        Route::delete('/personen/einladungen/{einladung}', [PersonenController::class, 'zurueckziehen'])->where('einladung', $id);
+        Route::put('/personen/{mitgliedschaft}', [PersonenController::class, 'rolle'])->where('mitgliedschaft', $id);
+        Route::delete('/personen/{mitgliedschaft}', [PersonenController::class, 'entfernen'])->where('mitgliedschaft', $id);
     });
 });

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Einladung;
+use App\Support\Mailtext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -27,10 +28,12 @@ class EinladungGesendet extends Notification implements ShouldBeEncrypted, Shoul
 
     public function toMail(object $notifiable): MailMessage
     {
+        [$haushalt, $von] = [Mailtext::sicher($this->haushalt), Mailtext::sicher($this->von)];
+
         return (new MailMessage)
-            ->subject("Einladung: {$this->haushalt}")
+            ->subject("Einladung: {$haushalt}")
             ->greeting('Hallo!')
-            ->line("{$this->von} lädt dich ein, die Verträge von „{$this->haushalt}“ gemeinsam im Blick zu behalten.")
+            ->line("{$von} lädt dich ein, die Verträge von „{$haushalt}“ gemeinsam im Blick zu behalten.")
             ->action('Einladung annehmen', $this->link)
             ->line('Der Link gilt '.Einladung::GUELTIG_TAGE.' Tage. Wenn du damit nichts anfangen kannst, ignoriere diese E-Mail einfach.')
             ->salutation(config('app.name'));

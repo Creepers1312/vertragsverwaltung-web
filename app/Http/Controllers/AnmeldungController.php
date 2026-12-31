@@ -23,23 +23,30 @@ class AnmeldungController extends Controller
         $daten = $request->validate(['email' => 'required|string|max:255', 'password' => 'required|string|max:1000']);
         $email = Str::lower(trim($daten['email']));
 
-        // Bremse je Konto und Absenderadresse sowie gröber je Absenderadresse
-        $bremsen = ['anmeldung:'.hash('sha256', $email.'|'.$request->ip()) => 5, 'anmeldung-ip:'.$request->ip() => 30];
-        foreach ($bremsen as $schluessel => $anzahl) {
-            if (RateLimiter::tooManyAttempts($schluessel, $anzahl)) {
+        // Bremse je Konto und Absenderadresse, gröber je Absenderadresse und erst spät je Konto (gegen verteiltes Raten,
+        // ohne dass eine einzelne fremde Adresse das Konto sperren kann). Je Eintrag: Anzahl und Sekunden.
+        $bremsen = [
+            'anmeldung:'.hash('sha256', $email.'|'.$request->ip()) => [5, 300],
+            'anmeldung-ip:'.$request->ip() => [30, 300],
+            'anmeldung-konto:'.hash('sha256', $email) => [100, 3600],
+        ];
+        // Zuerst zählen, dann prüfen: gleichzeitige Anfragen kommen so nicht an der Grenze vorbei
+        foreach ($bremsen as $schluessel => [$anzahl, $sekunden]) {
+            if (RateLimiter::hit($schluessel, $sekunden) > $anzahl) {
                 $minuten = (int) ceil(RateLimiter::availableIn($schluessel) / 60);
                 throw ValidationException::withMessages(['email' => "Zu viele Versuche. Bitte in {$minuten} Min. erneut versuchen."]);
             }
         }
 
         if (! Auth::attempt(['email' => $email, 'password' => $daten['password']], $request->boolean('merken'))) {
-            foreach (array_keys($bremsen) as $schluessel) {
-                RateLimiter::hit($schluessel, 300);
-            }
             throw ValidationException::withMessages(['email' => 'E-Mail-Adresse oder Passwort stimmt nicht.']);
         }
 
-        RateLimiter::clear(array_key_first($bremsen));
+        // Nur Fehlversuche zählen
+        [$jeKontoUndAdresse, $jeAdresse, $jeKonto] = array_keys($bremsen);
+        RateLimiter::clear($jeKontoUndAdresse);
+        RateLimiter::decrement($jeAdresse, 300);
+        RateLimiter::decrement($jeKonto, 3600);
         $request->session()->regenerate();
 
         return redirect()->intended('/');

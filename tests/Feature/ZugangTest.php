@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Notifications\PasswortZuruecksetzen;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -41,6 +42,23 @@ class ZugangTest extends TestCase
 
         $this->post('/anmelden', ['email' => 'kim@example.test', 'password' => 'password'])->assertSessionHasErrors('email');
         $this->assertGuest();
+    }
+
+    public function test_konto_ist_auch_gegen_verteiltes_raten_gebremst(): void
+    {
+        $this->person(Mandant::create(['name' => 'Muster']), angaben: ['email' => 'kim@example.test']);
+        RateLimiter::increment('anmeldung-konto:'.hash('sha256', 'kim@example.test'), 3600, 99);
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])->post('/anmelden', ['email' => 'kim@example.test', 'password' => 'falsch']);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])->post('/anmelden', ['email' => 'kim@example.test', 'password' => 'password'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_https_wird_dauerhaft_verlangt(): void
+    {
+        $this->get('/anmelden')->assertHeaderMissing('Strict-Transport-Security');
+        config(['app.url' => 'https://vertraege.example.test']);
+        $this->get('/anmelden')->assertHeader('Strict-Transport-Security');
     }
 
     public function test_ohne_mitgliedschaft_kein_zugang(): void
