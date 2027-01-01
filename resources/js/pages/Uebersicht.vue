@@ -3,7 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import Symbol from '../Komponenten/Symbol.vue';
 import Vertragsliste from '../Komponenten/Vertragsliste.vue';
 
-defineProps({ anzahl: Number, kostenMonat: String, kostenJahr: String, entscheiden: Array, kuendigungen: Array, pruefen: Array });
+defineProps({ anzahl: Number, kostenMonat: String, kostenJahr: String, entscheiden: Array, kuendigungen: Array, pruefen: Array, sicherungFehlt: Boolean });
 const page = usePage();
 </script>
 
@@ -13,6 +13,8 @@ const page = usePage();
         <h1>Hallo {{ page.props.ich.name }}</h1>
         <Link v-if="anzahl" href="/vertraege/neu" class="knopf haupt">Neuer Vertrag</Link>
     </div>
+
+    <p v-if="sicherungFehlt" class="fehler" role="alert">Seit mehr als zwei Tagen gab es keine automatische Sicherung. Auf dem Server zeigt <code>./deploy.sh logs sicherung</code> den Grund.</p>
 
     <section v-if="!anzahl" class="karte">
         <span class="symbolfeld"><Symbol name="vertrag" /></span>
@@ -24,7 +26,7 @@ const page = usePage();
     <template v-else>
         <div class="kennzahlen">
             <section class="karte"><h2>Laufende Verträge</h2><strong>{{ anzahl }}</strong></section>
-            <section class="karte"><h2>Kosten im Monatsschnitt</h2><strong>{{ kostenMonat }}</strong><p class="klein gedaempft">{{ kostenJahr }} im Jahr</p></section>
+            <section class="karte"><h2>Kosten im Monatsschnitt</h2><strong>{{ kostenMonat }}</strong><p class="klein gedaempft"><Link href="/kosten">{{ kostenJahr }} im Jahr</Link></p></section>
             <section class="karte"><h2>Offene Entscheidungen</h2><strong>{{ entscheiden.length }}</strong></section>
         </div>
 

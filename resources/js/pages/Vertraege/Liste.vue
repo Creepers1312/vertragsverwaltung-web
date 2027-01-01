@@ -54,5 +54,8 @@ const treffer = computed(() => {
         <Vertragszeile v-for="v in treffer" :key="v.id" :v="v" />
         <p v-if="!treffer.length" class="listenteil gedaempft">{{ vertraege.length ? 'Kein Vertrag passt zu dieser Auswahl.' : 'Noch keine Verträge eingetragen.' }}</p>
     </section>
-    <p v-if="papierkorb"><Link href="/vertraege/papierkorb">Papierkorb ({{ papierkorb }})</Link></p>
+    <div class="reihe weit">
+        <a v-if="vertraege.length" href="/vertraege/tabelle" download>Als Tabelle herunterladen</a>
+        <Link v-if="papierkorb" href="/vertraege/papierkorb">Papierkorb ({{ papierkorb }})</Link>
+    </div>
 </template>

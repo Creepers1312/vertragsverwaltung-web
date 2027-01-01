@@ -109,6 +109,17 @@ select.knopf { padding: 0 10px; }
 .kennzahlen .karte { gap: 4px; }
 .kennzahlen h2 { color: var(--mut); font-size: 14px; font-weight: 500; }
 .kennzahlen strong { overflow-wrap: anywhere; font-size: 24px; font-weight: 600; line-height: 1.3; }
+.kennzahlen.zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kostenart { display: grid; grid-template-columns: 36px minmax(0, 1fr) 124px; gap: 12px; align-items: center; padding: 14px 20px; }
+.kostenart progress { display: block; width: 100%; height: 8px; margin-top: 6px; border: 0; border-radius: 999px; overflow: hidden; background: var(--soft); appearance: none; }
+.kostenart progress::-webkit-progress-bar { background: var(--soft); }
+.kostenart progress::-webkit-progress-value { background: var(--acc); }
+.kostenart progress::-moz-progress-bar { background: var(--acc); }
+.zahlmonat { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 12px 20px; }
+.zahlmonat > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.zahl { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ganz { white-space: nowrap; }
+.reihe.weit { gap: 8px 24px; }
 .filter { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
 
 /* Eine Vertragszeile ist als Ganzes anklickbar */
@@ -151,6 +162,12 @@ select.knopf { padding: 0 10px; }
     .haushalt { margin: 0 16px; }
     .menue { flex-direction: row; gap: 0; }
     .menue a { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 6px 0; border-radius: 0; font-size: 12px; }
+}
+
+@media (max-width: 400px) {
+    .menue a { font-size: 11px; }
+    .kennzahlen.zwei .karte { padding: 16px; }
+    .kennzahlen.zwei strong { font-size: 20px; }
 }
 
 /* Inertia zeigt den Balken als Popover an, ohne diese Angaben erschiene ein Kästchen in der Mitte */

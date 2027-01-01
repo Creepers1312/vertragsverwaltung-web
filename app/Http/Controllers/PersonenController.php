@@ -7,6 +7,7 @@ use App\Models\Einladung;
 use App\Models\Mandant;
 use App\Models\Mitgliedschaft;
 use App\Notifications\EinladungGesendet;
+use App\Support\Sicherung;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,7 @@ class PersonenController extends Controller
                 ]),
             // Nur direkt nach dem Einladen, danach ist der Link nirgends mehr abrufbar
             'einladungslink' => fn () => session('einladungslink'),
+            'sicherung' => $ich->istVerwalter() ? Sicherung::text() : null,
             'mailAktiv' => config('mail.default') !== 'log',
         ]);
     }

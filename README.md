@@ -35,14 +35,13 @@ verschlüsselte Angaben nicht mehr lesbar sind.
 | `./deploy.sh mail-test E-MAIL` | Mailversand prüfen |
 | `./deploy.sh status`, `logs`, `stop` | Zustand, Protokolle, Anhalten |
 
-Vor jedem Update entsteht automatisch eine Sicherung. Eine tägliche Sicherung in der Anwendung folgt. Bis dahin genügt ein Eintrag
-in `/etc/cron.d/vertragsverwaltung`:
+Vor jedem Update entsteht automatisch eine Sicherung. Dazu sichert der Dienst `sicherung` die Datenbank
+jeden Tag ab 3 Uhr in den Ordner `backups` und behält die letzten 30 Sicherungen. War der Server aus, holt er es nach. Beides
+änderst du in der `.env` mit `BACKUP_DIR` und `BACKUP_TAGE` (0 schaltet ab). Bleibt die Sicherung länger als zwei Tage aus, sehen
+Verwalter das in der Übersicht. Hast du früher selbst einen Eintrag in `/etc/cron.d` angelegt, kannst du ihn löschen.
 
-```
-30 3 * * * root /opt/vertragsverwaltung/deploy.sh backup taeglich
-```
-
-Tägliche Sicherungen löscht das Skript nicht von selbst.
+Die Sicherungen liegen auf demselben Server. **Kopiere sie regelmäßig auf ein anderes Gerät**, sonst sind sie bei einem defekten
+Datenträger mit verloren. Dokumente aus Paperless-ngx sind nicht enthalten, die sicherst du dort.
 
 **Reverse Proxy:** Für den Alltag gehört HTTPS davor. Läuft der Proxy (zum Beispiel Nginx Proxy Manager oder Traefik) auf demselben
 Server in Docker, wähle die Betriebsart `proxy`. Ziel ist dann `http://vertragsverwaltung-web:8080`. Läuft er auf einem anderen
@@ -63,6 +62,10 @@ fest, wann du sie verschickt hast und ob der Anbieter sie bestätigt hat.
 Jede Person ändert das unter **Einstellungen**. Fehlt nach einer verschickten Kündigung die Bestätigung, erinnert die Anwendung
 alle zwei Wochen. War der Server aus, holt sie die Prüfung nach. Nötig ist ein Mailserver (`./deploy.sh config`, danach
 `./deploy.sh mail-test E-MAIL`).
+
+**Kosten** zeigt den Monatsschnitt je Vertragsart und die voraussichtlichen Zahlungen der nächsten zwölf Monate. Den Zahlungsmonat
+schätzt die Anwendung aus dem Vertragsbeginn. Unter **Verträge** lädst du alle Verträge, die du sehen darfst, als Tabelle (CSV)
+für Excel oder LibreOffice herunter.
 
 **Private Verträge** sieht in der Anwendung nur die Person, die sie angelegt hat. Wer den Server betreibt, kann technisch
 trotzdem auf die Datenbank zugreifen.
@@ -90,8 +93,8 @@ Erinnerungen weiter.
 
 ## Aufbau
 
-Laravel 13 (PHP) mit Vue 3 über Inertia, PostgreSQL 18, Docker Compose. Drei Dienste laufen dauerhaft: `web`, `hintergrund` (E-Mails und
-regelmäßige Aufgaben) und `db`. Die Container laufen ohne Sonderrechte mit schreibgeschütztem Dateisystem. Die
+Laravel 13 (PHP) mit Vue 3 über Inertia, PostgreSQL 18, Docker Compose. Vier Dienste laufen dauerhaft: `web`, `hintergrund` (E-Mails und
+regelmäßige Aufgaben), `sicherung` und `db`. Die Container laufen ohne Sonderrechte mit schreibgeschütztem Dateisystem. Die
 Anwendung greift mit einer eingeschränkten Datenbankrolle zu, die keine Tabellen ändern darf.
 
 ## Entwicklung

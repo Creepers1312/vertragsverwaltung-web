@@ -4,6 +4,7 @@ const formen = {
     uebersicht: 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z',
     einstellungen: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4',
     termine: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+    kosten: 'M4 20h16M7 20v-6M12 20V5M17 20v-9',
     vertraege: 'M8 4h11v13H8zM5 8v12h11M11 8h5M11 12h5',
     versicherung: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z',
     internet: 'M3 9c6-5 12-5 18 0M6 13c4-3 8-3 12 0M9 17c2-1.5 4-1.5 6 0',
