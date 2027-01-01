@@ -132,6 +132,23 @@ const passwort = 'Test-Passwort-123';
     await kim.getByLabel('Suchen').fill('muster noa');
     await kim.getByText('Privathaftpflicht').waitFor();
     assert.equal(await kim.getByText('Geschenk').count(), 0, 'Private Verträge sind für andere unsichtbar');
+
+    // Filter: auswählen, beim Zurückkommen behalten, einzeln und ganz entfernen
+    await kim.getByRole('button', { name: 'Filter', exact: true }).click();
+    await kim.getByLabel('Zuständig', { exact: true }).selectOption('Noa');
+    await kim.getByText('1 von 1 Vertrag', { exact: true }).waitFor();
+    await kim.getByLabel('Frist ungeprüft').check();
+    await kim.getByText('Kein Vertrag passt zu dieser Auswahl.').waitFor();
+    await bild(kim, 'filter');
+    await kim.getByRole('button', { name: 'Filter entfernen: Frist ungeprüft' }).click();
+    await kim.getByRole('link', { name: 'Privathaftpflicht' }).click();
+    await kim.getByRole('link', { name: 'Alle Verträge' }).click();
+    await kim.getByRole('button', { name: 'Filter entfernen: Zuständig: Noa' }).waitFor();
+    assert.equal(await kim.getByLabel('Suchen').inputValue(), 'muster noa');
+    await kim.getByRole('button', { name: 'Zurücksetzen' }).click();
+    await kim.getByLabel('Status').selectOption('Beendet');
+    await kim.getByText('0 von 1 Vertrag', { exact: true }).waitFor();
+    await kim.getByRole('button', { name: 'Zurücksetzen' }).click();
     await kim.goto(privat);
     await kim.getByRole('heading', { name: 'Nicht gefunden' }).waitFor();
 

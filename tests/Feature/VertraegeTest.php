@@ -67,6 +67,15 @@ class VertraegeTest extends TestCase
         $this->put("/vertraege/{$id}/geprueft")->assertSessionHasErrors('allgemein');
     }
 
+    public function test_liste_kennzeichnet_fehlende_angaben_fuer_die_filter(): void
+    {
+        $id = $this->anlegen($this->kim);
+        $this->get('/vertraege')->assertInertia(fn (AssertableInertia $s) => $s->where('vertraege.0.ohneDokument', true)->where('vertraege.0.ohneBetrag', false));
+        Vertrag::find($id)->forceFill(['betrag_cent' => null])->save();
+        Vertrag::find($id)->dokumente()->create(['paperless_id' => 7, 'titel' => 'Police', 'rolle' => 'vertrag', 'user_id' => $this->kim->id]);
+        $this->get('/vertraege')->assertInertia(fn (AssertableInertia $s) => $s->where('vertraege.0.ohneDokument', false)->where('vertraege.0.ohneBetrag', true));
+    }
+
     #[TestWith(['1.234,56', 123456])]
     #[TestWith(['1.234', 123400])]
     #[TestWith(['12.99', 1299])]
