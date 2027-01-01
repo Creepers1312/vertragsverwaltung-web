@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Bereich;
 use App\Models\User;
+use App\Support\Protokoll;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -44,6 +46,7 @@ class PasswortController extends Controller
 
         $status = Password::reset($daten, function (User $user, string $passwort) {
             $user->forceFill(['password' => $passwort, 'remember_token' => Str::random(60)])->save();
+            Protokoll::konto($user, Bereich::Anmeldung, "{$user->name} hat über einen Link ein neues Passwort gesetzt.");
         });
 
         if ($status !== Password::PasswordReset) {

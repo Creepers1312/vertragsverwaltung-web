@@ -6,6 +6,8 @@ const reiter = [
     { ziel: '/einstellungen', text: 'Mein Konto' },
     { ziel: '/einstellungen/haushalt', text: 'Haushalt und Personen' },
     { ziel: '/einstellungen/paperless', text: 'Paperless' },
+    // Sicherungen und Protokoll
+    ...(page.props.haushalt.verwalter ? [{ ziel: '/einstellungen/erweitert', text: 'Erweitert' }] : []),
 ];
 </script>
 

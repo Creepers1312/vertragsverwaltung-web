@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\Bereich;
 use App\Models\User;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
@@ -59,6 +60,7 @@ final class ZweiterFaktor
             $user->forceFill(['faktor_geheimnis' => $geheimnis, 'faktor_seit' => now(), 'faktor_zuletzt' => $fenster, 'remember_token' => Str::random(60)]);
             $codes = self::neueErsatzcodes($user);
             DB::table('sessions')->where('user_id', $user->id)->where('id', '!=', $sitzung)->delete();
+            Protokoll::konto($user, Bereich::Anmeldung, "Zweiter Faktor eingeschaltet bei {$user->name}.");
 
             return $codes;
         });
@@ -84,6 +86,7 @@ final class ZweiterFaktor
     public static function ausschalten(User $user): void
     {
         DB::table('users')->where('id', $user->id)->update(['faktor_geheimnis' => null, 'faktor_seit' => null, 'faktor_zuletzt' => 0, 'faktor_ersatz' => '[]']);
+        Protokoll::konto($user, Bereich::Anmeldung, "Zweiter Faktor ausgeschaltet bei {$user->name}.", 'warnung');
     }
 
     /** Prüft und verbraucht einen Code. Die Zeile ist gesperrt, derselbe Code gilt auch bei gleichzeitigen Anfragen nur einmal. */

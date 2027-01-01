@@ -115,12 +115,13 @@ class KostenTest extends TestCase
         $fehlt(false);
         config(['app.sicherung_tage' => 30]);
         $fehlt(true);
+        DB::statement('RESET ROLE');
         DB::table('sicherungen')->insert(['fertig_am' => now()->subHours(20)]);
+        DB::statement('SET ROLE vv_test_app');
         $fehlt(false);
-        $this->get('/einstellungen/haushalt')->assertInertia(fn (AssertableInertia $s) => $s->where('sicherung', 'Zuletzt am 19.01.2027 um 17:00 Uhr'));
         $this->travel(2)->days();
         $fehlt(true);
-        $this->actingAs($this->noa)->get('/einstellungen/haushalt')->assertInertia(fn (AssertableInertia $s) => $s->where('sicherung', null));
+        $this->actingAs($this->noa);
         $fehlt(false);
     }
 }

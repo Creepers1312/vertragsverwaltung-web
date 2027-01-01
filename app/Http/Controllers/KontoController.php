@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Bereich;
 use App\Support\Erinnerung;
+use App\Support\Protokoll;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -43,6 +45,7 @@ class KontoController extends Controller
         $request->user()->forceFill(['password' => $daten['password'], 'remember_token' => Str::random(60)])->save();
         // Andere Geräte werden durch die Middleware auth.session abgemeldet, dieses bleibt angemeldet
         Auth::login($request->user());
+        Protokoll::konto($request->user(), Bereich::Anmeldung, "{$request->user()->name} hat das eigene Passwort geändert.");
 
         return back()->with('meldung', 'Dein neues Passwort ist gespeichert. Andere Geräte sind abgemeldet.');
     }

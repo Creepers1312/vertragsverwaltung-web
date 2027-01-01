@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Bereich;
 use App\Support\Anmeldung;
+use App\Support\Protokoll;
 use App\Support\ZweiterFaktor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,6 +39,9 @@ class AnmeldungController extends Controller
         // Nur prüfen, noch nicht anmelden
         $angaben = ['email' => $email, 'password' => $daten['password']];
         if (! Auth::validate($angaben)) {
+            // Die eingegebene Adresse nicht festhalten, dort landet aus Versehen auch einmal ein Passwort
+            $konto = Auth::getLastAttempted();
+            Protokoll::konto($konto, Bereich::Anmeldung, $konto ? "Anmeldung mit falschem Passwort bei {$konto->name}." : 'Anmeldung mit unbekannter E-Mail-Adresse.', 'warnung', 'Von '.$request->ip());
             throw ValidationException::withMessages(['email' => 'E-Mail-Adresse oder Passwort stimmt nicht.']);
         }
 
@@ -68,6 +73,7 @@ class AnmeldungController extends Controller
         $this->bremsen($bremsen, 'code');
 
         if (! ZweiterFaktor::einloesen($user, $code)) {
+            Protokoll::konto($user, Bereich::Anmeldung, "Richtiges Passwort, aber falscher Code bei {$user->name}.", 'warnung', 'Von '.$request->ip());
             throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht oder wurde schon benutzt.']);
         }
         array_map(RateLimiter::clear(...), array_keys($bremsen));

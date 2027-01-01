@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Bereich;
+use App\Support\Protokoll;
 use App\Support\ZweiterFaktor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,7 +68,10 @@ class ZweiterFaktorController extends Controller
             return redirect()->route('einstellungen');
         }
 
-        return redirect()->route('faktor')->with('ersatzcodes', ZweiterFaktor::neueErsatzcodes($request->user()))
+        $codes = ZweiterFaktor::neueErsatzcodes($request->user());
+        Protokoll::konto($request->user(), Bereich::Anmeldung, "{$request->user()->name} hat neue Ersatzcodes erzeugt.");
+
+        return redirect()->route('faktor')->with('ersatzcodes', $codes)
             ->with('meldung', 'Hier sind deine neuen Ersatzcodes. Die alten gelten nicht mehr.');
     }
 

@@ -35,6 +35,10 @@ class Datenbankrolle extends Command
             DB::statement("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {$rolle}");
             DB::statement("GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {$rolle}");
             DB::statement("REVOKE INSERT, UPDATE, DELETE ON migrations FROM {$rolle}");
+            // Diese Listen führt allein docker/sichern.sh, ein Protokolleintrag ändert sich nie
+            DB::statement("REVOKE INSERT, UPDATE, DELETE ON sicherungen, sicherungsdateien FROM {$rolle}");
+            DB::statement("REVOKE UPDATE, DELETE ON sicherungsauftraege FROM {$rolle}");
+            DB::statement("REVOKE UPDATE ON protokoll FROM {$rolle}");
         });
         $this->info("Rechte der Rolle {$rolle} sind aktuell.");
 

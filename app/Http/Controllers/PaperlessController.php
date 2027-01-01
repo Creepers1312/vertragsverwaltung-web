@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Bereich;
 use App\Enums\Vertragsart;
 use App\Exceptions\PaperlessFehler;
 use App\Models\Dokument;
 use App\Models\Mitgliedschaft;
 use App\Support\Paperless;
+use App\Support\Protokoll;
 use App\Support\Zugriff;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -89,6 +91,7 @@ class PaperlessController extends Controller
             }
             Zugriff::als($ich);
         });
+        Protokoll::schreiben(Bereich::Einstellungen, $request->user()->name.($url ? ' hat die Adresse von Paperless geändert.' : ' hat die Anbindung an Paperless ausgeschaltet.'), $ich->mandant_id);
 
         return back()->with('meldung', $url ? 'Die Adresse ist gespeichert. Jetzt verbindet jede Person ihren eigenen Zugang.' : 'Die Anbindung ist ausgeschaltet. Paperless-ngx selbst bleibt unverändert.');
     }

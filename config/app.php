@@ -67,10 +67,12 @@ return [
 
     'timezone' => 'UTC',
 
-    // Für Datumsangaben in der Oberfläche und in E-Mails
     // Wie viele tägliche Sicherungen der Dienst „sicherung“ behält, 0 = keine. Ohne Angabe läuft kein solcher Dienst.
     'sicherung_tage' => (int) env('BACKUP_TAGE', 0),
+    // Nur für den angezeigten Befehl zum Zurückspielen, die Anwendung selbst sieht den Ordner nicht
+    'sicherung_ordner' => env('BACKUP_DIR', './backups'),
 
+    // Für Datumsangaben in der Oberfläche und in E-Mails
     'anzeige_zeitzone' => env('TZ', 'Europe/Berlin'),
 
     // Reverse Proxys (Adressen oder Netze, mit Komma getrennt), denen X-Forwarded-* geglaubt wird

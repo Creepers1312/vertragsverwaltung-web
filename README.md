@@ -37,12 +37,17 @@ verschlüsselte Angaben nicht mehr lesbar sind.
 | `./deploy.sh status`, `logs`, `stop` | Zustand, Protokolle, Anhalten |
 
 Vor jedem Update entsteht automatisch eine Sicherung. Dazu sichert der Dienst `sicherung` die Datenbank
-jeden Tag ab 3 Uhr in den Ordner `backups` und behält die letzten 30 Sicherungen. War der Server aus, holt er es nach. Beides
-änderst du in der `.env` mit `BACKUP_DIR` und `BACKUP_TAGE` (0 schaltet ab). Bleibt die Sicherung länger als zwei Tage aus, sehen
+jeden Tag ab 3 Uhr in den Ordner `backups` und behält die letzten 30 Sicherungen. War der Server aus, holt er es nach. Den Ordner
+änderst du in der `.env` mit `BACKUP_DIR`, die Anzahl in der Anwendung unter **Einstellungen → Erweitert**. Bleibt die Sicherung länger als zwei Tage aus, sehen
 Verwalter das in der Übersicht. Hast du früher selbst einen Eintrag in `/etc/cron.d` angelegt, kannst du ihn löschen.
 
 Die Sicherungen liegen auf demselben Server. **Kopiere sie regelmäßig auf ein anderes Gerät**, sonst sind sie bei einem defekten
 Datenträger mit verloren. Dokumente aus Paperless-ngx sind nicht enthalten, die sicherst du dort.
+
+**Einstellungen → Erweitert** sehen nur Verwalter. Dort legst du Sicherungen an, löschst alte und siehst das Protokoll der letzten
+90 Tage: Anmeldungen, Änderungen an Personen und Einstellungen, verschickte E-Mails, Sicherungen und Fehler. Angaben zu Verträgen stehen nicht
+im Protokoll, weil ein Vertrag privat sein kann. Aus demselben Grund lassen sich Sicherungen nicht herunterladen. Zurückspielen geht nur auf dem
+Server mit `./deploy.sh restore`, die ausführlichen Meldungen zeigt `./deploy.sh logs`.
 
 **Zweiter Faktor:** Jede Person kann unter **Einstellungen** einen zweiten Faktor einschalten. Die Anmeldung fragt dann zusätzlich nach
 einem Code aus einer Authenticator-App. Dafür muss die Uhrzeit des Servers stimmen. Für den Notfall gibt es acht Ersatzcodes. Sind auch

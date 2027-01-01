@@ -4,6 +4,7 @@ use App\Http\Controllers\AnmeldungController;
 use App\Http\Controllers\DokumentController;
 use App\Http\Controllers\EinladungController;
 use App\Http\Controllers\EntscheidungController;
+use App\Http\Controllers\ErweitertController;
 use App\Http\Controllers\HochladenController;
 use App\Http\Controllers\KontoController;
 use App\Http\Controllers\KostenController;
@@ -84,6 +85,12 @@ Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use (
     Route::put('/einstellungen/darstellung', [KontoController::class, 'darstellung']);
 
     Route::middleware('verwalter')->group(function () use ($id) {
+        Route::get('/einstellungen/erweitert', [ErweitertController::class, 'zeigen']);
+        Route::middleware('throttle:sicherung')->group(function () {
+            Route::post('/einstellungen/sicherungen', [ErweitertController::class, 'sichern']);
+            Route::delete('/einstellungen/sicherungen', [ErweitertController::class, 'loeschen']);
+            Route::put('/einstellungen/sicherungen/aufbewahrung', [ErweitertController::class, 'aufbewahrung']);
+        });
         Route::put('/einstellungen/paperless/adresse', [PaperlessController::class, 'adresse']);
         Route::put('/einstellungen/paperless/erkennung', [PaperlessController::class, 'erkennung']);
         Route::put('/haushalt', [PersonenController::class, 'umbenennen']);
