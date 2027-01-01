@@ -80,7 +80,7 @@ class PaperlessTest extends TestCase
         $form = fn ($id) => ['id' => $id, 'created' => '2025-03-01'] + array_diff_key($sichtbar[$id], ['sichtbar' => 1]);
         if (preg_match('#^/api/documents/(\d+)/(preview/)?$#', $pfad, $t)) {
             return match (true) {
-                ! isset($sichtbar[$t[1]]) => Http::response('', isset($t[2]) ? 403 : 404),
+                ! isset($sichtbar[$t[1]]) => Http::response('', isset($t[2]) ? 403 : 404, ['X-Api-Version' => '10']),
                 isset($t[2]) => Http::response("Datei {$t[1]}", 200, ['Content-Type' => $this->inhalt]),
                 default => Http::response($form((int) $t[1])),
             };
@@ -89,7 +89,7 @@ class PaperlessTest extends TestCase
             $this->assertSame('POST', $r->method());
             $this->hochgeladen = array_column($r->data(), 'contents', 'name') + ['datei' => collect($r->data())->firstWhere('name', 'document')['filename']];
 
-            return $key === 'noa-key' ? Http::response('', 403) : Http::response(json_encode(self::AUFGABE));
+            return $key === 'noa-key' ? Http::response('', 403, ['X-Api-Version' => '10']) : Http::response(json_encode(self::AUFGABE));
         }
         $this->assertSame('GET', $r->method(), 'Vorhandenes wird nie geändert');
         $ergebnis = match ($pfad) {
@@ -372,5 +372,25 @@ class PaperlessTest extends TestCase
         $pfad = $this->vertrag($this->fremd);
         $this->get("{$pfad}/hochladen")->assertOk();
         $this->post("{$pfad}/hochladen", ['datei' => $this->datei(), 'titel' => 'X'])->assertSessionHasErrors('datei');
+    }
+
+    public function test_verbinden_nennt_die_wahre_ursache(): void
+    {
+        $this->actingAs($this->kim);
+        $meldung = function ($antwort) {
+            Http::swap((new Factory)->fake(fn () => $antwort));
+
+            return $this->put('/einstellungen/paperless/zugang', ['schluessel' => 'kim-key'])->assertSessionHasErrors('schluessel')->getSession()->get('errors')->first('schluessel');
+        };
+        $this->assertStringContainsString('darf keine Dokumente ansehen', $meldung(Http::response(['detail' => 'x'], 403, ['X-Api-Version' => '10'])));
+        foreach ([403, 404] as $code) {
+            $this->assertStringContainsString("vorher abgewiesen (Fehler {$code})", $meldung(Http::response('<html>Forbidden</html>', $code)));
+        }
+    }
+
+    public function test_dokumente_ohne_recht_auf_dokumenttypen(): void
+    {
+        Http::swap((new Factory)->fake(fn (Request $r) => str_contains($r->url(), '/documents/') ? $this->paperless($r) : Http::response(['detail' => 'x'], 403)));
+        $this->assertSame(['Police Haftpflicht'], $this->titel($this->kim));
     }
 }
