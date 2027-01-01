@@ -160,7 +160,7 @@ class Paperless
         $r = Http::withToken($this->token, 'Token')
             ->accept('application/json'.($this->ohneFassung ? '' : '; version='.self::FASSUNG))
             ->connectTimeout(5)->timeout(15)
-            // Der übliche Name der Bibliothek steht bei manchem Zugriffsschutz auf der Sperrliste
+            // Damit die Anfragen im Protokoll eines Reverse Proxys zu erkennen sind
             ->withUserAgent('Vertragsverwaltung')
             // Einer Weiterleitung zu folgen hieße, den Schlüssel an eine andere Adresse zu geben
             ->withoutRedirecting();
@@ -178,7 +178,7 @@ class Paperless
         return match (true) {
             $antwort->ok() => $antwort,
             $antwort->status() === 401 => throw new PaperlessFehler('Paperless-ngx nimmt deinen Schlüssel nicht an. Trage ihn unter Einstellungen neu ein.'),
-            in_array($antwort->status(), [403, 404], true) && ! self::vonPaperless($antwort) => throw new PaperlessFehler("Die Anfrage kommt nicht bei Paperless-ngx an, sondern wird vorher abgewiesen (Fehler {$antwort->status()}). Meist liegt das an einem Zugriffsschutz im Reverse Proxy. Trage die direkte Adresse im Heimnetz ein, zum Beispiel http://192.168.1.10:8000."),
+            in_array($antwort->status(), [403, 404], true) && ! self::vonPaperless($antwort) => throw new PaperlessFehler("Die Anfrage kommt nicht bei Paperless-ngx an, sondern wird vorher abgewiesen (Fehler {$antwort->status()}). Meist liegt das an einem Zugriffsschutz im Reverse Proxy. Erlaube dort die IP-Adresse dieses Servers oder trage die direkte Adresse im Heimnetz ein."),
             $art === 'post' && $antwort->status() === 403 => throw new PaperlessFehler('Dein Paperless-Konto darf keine Dokumente hinzufügen.'),
             $antwort->status() === 400 => throw new PaperlessFehler('Paperless-ngx lehnt die Angaben ab.'),
             $antwort->status() === 413 => throw new PaperlessFehler('Die Datei ist für deinen Paperless-Server zu groß.'),

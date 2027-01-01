@@ -73,7 +73,8 @@ Getestet mit Paperless-ngx 3.6.3. Die Anwendung legt dort neue Dokumente ab, vor
 
 1. Ein Verwalter trägt unter **Einstellungen → Paperless** die Adresse ein. Läuft Paperless-ngx auf demselben Server, nimm dessen
    Adresse im Heimnetz, zum Beispiel `http://192.168.1.10:8000`. `localhost` funktioniert nicht, weil die Anwendung in Docker läuft.
-   Die Anfragen kommen von deinem Server, nicht aus deinem Browser. Ein Zugriffsschutz vor Paperless-ngx muss sie durchlassen.
+   Die Anfragen kommen von deinem Server, nicht aus deinem Browser. Ein Zugriffsschutz vor Paperless-ngx,
+   zum Beispiel eine Access List im Nginx Proxy Manager, muss die IP-Adresse des Servers erlauben.
 2. Jede Person verbindet dort ihren eigenen Zugang mit dem Schlüssel aus ihrem Paperless-Profil. Er wird verschlüsselt gespeichert.
    Die Anwendung zeigt jeder Person nur, was sie auch in Paperless-ngx sehen darf. Ein Administrator-Konto sieht dort alles.
 3. Der Verwalter wählt, an welchen Dokumenttypen oder Schlagwörtern Verträge zu erkennen sind. Solche Dokumente stehen unter
