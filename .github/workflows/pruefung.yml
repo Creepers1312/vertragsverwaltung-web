@@ -28,7 +28,7 @@ jobs:
       - run: vendor/bin/pint --test
       - run: vendor/bin/phpunit
       - run: composer audit
-      - run: LANG=C.UTF-8 shellcheck -S warning -e SC1111 deploy.sh docker/start.sh
+      - run: LANG=C.UTF-8 shellcheck -S warning -e SC1111 deploy.sh docker/start.sh docker/sichern.sh
 
   installation:
     name: Installation und Browser-Test
@@ -48,8 +48,9 @@ jobs:
         run: |
           ./deploy.sh --yes --no-pull
           ./deploy.sh backup probe
+          docker compose exec -T sicherung sh /skripte/sichern.sh jetzt
           docker compose exec -T db psql -q -U vertragsverwaltung -c "UPDATE mandanten SET name = 'Falsch'"
-          ./deploy.sh --yes restore backups/*_probe.sql.gz
+          ./deploy.sh --yes restore "$(ls backups/*_taeglich.sql.gz | tail -n1)"
           [ "$(docker compose exec -T db psql -U vertragsverwaltung -Atc 'SELECT name FROM mandanten')" = "Familie Muster" ]
           ./deploy.sh status
       - name: Protokolle bei Fehler

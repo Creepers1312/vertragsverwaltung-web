@@ -4,6 +4,7 @@
 #   einrichten   legt beim Start Tabellen, Rolle und Rechte an und beendet sich
 #   web          Webanwendung (Port WEB_PORT)
 #   hintergrund  E-Mails und regelmäßige Aufgaben
+#   sicherung    sichert die Datenbank täglich in BACKUP_DIR
 #
 # Einstellungen stehen in der .env – am einfachsten mit ./deploy.sh anlegen.
 
@@ -33,6 +34,7 @@ x-umgebung: &umgebung
   LOG_CHANNEL: stderr
   LOG_LEVEL: warning
   DB_HOST: db
+  BACKUP_TAGE: ${BACKUP_TAGE:-30}
   DB_DATABASE: ${DB_DATABASE:-vertragsverwaltung}
   MAIL_HOST: ${MAIL_HOST:-}
   MAIL_PORT: ${MAIL_PORT:-587}
@@ -105,6 +107,32 @@ services:
     depends_on: *fertig
     environment: *app
     networks: [intern, extern]
+
+  sicherung:
+    image: ${DB_IMAGE:-postgres:18-alpine}
+    restart: unless-stopped
+    init: true
+    logging: *logging
+    depends_on: *fertig
+    security_opt: ["no-new-privileges:true"]
+    # Schreiben und Weitergeben der Dateien im Ordner, der dir gehört. Mehr Rechte braucht der Dienst nicht.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE]
+    read_only: true
+    # Das Skript je Durchlauf neu lesen, damit ein Update ohne Neustart wirkt
+    entrypoint: ["sh", "-c", "while :; do sh /skripte/sichern.sh || echo 'Sicherung fehlgeschlagen' >&2; sleep 600; done"]
+    environment:
+      PGHOST: db
+      PGDATABASE: ${DB_DATABASE:-vertragsverwaltung}
+      PGUSER: ${DB_USERNAME:-vertragsverwaltung}
+      PGPASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt}
+      PROJEKT: ${COMPOSE_PROJECT_NAME:-vertragsverwaltung}
+      BACKUP_TAGE: ${BACKUP_TAGE:-30}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/sicherungen
+      - ./docker:/skripte:ro
+    networks: [intern]
 
 networks:
   intern: { internal: true }

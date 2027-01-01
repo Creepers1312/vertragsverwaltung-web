@@ -8,6 +8,7 @@ const menue = [
     { ziel: '/', text: 'Übersicht', symbol: 'uebersicht' },
     { ziel: '/vertraege', text: 'Verträge', symbol: 'vertraege' },
     { ziel: '/termine', text: 'Termine', symbol: 'termine' },
+    { ziel: '/kosten', text: 'Kosten', symbol: 'kosten' },
     { ziel: '/einstellungen', text: 'Einstellungen', symbol: 'einstellungen' },
 ];
 const hier = (ziel) => {

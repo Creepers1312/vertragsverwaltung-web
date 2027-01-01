@@ -13,6 +13,7 @@ use App\Models\Mitgliedschaft;
 use App\Models\Vertrag;
 use App\Support\Anzeige;
 use App\Support\Frist;
+use App\Support\Sicherung;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,6 +36,7 @@ class VertragController extends Controller
 
         return Inertia::render('Uebersicht', [
             'anzahl' => $laufend->count(),
+            'sicherungFehlt' => $ich->istVerwalter() && Sicherung::fehlt(),
             'kostenMonat' => Anzeige::euro((int) round($monat)),
             'kostenJahr' => Anzeige::euro((int) round($monat * 12)),
             'entscheiden' => $entscheiden->values(),

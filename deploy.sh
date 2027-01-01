@@ -18,7 +18,7 @@
 #     ./deploy.sh zugang E-MAIL      Link für neues Passwort oder offene Einladung anzeigen
 #     ./deploy.sh mail-test E-MAIL   Testmail über den eingestellten Mailserver senden
 #     ./deploy.sh status             Container und Erreichbarkeit
-#     ./deploy.sh logs [dienst]      Protokolle verfolgen (web, hintergrund, einrichten, db)
+#     ./deploy.sh logs [dienst]      Protokolle verfolgen (web, hintergrund, sicherung, einrichten, db)
 #     ./deploy.sh stop               Container stoppen (Daten bleiben erhalten)
 #
 #  Optionen:
@@ -262,11 +262,11 @@ restore() {
   [ "$a" = JA ] || die "Abgebrochen."
   vorher=$(backup_anlegen vor-Wiederherstellung) || die "Der aktuelle Stand ließ sich nicht sichern – abgebrochen."
   ok "Aktueller Stand gesichert: $vorher"
-  compose stop web hintergrund >/dev/null 2>&1
+  compose stop -t 5 web hintergrund sicherung >/dev/null 2>&1
   # In einer Transaktion: schlägt etwas fehl, bleibt der bisherige Stand
   if ! { echo 'SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;'; gzip -dc "$datei"; } \
       | compose exec -T db sh -c 'psql -q -1 -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >/dev/null; then
-    compose start web hintergrund >/dev/null 2>&1 || true
+    compose start web hintergrund sicherung >/dev/null 2>&1 || true
     die "Zurückspielen fehlgeschlagen, der bisherige Stand ist unverändert."
   fi
   BUILD=false; starten
@@ -300,11 +300,13 @@ starten() {
   if $BUILD; then compose build --pull --quiet || die "Bauen fehlgeschlagen. Die bisherige Version läuft weiter."; ok "Image gebaut"; fi
   mkdir -p "$(vorgabe DATEN_DIR ./daten)/postgres"
   chmod 700 "$(vorgabe DATEN_DIR ./daten)" 2>/dev/null || true
+  local sicherungen; sicherungen=$(vorgabe BACKUP_DIR ./backups)
+  mkdir -p "$sicherungen" && chmod 700 "$sicherungen" || die "Der Ordner für Sicherungen lässt sich nicht anlegen: $sicherungen"
   # Migrationen immer ausführen, auch wenn sich am Dienst selbst nichts geändert hat
   compose up -d --wait db >/dev/null 2>&1 || { compose logs --tail 30 db; die "Die Datenbank startet nicht."; }
   compose run --rm -T einrichten >/tmp/vv-einrichten.$$ 2>&1 || { cat /tmp/vv-einrichten.$$; rm -f /tmp/vv-einrichten.$$; die "Die Datenbank ließ sich nicht einrichten."; }
   rm -f /tmp/vv-einrichten.$$
-  compose up -d --remove-orphans --wait web hintergrund 2>/dev/null || { compose ps -a; compose logs --tail 30 web; die "Nicht alle Dienste laufen (./deploy.sh logs)."; }
+  compose up -d --remove-orphans --wait web hintergrund sicherung 2>/dev/null || { compose ps -a; compose logs --tail 30 web; die "Nicht alle Dienste laufen (./deploy.sh logs)."; }
   ok "Anwendung läuft"
 }
 hinweise() {

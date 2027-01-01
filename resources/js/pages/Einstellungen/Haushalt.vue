@@ -5,7 +5,7 @@ import Feld from '../../Komponenten/Feld.vue';
 import Reiter from '../../Komponenten/Reiter.vue';
 import Zeile from '../../Komponenten/Zeile.vue';
 
-const props = defineProps({ personen: Array, einladungen: Array, einladungslink: String, mailAktiv: Boolean });
+const props = defineProps({ personen: Array, einladungen: Array, einladungslink: String, mailAktiv: Boolean, sicherung: String });
 const page = usePage();
 const behalten = { preserveScroll: true };
 const rollen = { verwalter: 'Verwalter', mitglied: 'Mitglied' };
@@ -68,6 +68,7 @@ const entfernen = (id) => router.delete(`/personen/${id}`, { ...behalten, onFini
                     </form>
                 </template>
             </Zeile>
+            <Zeile v-if="sicherung" titel="Automatische Sicherung" hilfe="Täglich ab 3 Uhr, auf dem Server im Ordner für Sicherungen.">{{ sicherung }}</Zeile>
         </section>
 
         <section class="karte liste">

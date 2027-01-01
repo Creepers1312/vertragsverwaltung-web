@@ -173,7 +173,19 @@ const passwort = 'Test-Passwort-123';
     await kim.getByRole('heading', { name: 'Termine' }).waitFor();
     await kim.getByRole('link', { name: 'Privathaftpflicht' }).waitFor();
     await bild(kim, 'termine');
+    await kim.getByRole('link', { name: 'Kosten' }).click();
+    await kim.getByRole('heading', { name: 'Nach Vertragsart' }).waitFor();
+    await kim.getByText('68,50 € im Jahr').waitFor();
+    await bild(kim, 'kosten');
+    await noa.goto(`${basis}/kosten`);
+    await noa.getByText('68,50 € im Jahr').waitFor();
+    await bild(noa, 'mobil-kosten');
+    assert.ok((await noa.evaluate(() => document.documentElement.scrollWidth)) <= 390, 'Kosten sind auf dem Smartphone zu breit');
+    await kim.getByRole('link', { name: 'Verträge', exact: true }).click();
+    const [tabelle] = await Promise.all([kim.waitForEvent('download'), kim.getByRole('link', { name: 'Als Tabelle herunterladen' }).click()]);
+    assert.match(tabelle.suggestedFilename(), /^vertraege-.*\.csv$/);
     await kim.goto(`${basis}/einstellungen/haushalt`);
+    await kim.getByText('Automatische Sicherung').waitFor();
 
     // Letzter Verwalter bleibt, entfernte Personen verlieren den Zugang sofort
     await kim.reload();
