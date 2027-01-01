@@ -173,7 +173,8 @@ code { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
     .seite { flex: none; gap: 8px; padding: 12px 0 6px; border-right: 0; border-bottom: 1px solid var(--line); }
     .haushalt { margin: 0 16px; }
     .menue { flex-direction: row; gap: 0; }
-    .menue a { flex: 1 1 0; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 6px 0; border-radius: 0; font-size: 12px; }
+    /* Platz nach Textlänge, sonst ragt das längste Wort bei breiten Schriften hinaus */
+    .menue a { flex: 1 1 auto; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 6px 0; border-radius: 0; font-size: 12px; }
 }
 
 @media (max-width: 400px) {
