@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * Zugriff immer über Mitgliedschaft::vertraege(). Dieselbe Grenze zieht PostgreSQL mit Zeilenregeln.
  */
 #[Fillable([
-    'name', 'art', 'anbieter', 'vertragsnummer', 'kundennummer', 'notizen', 'zustaendig_id', 'privat',
+    'name', 'art', 'objekt', 'anbieter', 'vertragsnummer', 'kundennummer', 'notizen', 'zustaendig_id', 'privat',
     'beginn', 'laufzeit_monate', 'laufzeit_ende', 'danach', 'verlaengerung_monate', 'frist_wert', 'frist_einheit', 'stichtag',
     'betrag_cent', 'zahlung_monate',
 ])]

@@ -18,6 +18,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -87,6 +88,7 @@ class VertragController extends Controller
         $vertrag->mandant_id = $ich->mandant_id;
         $vertrag->besitzer_id = $ich->user_id;
         $vertrag->save();
+        $this->objektAngleichen($ich, $vertrag->objekt);
         $vertrag->festhalten('Angelegt');
         if ($nummer = $request->validated('dokument')) {
             try {
@@ -131,7 +133,7 @@ class VertragController extends Controller
 
         return Inertia::render('Vertraege/Formular', $this->auswahl($ich) + [
             'vertrag' => [
-                ...$v->only('id', 'name', 'art', 'anbieter', 'vertragsnummer', 'kundennummer', 'notizen', 'privat', 'zustaendig_id',
+                ...$v->only('id', 'name', 'art', 'objekt', 'anbieter', 'vertragsnummer', 'kundennummer', 'notizen', 'privat', 'zustaendig_id',
                     'laufzeit_monate', 'danach', 'verlaengerung_monate', 'frist_wert', 'frist_einheit', 'stichtag', 'zahlung_monate'),
                 'beginn' => $v->beginn?->toDateString(),
                 'laufzeit_ende' => $v->laufzeit_ende?->toDateString(),
@@ -158,6 +160,7 @@ class VertragController extends Controller
         }
         $eintrag = $this->aenderungen($v);
         $v->save();
+        $this->objektAngleichen($ich, $v->objekt);
         if ($eintrag) {
             $v->festhalten($eintrag);
         }
@@ -226,7 +229,7 @@ class VertragController extends Controller
         $monat = $v->monatspreis();
 
         return [
-            'id' => $v->id, 'name' => $v->name, 'anbieter' => $v->anbieter, 'art' => $v->art->value, 'artTitel' => $v->art->titel(),
+            'id' => $v->id, 'name' => $v->name, 'anbieter' => $v->anbieter, 'art' => $v->art->value, 'artTitel' => $v->art->titel(), 'objekt' => $v->objekt,
             'privat' => $v->privat, 'zustaendig' => $v->zustaendig?->user->name,
             'monat' => $monat === null ? null : Anzeige::euro((int) round($monat)), 'monatCent' => $monat ?? 0,
             'stand' => $v->stand->value, 'unvollstaendig' => $v->frist()->art === Frist::FEHLT,
@@ -240,7 +243,7 @@ class VertragController extends Controller
     private function aenderungen(Vertrag $v): ?string
     {
         $namen = [
-            'name' => 'Name', 'art' => 'Vertragsart', 'anbieter' => 'Anbieter', 'vertragsnummer' => 'Vertragsnummer', 'kundennummer' => 'Kundennummer',
+            'name' => 'Name', 'art' => 'Vertragsart', 'objekt' => 'Objekt', 'anbieter' => 'Anbieter', 'vertragsnummer' => 'Vertragsnummer', 'kundennummer' => 'Kundennummer',
             'notizen' => 'Notizen', 'privat' => 'Sichtbarkeit', 'zustaendig_id' => 'Zuständigkeit', 'beginn' => 'Vertragsbeginn',
             'laufzeit_monate' => 'Mindestlaufzeit', 'laufzeit_ende' => 'Laufzeitende', 'danach' => 'Verhalten nach der Laufzeit',
             'verlaengerung_monate' => 'Verlängerung', 'frist_wert' => 'Kündigungsfrist', 'frist_einheit' => 'Kündigungsfrist', 'stichtag' => 'Kündigungstermin',
@@ -292,9 +295,25 @@ class VertragController extends Controller
     {
         return [
             'arten' => $this->arten(),
+            'objekte' => $this->objekte($ich)->sort(SORT_NATURAL | SORT_FLAG_CASE)->values(),
             'personen' => $ich->mandant->mitgliedschaften()->with('user')->get()
                 ->map(fn ($m) => ['id' => $m->id, 'name' => $m->user->name])->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values(),
         ];
+    }
+
+    /** Bereits benutzte Objekte aus den Verträgen, die diese Person sehen darf */
+    private function objekte(Mitgliedschaft $ich): Collection
+    {
+        return $ich->vertraege()->whereNotNull('objekt')->distinct()->pluck('objekt')->toBase();
+    }
+
+    /** „auto“ und „Auto“ sind dasselbe Objekt, die zuletzt eingegebene Schreibweise gilt für alle sichtbaren Verträge */
+    private function objektAngleichen(Mitgliedschaft $ich, ?string $objekt): void
+    {
+        $andere = $this->objekte($ich)->filter(fn (string $o) => $o !== $objekt && Str::lower($o) === Str::lower((string) $objekt));
+        if ($andere->isNotEmpty()) {
+            $ich->vertraege()->whereIn('objekt', $andere)->update(['objekt' => $objekt]);
+        }
     }
 
     private function arten(): array

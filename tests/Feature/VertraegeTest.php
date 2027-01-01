@@ -67,6 +67,31 @@ class VertraegeTest extends TestCase
         $this->put("/vertraege/{$id}/geprueft")->assertSessionHasErrors('allgemein');
     }
 
+    public function test_objekt(): void
+    {
+        $id = $this->anlegen($this->kim, ['objekt' => '  auto  ']);
+        $this->anlegen($this->noa, ['objekt' => 'Geschenk für Kim', 'privat' => true]);
+        $this->anlegen($this->fremd, ['objekt' => 'AUTO']);
+        $this->assertSame('auto', $this->sehen($this->kim, $id)['objekt']);
+
+        // Andere Schreibweise ist dasselbe Objekt, die neueste gilt. Der fremde Haushalt bleibt unberührt.
+        $this->anlegen($this->noa, ['objekt' => 'Auto']);
+        $this->assertSame('Auto', $this->sehen($this->kim, $id)['objekt']);
+        $this->actingAs($this->kim)->get('/vertraege/neu')->assertInertia(fn (AssertableInertia $s) => $s->where('objekte', ['Auto']));
+        $this->actingAs($this->noa)->get('/vertraege/neu')->assertInertia(fn (AssertableInertia $s) => $s->where('objekte', ['Auto', 'Geschenk für Kim']));
+        $this->actingAs($this->fremd)->get('/vertraege/neu')->assertInertia(fn (AssertableInertia $s) => $s->where('objekte', ['AUTO']));
+        $this->actingAs($this->kim)->get('/vertraege')->assertDontSee('Geschenk');
+
+        $this->put("/vertraege/{$id}", ['objekt' => str_repeat('a', 61)] + self::ANGABEN)->assertSessionHasErrors('objekt');
+        $this->put("/vertraege/{$id}", ['objekt' => ' '] + self::ANGABEN)->assertSessionHasNoErrors();
+        $this->get("/vertraege/{$id}")->assertInertia(fn (AssertableInertia $s) => $s->where('vertrag.objekt', null)->where('vertrag.verlauf.0.text', 'Geändert: Objekt'));
+    }
+
+    private function sehen(User $wer, int $id): array
+    {
+        return $this->actingAs($wer)->get("/vertraege/{$id}")->assertOk()->inertiaProps('vertrag');
+    }
+
     public function test_liste_kennzeichnet_fehlende_angaben_fuer_die_filter(): void
     {
         $id = $this->anlegen($this->kim);

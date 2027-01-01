@@ -75,6 +75,9 @@ alle zwei Wochen. War der Server aus, holt sie die Prüfung nach. Nötig ist ein
 schätzt die Anwendung aus dem Vertragsbeginn. Unter **Verträge** lädst du alle Verträge, die du sehen darfst, als Tabelle (CSV)
 für Excel oder LibreOffice herunter.
 
+**Objekt** sagt, wofür ein Vertrag da ist, zum Beispiel „Auto“ für Versicherung, Leasing und Schutzbrief. Du trägst es beim Vertrag ein und
+filterst danach unter **Verträge**. Objekte aus privaten Verträgen sehen andere nicht.
+
 **Private Verträge** sieht in der Anwendung nur die Person, die sie angelegt hat. Wer den Server betreibt, kann technisch
 trotzdem auf die Datenbank zugreifen.
 
