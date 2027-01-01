@@ -16,6 +16,7 @@ const angaben = computed(() =>
     [
         ['Kosten', props.vertrag.preis],
         ['Im Monatsschnitt', props.vertrag.preis?.endsWith('im Monat') ? null : props.vertrag.monat],
+        ['Objekt', props.vertrag.objekt],
         ['Vertragsnummer', props.vertrag.vertragsnummer],
         ['Kundennummer', props.vertrag.kundennummer],
         ['Zuständig', props.vertrag.zustaendig],

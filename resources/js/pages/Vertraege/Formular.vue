@@ -4,9 +4,9 @@ import { computed, ref } from 'vue';
 import Feld from '../../Komponenten/Feld.vue';
 import Symbol from '../../Komponenten/Symbol.vue';
 
-const props = defineProps({ vertrag: Object, dokument: Object, arten: Array, personen: Array });
+const props = defineProps({ vertrag: Object, dokument: Object, arten: Array, objekte: Array, personen: Array });
 const leer = {
-    name: '', art: '', anbieter: '', vertragsnummer: '', kundennummer: '', notizen: '', privat: false, zustaendig_id: null,
+    name: '', art: '', objekt: '', anbieter: '', vertragsnummer: '', kundennummer: '', notizen: '', privat: false, zustaendig_id: null,
     beginn: '', laufzeit_monate: '', laufzeit_ende: '', danach: '', verlaengerung_monate: '', frist_wert: '', frist_einheit: 'monate', stichtag: 'tag',
     betrag: '', zahlung_monate: 1, dokument: null,
 };
@@ -28,6 +28,15 @@ if (props.dokument) {
     Object.assign(form, { dokument, name: titel.slice(0, 150), anbieter: (anbieter ?? '').slice(0, 150), art: art ?? '' });
     if (art) artGewaehlt();
 }
+// Vorhandene Objekte stehen zur Auswahl, damit sich keine doppelten ansammeln
+const neuesObjekt = ref(!props.objekte.length);
+const objektwahl = computed({
+    get: () => (neuesObjekt.value ? null : form.objekt),
+    set: (wert) => {
+        neuesObjekt.value = wert === null;
+        form.objekt = wert ?? '';
+    },
+});
 // Ein Tippfehler soll sichtbar sein, auch wenn das Feld weiter oben liegt
 const zumFehler = () => requestAnimationFrame(() => document.querySelector('[aria-invalid="true"], .fehler')?.scrollIntoView({ block: 'center' }));
 const speichern = () => form[id ? 'put' : 'post'](id ? `/vertraege/${id}` : '/vertraege', { preserveScroll: true, onError: zumFehler });
@@ -64,6 +73,14 @@ const speichern = () => form[id ? 'put' : 'post'](id ? `/vertraege/${id}` : '/ve
                             <option :value="12">jährlich</option>
                             <option :value="0">einmalig</option>
                         </Feld>
+                    </div>
+                    <div class="paar breit">
+                        <Feld v-if="objekte.length" v-model="objektwahl" label="Objekt" hilfe="Wofür der Vertrag da ist. Freiwillig." :fehler="neuesObjekt ? undefined : form.errors.objekt">
+                            <option value="">Kein Objekt</option>
+                            <option v-for="o in objekte" :key="o" :value="o">{{ o }}</option>
+                            <option :value="null">Neues Objekt …</option>
+                        </Feld>
+                        <Feld v-if="neuesObjekt" v-model="form.objekt" :label="objekte.length ? 'Name des Objekts' : 'Objekt'" maxlength="60" placeholder="z. B. Auto oder Wohnung" autocomplete="off" :hilfe="objekte.length ? undefined : 'Wofür der Vertrag da ist. Freiwillig.'" :fehler="form.errors.objekt" />
                     </div>
                 </div>
             </div>
