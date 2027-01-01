@@ -6,10 +6,17 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name'])]
+#[Fillable(['name', 'paperless_url', 'paperless_typen', 'paperless_tags', 'paperless_arten'])]
 class Mandant extends Model
 {
     protected $table = 'mandanten';
+
+    protected $attributes = ['paperless_typen' => '[]', 'paperless_tags' => '[]', 'paperless_arten' => '{}'];
+
+    protected function casts(): array
+    {
+        return ['paperless_typen' => 'array', 'paperless_tags' => 'array', 'paperless_arten' => 'array'];
+    }
 
     public function mitgliedschaften(): HasMany
     {

@@ -4,15 +4,16 @@ import { computed, ref } from 'vue';
 import Feld from '../../Komponenten/Feld.vue';
 import Symbol from '../../Komponenten/Symbol.vue';
 
-const props = defineProps({ vertrag: Object, arten: Array, personen: Array });
+const props = defineProps({ vertrag: Object, dokument: Object, arten: Array, personen: Array });
 const leer = {
     name: '', art: '', anbieter: '', vertragsnummer: '', kundennummer: '', notizen: '', privat: false, zustaendig_id: null,
     beginn: '', laufzeit_monate: '', laufzeit_ende: '', danach: '', verlaengerung_monate: '', frist_wert: '', frist_einheit: 'monate', stichtag: 'tag',
-    betrag: '', zahlung_monate: 1,
+    betrag: '', zahlung_monate: 1, dokument: null,
 };
-const { id, meiner = true, ...werte } = props.vertrag ?? {};
+const { id, meiner = true, hatDokumente = false, ...werte } = props.vertrag ?? {};
 const form = useForm({ ...leer, ...Object.fromEntries(Object.entries(werte).map(([k, w]) => [k, w ?? leer[k]])) });
-const zurueck = id ? `/vertraege/${id}` : '/vertraege';
+const zurueck = id ? `/vertraege/${id}` : props.dokument ? '/vertraege/dokumente' : '/vertraege';
+const warPrivat = form.privat;
 
 // Übliche Werte nur bei neuen Verträgen und nur, solange die Laufzeit nicht von Hand geändert wurde
 const vonHand = ref(!!id);
@@ -22,6 +23,11 @@ const artGewaehlt = () => {
     const { laufzeit_monate, danach, verlaengerung_monate, frist_wert, frist_einheit, stichtag } = { ...leer, ...props.arten.find((a) => a.wert === form.art).vorgaben };
     Object.assign(form, { laufzeit_monate, danach, verlaengerung_monate, frist_wert, frist_einheit, stichtag });
 };
+if (props.dokument) {
+    const { id: dokument, titel, anbieter, art } = props.dokument;
+    Object.assign(form, { dokument, name: titel.slice(0, 150), anbieter: (anbieter ?? '').slice(0, 150), art: art ?? '' });
+    if (art) artGewaehlt();
+}
 // Ein Tippfehler soll sichtbar sein, auch wenn das Feld weiter oben liegt
 const zumFehler = () => requestAnimationFrame(() => document.querySelector('[aria-invalid="true"], .fehler')?.scrollIntoView({ block: 'center' }));
 const speichern = () => form[id ? 'put' : 'post'](id ? `/vertraege/${id}` : '/vertraege', { preserveScroll: true, onError: zumFehler });
@@ -31,6 +37,7 @@ const speichern = () => form[id ? 'put' : 'post'](id ? `/vertraege/${id}` : '/ve
     <Head :title="id ? 'Vertrag bearbeiten' : 'Neuer Vertrag'" />
     <form class="schmal" @submit.prevent="speichern">
         <h1>{{ id ? 'Vertrag bearbeiten' : 'Neuer Vertrag' }}</h1>
+        <p v-if="dokument" class="hinweis">Wird mit „{{ dokument.titel }}“ aus Paperless verknüpft. <a :href="`/paperless/${dokument.id}/ansehen`" target="_blank" rel="noopener">Dokument ansehen</a></p>
 
         <section class="karte">
             <fieldset class="arten">
@@ -112,6 +119,7 @@ const speichern = () => form[id ? 'put' : 'post'](id ? `/vertraege/${id}` : '/ve
                             <option v-for="p in personen" :key="p.id" :value="p.id">{{ p.name }}</option>
                         </Feld>
                     </div>
+                    <p v-if="!form.privat && (dokument || (hatDokumente && warPrivat))" class="klein gedaempft">Alle im Haushalt können die verknüpften Dokumente dann hier ansehen, auch wenn sie in Paperless keinen Zugriff darauf haben.</p>
                 </div>
             </div>
 

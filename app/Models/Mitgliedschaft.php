@@ -4,18 +4,20 @@ namespace App\Models;
 
 use App\Enums\Rolle;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['mandant_id', 'user_id', 'rolle'])]
+#[Fillable(['mandant_id', 'user_id', 'rolle', 'paperless_token'])]
+#[Hidden(['paperless_token'])]
 class Mitgliedschaft extends Model
 {
     protected $table = 'mitgliedschaften';
 
     protected function casts(): array
     {
-        return ['rolle' => Rolle::class];
+        return ['rolle' => Rolle::class, 'paperless_token' => 'encrypted'];
     }
 
     public function user(): BelongsTo

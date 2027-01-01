@@ -16,6 +16,8 @@ return [
     'after' => 'Das Datum liegt zu weit zurück.',
     'before_or_equal' => 'Das Datum darf nicht in der Zukunft liegen.',
     'before' => 'Das Datum liegt zu weit in der Zukunft.',
+    'array' => 'Die Angabe ist ungültig.',
+    'present' => 'Die Angabe fehlt.',
     'max' => ['string' => 'Höchstens :max Zeichen sind möglich.'],
     'min' => ['string' => 'Mindestens :min Zeichen sind nötig.'],
 
@@ -28,6 +30,7 @@ return [
         'aktuell' => 'das bisherige Passwort',
         'verschickt_am' => 'das Datum',
         'endet_am' => 'das Ende des Vertrags',
+        'schluessel' => 'deinen Schlüssel',
         'art' => 'eine Vertragsart',
         'rolle' => 'eine Rolle',
     ],

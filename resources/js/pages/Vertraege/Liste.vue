@@ -4,7 +4,7 @@ import { computed, ref } from 'vue';
 import Feld from '../../Komponenten/Feld.vue';
 import Vertragszeile from '../../Komponenten/Vertragszeile.vue';
 
-const props = defineProps({ vertraege: Array, arten: Array, papierkorb: Number });
+const props = defineProps({ vertraege: Array, arten: Array, papierkorb: Number, paperless: Boolean });
 const suche = ref('');
 const art = ref('');
 const sortierung = ref('frist');
@@ -29,7 +29,10 @@ const treffer = computed(() => {
     <Head title="Verträge" />
     <div class="seitenkopf">
         <h1>Verträge</h1>
-        <Link href="/vertraege/neu" class="knopf haupt">Neuer Vertrag</Link>
+        <div class="reihe">
+            <Link v-if="paperless" href="/vertraege/dokumente" class="knopf">Aus Paperless</Link>
+            <Link href="/vertraege/neu" class="knopf haupt">Neuer Vertrag</Link>
+        </div>
     </div>
     <div v-if="vertraege.length" class="filter">
         <Feld v-model="suche" label="Suchen" type="search" placeholder="Name, Anbieter oder Person" autocomplete="off" />

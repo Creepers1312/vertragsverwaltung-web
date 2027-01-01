@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Danach;
+use App\Enums\Dokumentrolle;
 use App\Enums\Stand;
 use App\Enums\Stichtag;
 use App\Enums\Vertragsart;
+use App\Exceptions\PaperlessFehler;
 use App\Http\Requests\VertragRequest;
 use App\Models\Mitgliedschaft;
 use App\Models\Vertrag;
@@ -13,6 +15,7 @@ use App\Support\Anzeige;
 use App\Support\Frist;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -57,13 +60,23 @@ class VertragController extends Controller
         return Inertia::render('Vertraege/Liste', [
             'vertraege' => $this->liste($ich),
             'arten' => $this->arten(),
+            'paperless' => (bool) $ich->mandant->paperless_url,
             'papierkorb' => $ich->vertraege()->onlyTrashed()->count(),
         ]);
     }
 
-    public function neu(Mitgliedschaft $ich): Response
+    public function neu(Request $request, Mitgliedschaft $ich): Response|RedirectResponse
     {
-        return Inertia::render('Vertraege/Formular', $this->auswahl($ich) + ['vertrag' => null]);
+        $dokument = null;
+        if ($nummer = (int) ($request->validate(['dokument' => 'nullable|integer|min:1'])['dokument'] ?? 0)) {
+            try {
+                $dokument = DokumentController::vorschlag($ich, $nummer);
+            } catch (PaperlessFehler $e) {
+                return redirect()->route('dokumente')->withErrors(['allgemein' => $e->getMessage()]);
+            }
+        }
+
+        return Inertia::render('Vertraege/Formular', $this->auswahl($ich) + ['vertrag' => null, 'dokument' => $dokument]);
     }
 
     public function anlegen(VertragRequest $request, Mitgliedschaft $ich): RedirectResponse
@@ -73,13 +86,22 @@ class VertragController extends Controller
         $vertrag->besitzer_id = $ich->user_id;
         $vertrag->save();
         $vertrag->festhalten('Angelegt');
+        if ($nummer = $request->validated('dokument')) {
+            try {
+                DokumentController::anhaengen($vertrag, $ich, (int) $nummer);
+            } catch (PaperlessFehler $e) {
+                // Der Vertrag ist wichtiger als die Verknüpfung, sie lässt sich nachholen
+                return redirect()->route('vertrag', $vertrag->id)->with('meldung', 'Der Vertrag ist gespeichert.')
+                    ->withErrors(['allgemein' => 'Das Dokument ließ sich nicht verknüpfen: '.$e->getMessage()]);
+            }
+        }
 
         return redirect()->route('vertrag', $vertrag->id)->with('meldung', 'Der Vertrag ist gespeichert.');
     }
 
     public function zeigen(Mitgliedschaft $ich, int $vertrag): Response
     {
-        $v = $ich->vertraege()->with(['zustaendig.user', 'verlauf' => fn ($q) => $q->latest('id')->with('user')])->findOrFail($vertrag);
+        $v = $ich->vertraege()->with(['zustaendig.user', 'dokumente' => fn ($q) => $q->orderByDesc('datum')->orderByDesc('id'), 'verlauf' => fn ($q) => $q->latest('id')->with('user')])->findOrFail($vertrag);
 
         return Inertia::render('Vertraege/Zeigen', [
             'vertrag' => $this->zeile($v) + [
@@ -88,6 +110,7 @@ class VertragController extends Controller
                 'vertragsnummer' => $v->vertragsnummer,
                 'kundennummer' => $v->kundennummer,
                 'notizen' => $v->notizen,
+                'dokumente' => $v->dokumente->map(fn ($d) => ['id' => $d->id, 'titel' => $d->titel, 'datum' => Anzeige::datum($d->datum), 'rolle' => $d->rolle->value]),
                 'heute' => Anzeige::heute()->toDateString(),
                 'kuendigungZum' => $v->kuendigung_zum?->toDateString(),
                 'verlauf' => $v->verlauf->map(fn ($e) => [
@@ -95,6 +118,8 @@ class VertragController extends Controller
                     'wann' => $e->created_at->timezone(config('app.anzeige_zeitzone'))->format('d.m.Y').($e->user ? ', '.$e->user->name : ''),
                 ]),
             ],
+            'rollen' => array_map(fn (Dokumentrolle $r) => ['wert' => $r->value, 'titel' => $r->titel()], Dokumentrolle::cases()),
+            'paperless' => (bool) $ich->mandant->paperless_url,
         ]);
     }
 
@@ -109,6 +134,7 @@ class VertragController extends Controller
                 'beginn' => $v->beginn?->toDateString(),
                 'laufzeit_ende' => $v->laufzeit_ende?->toDateString(),
                 'betrag' => $v->betrag_cent === null ? '' : number_format($v->betrag_cent / 100, 2, ',', ''),
+                'hatDokumente' => $v->dokumente()->exists(),
                 'meiner' => $v->besitzer_id === $ich->user_id,
             ],
         ]);

@@ -1,10 +1,11 @@
 # Vertragsverwaltung
 
 Quelloffene, selbst gehostete Vertragsverwaltung für Haushalte. Sie soll rechtzeitig zeigen, welche Verträge eine
-Entscheidung brauchen und was passiert, wenn niemand handelt. Paperless-ngx lässt sich später anbinden, ist aber nicht nötig.
+Entscheidung brauchen und was passiert, wenn niemand handelt. Paperless-ngx lässt sich anbinden, ist aber nicht nötig.
 
-> **Stand:** Verträge lassen sich erfassen, auch privat, die Anwendung berechnet den letzten Kündigungstag und
-> begleitet Kündigungen bis zur Bestätigung und erinnert per E-Mail. Paperless-ngx folgt.
+> **Stand:** Verträge lassen sich erfassen, auch privat. Die Anwendung berechnet den letzten Kündigungstag, begleitet
+> Kündigungen bis zur Bestätigung, erinnert per E-Mail und verknüpft Dokumente aus Paperless-ngx. Hochladen nach
+> Paperless-ngx folgt.
 
 ## Installation
 
@@ -65,6 +66,22 @@ alle zwei Wochen. War der Server aus, holt sie die Prüfung nach. Nötig ist ein
 
 **Private Verträge** sieht in der Anwendung nur die Person, die sie angelegt hat. Wer den Server betreibt, kann technisch
 trotzdem auf die Datenbank zugreifen.
+
+## Paperless-ngx anbinden
+
+Getestet mit Paperless-ngx 3.6.3. Die Anwendung liest dort nur, sie ändert und löscht nichts.
+
+1. Ein Verwalter trägt unter **Einstellungen → Paperless** die Adresse ein. Läuft Paperless-ngx auf demselben Server, nimm dessen
+   Adresse im Heimnetz, zum Beispiel `http://192.168.1.10:8000`. `localhost` funktioniert nicht, weil die Anwendung in Docker läuft.
+2. Jede Person verbindet dort ihren eigenen Zugang mit dem Schlüssel aus ihrem Paperless-Profil. Er wird verschlüsselt gespeichert.
+   Die Anwendung zeigt jeder Person nur, was sie auch in Paperless-ngx sehen darf. Ein Administrator-Konto sieht dort alles.
+3. Der Verwalter wählt, an welchen Dokumenttypen oder Schlagwörtern Verträge zu erkennen sind. Solche Dokumente stehen unter
+   **Verträge → Aus Paperless**, bis sie zugeordnet oder als „Kein Vertrag“ ausgeblendet sind.
+
+Gespeichert werden nur Nummer, Titel und Datum eines Dokuments, die Datei bleibt in Paperless-ngx. Wer einen Vertrag sieht, kann
+auch dessen Dokumente öffnen. **Ein Dokument an einem gemeinsamen Vertrag ist damit für den ganzen Haushalt sichtbar.** Die
+Anwendung nutzt dafür den Zugang der Person, die es verknüpft hat. Ist Paperless-ngx nicht erreichbar, laufen Verträge, Fristen und
+Erinnerungen weiter.
 
 ## Aufbau
 
