@@ -36,7 +36,11 @@ class Paperless
     /** Schlägt mit einer verständlichen Meldung fehl, wenn Adresse oder Schlüssel nicht stimmen */
     public function pruefen(): void
     {
-        $this->liste('documents', ['fields' => 'id', 'page_size' => 1]);
+        try {
+            $this->liste('documents', ['fields' => 'id', 'page_size' => 1]);
+        } catch (PaperlessFehler $e) {
+            throw $e->gibtEsNicht ? new PaperlessFehler('Der Schlüssel stimmt, aber dein Paperless-Konto darf keine Dokumente ansehen. Ein Administrator kann dir das Recht dort unter „Benutzer & Gruppen“ geben.') : $e;
+        }
     }
 
     /** @return list<array{id: int, titel: string, datum: ?string, korrespondent: ?int, typ: ?int, tags: list<int>}> */
@@ -59,7 +63,13 @@ class Paperless
     public function namen(string $art): array
     {
         $namen = [];
-        foreach ($this->liste($art, ['page_size' => self::HOECHSTENS]) as $eintrag) {
+        try {
+            $liste = $this->liste($art, ['page_size' => self::HOECHSTENS]);
+        } catch (PaperlessFehler $e) {
+            // Ohne Recht auf die Namen bleiben die Dokumente trotzdem nutzbar
+            $liste = $e->gibtEsNicht ? [] : throw $e;
+        }
+        foreach ($liste as $eintrag) {
             if (is_int($eintrag['id'] ?? null) && is_string($eintrag['name'] ?? null)) {
                 $namen[$eintrag['id']] = $eintrag['name'];
             }
@@ -150,6 +160,8 @@ class Paperless
         $r = Http::withToken($this->token, 'Token')
             ->accept('application/json'.($this->ohneFassung ? '' : '; version='.self::FASSUNG))
             ->connectTimeout(5)->timeout(15)
+            // Damit die Anfragen im Protokoll eines Reverse Proxys zu erkennen sind
+            ->withUserAgent('Vertragsverwaltung')
             // Einer Weiterleitung zu folgen hieße, den Schlüssel an eine andere Adresse zu geben
             ->withoutRedirecting();
         try {
@@ -166,6 +178,7 @@ class Paperless
         return match (true) {
             $antwort->ok() => $antwort,
             $antwort->status() === 401 => throw new PaperlessFehler('Paperless-ngx nimmt deinen Schlüssel nicht an. Trage ihn unter Einstellungen neu ein.'),
+            in_array($antwort->status(), [403, 404], true) && ! self::vonPaperless($antwort) => throw new PaperlessFehler("Die Anfrage kommt nicht bei Paperless-ngx an, sondern wird vorher abgewiesen (Fehler {$antwort->status()}). Meist liegt das an einem Zugriffsschutz im Reverse Proxy. Erlaube dort die IP-Adresse dieses Servers oder trage die direkte Adresse im Heimnetz ein."),
             $art === 'post' && $antwort->status() === 403 => throw new PaperlessFehler('Dein Paperless-Konto darf keine Dokumente hinzufügen.'),
             $antwort->status() === 400 => throw new PaperlessFehler('Paperless-ngx lehnt die Angaben ab.'),
             $antwort->status() === 413 => throw new PaperlessFehler('Die Datei ist für deinen Paperless-Server zu groß.'),
@@ -173,5 +186,11 @@ class Paperless
             $antwort->redirect() => throw new PaperlessFehler('Die Paperless-Adresse leitet weiter. Trage die endgültige Adresse ein, meist mit https.'),
             default => throw new PaperlessFehler("Paperless-ngx meldet einen Fehler ({$antwort->status()})."),
         };
+    }
+
+    /** Nach erfolgreicher Anmeldung nennt Paperless-ngx in jeder Antwort seine Fassung */
+    private static function vonPaperless(Response $antwort): bool
+    {
+        return $antwort->header('X-Api-Version') !== '' || $antwort->header('X-Version') !== '' || is_string($antwort->json('detail'));
     }
 }
