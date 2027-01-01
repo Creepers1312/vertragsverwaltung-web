@@ -221,8 +221,48 @@ const totp = (schluessel, versatz = 0) => {
     await kim.getByRole('link', { name: 'Verträge', exact: true }).click();
     const [tabelle] = await Promise.all([kim.waitForEvent('download'), kim.getByRole('link', { name: 'Als Tabelle herunterladen' }).click()]);
     assert.match(tabelle.suggestedFilename(), /^vertraege-.*\.csv$/);
+
+    // Sicherungen: Der Dienst führt aus, was die Anwendung beauftragt
+    await kim.goto(`${basis}/einstellungen/erweitert`);
+    for (const anzahl of [1, 2]) {
+        await kim.getByRole('button', { name: 'Jetzt sichern' }).click();
+        await kim.getByRole('button', { name: 'Wird gesichert' }).waitFor();
+        await kim.getByRole('button', { name: 'Jetzt sichern' }).waitFor({ timeout: 60000 });
+        assert.equal(await kim.locator('.sicherung', { hasText: 'Von Hand' }).count(), anzahl);
+    }
+    const gesichert = await kim.locator('.sicherung').count();
+    assert.equal(await kim.locator('.sicherung').first().getByRole('button', { name: 'löschen' }).count(), 0, 'Die neueste Sicherung ist nicht löschbar');
+    await kim.locator('.sicherung').first().getByRole('button', { name: 'zurückspielen' }).click();
+    await kim.getByText('./deploy.sh restore ./backups/').waitFor();
+    await kim.locator('.sicherung').nth(1).getByRole('button', { name: 'löschen' }).click();
+    await kim.getByLabel('Dein Passwort').fill('falsch');
+    await kim.getByRole('button', { name: 'Endgültig löschen' }).click();
+    await kim.getByText('Das Passwort stimmt nicht.').waitFor();
+    await kim.getByLabel('Dein Passwort').fill(passwort);
+    await bild(kim, 'erweitert');
+    await kim.getByRole('button', { name: 'Endgültig löschen' }).click();
+    await kim.waitForFunction((n) => document.querySelectorAll('.sicherung').length === n, gesichert - 1, { timeout: 60000 });
+    await kim.getByRole('button', { name: 'Tägliche Sicherung: Ändern' }).click();
+    await kim.getByLabel('Tägliche Sicherungen', { exact: true }).selectOption('Die letzten 14 behalten');
+    await kim.getByLabel('Dein Passwort').fill(passwort);
+    await kim.getByRole('button', { name: 'Speichern' }).click();
+    await kim.getByText('Die Einstellung ist gespeichert.').waitFor();
+
+    // Protokoll, ohne Verträge und nur für Verwalter
+    await kim.getByLabel('Protokoll filtern').selectOption('Personen');
+    await kim.getByText('Noa ist dem Haushalt beigetreten.').waitFor();
+    await kim.waitForFunction(() => !document.querySelector('main').innerText.includes('hat sich angemeldet'));
+    await kim.getByLabel('Protokoll filtern').selectOption('Alles');
+    await kim.getByText('Noa hat sich angemeldet.').waitFor();
+    assert.ok(!/Geschenk|Privathaftpflicht/.test(await kim.locator('main').innerText()), 'Verträge gehören nicht ins Protokoll');
+    await bild(kim, 'protokoll');
+    await kim.setViewportSize({ width: 360, height: 800 });
+    assert.ok((await kim.evaluate(() => document.documentElement.scrollWidth)) <= 360, 'Erweitert ist auf dem Smartphone zu breit');
+    await bild(kim, 'mobil-erweitert');
+    await kim.setViewportSize({ width: 1280, height: 900 });
+    await noa.goto(`${basis}/einstellungen`);
+    assert.equal(await noa.getByRole('link', { name: 'Erweitert' }).count(), 0, 'Mitglieder sehen den Bereich nicht');
     await kim.goto(`${basis}/einstellungen/haushalt`);
-    await kim.getByText('Automatische Sicherung').waitFor();
 
     // Letzter Verwalter bleibt, entfernte Personen verlieren den Zugang sofort
     await kim.reload();

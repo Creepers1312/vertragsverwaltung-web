@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\Bereich;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -58,6 +59,7 @@ final class Anmeldung
     private static function abschliessen(Request $request, User $user, bool $merken, ?string $meldung): RedirectResponse
     {
         Auth::login($user, $merken);
+        Protokoll::konto($user, Bereich::Anmeldung, "{$user->name} hat sich angemeldet.");
         $ziel = redirect()->intended('/');
 
         return $meldung ? $ziel->with('meldung', $meldung) : $ziel;

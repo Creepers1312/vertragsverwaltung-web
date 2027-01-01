@@ -4,6 +4,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HaushaltSetzen;
 use App\Http\Middleware\NurVerwalter;
 use App\Http\Middleware\Sicherheitskopf;
+use App\Support\Protokoll;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -25,6 +26,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo('/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Zusätzlich zum Protokoll auf dem Server
+        $exceptions->report(function (Throwable $e): void {
+            Protokoll::fehler($e);
+        });
         $exceptions->respond(function (Response $antwort, Throwable $e, Request $request) {
             $code = $antwort->getStatusCode();
 

@@ -14,7 +14,7 @@ const page = usePage();
         <Link v-if="anzahl" href="/vertraege/neu" class="knopf haupt">Neuer Vertrag</Link>
     </div>
 
-    <p v-if="sicherungFehlt" class="fehler" role="alert">Seit mehr als zwei Tagen gab es keine automatische Sicherung. Auf dem Server zeigt <code>./deploy.sh logs sicherung</code> den Grund.</p>
+    <p v-if="sicherungFehlt" class="fehler" role="alert">Seit mehr als zwei Tagen gab es keine automatische Sicherung. <Link href="/einstellungen/erweitert">Sicherungen ansehen</Link></p>
 
     <section v-if="!anzahl" class="karte">
         <span class="symbolfeld"><Symbol name="vertrag" /></span>

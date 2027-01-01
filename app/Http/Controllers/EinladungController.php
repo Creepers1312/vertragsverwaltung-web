@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Bereich;
 use App\Models\Einladung;
 use App\Models\Mitgliedschaft;
 use App\Models\User;
 use App\Support\Anmeldung;
+use App\Support\Protokoll;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +60,7 @@ class EinladungController extends Controller
                 ['rolle' => $einladung->rolle],
             );
             $einladung->delete();
+            Protokoll::schreiben(Bereich::Personen, "{$user->name} ist dem Haushalt beigetreten.", $einladung->mandant_id);
 
             return $user;
         });

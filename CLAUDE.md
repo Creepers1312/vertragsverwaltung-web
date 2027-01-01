@@ -18,6 +18,9 @@
   einer anderen Person nutzt allein die Vorschau eines verknüpften Dokuments. Neue Dateien gibt `HochladenController` direkt weiter,
   `DokumentAbholen` holt die Nummer nach. Vorhandene Dokumente nie ändern oder löschen, Schlüssel nie
   an die Oberfläche oder ins Protokoll geben. Jede Seite muss auch funktionieren, wenn Paperless-ngx fehlt oder ausfällt.
+- **Protokoll** nur über `App\Support\Protokoll`, nie mit Angaben zu Verträgen, eingegebenen Adressen oder Meldungstexten von Fehlern, denn Verwalter lesen mit.
+- **Sicherungen:** Die Anwendung sieht den Ordner nicht. Sie stellt Aufträge in `sicherungsauftraege`, ausführen darf sie nur `docker/sichern.sh`.
+  Sicherungen und Einträge ohne Mandant gehören zum Haushalt mit `$mandant->betreibt()`.
 - **Datenbankrollen:** Migrationen laufen als Eigentümer (`einrichten`), die Anwendung als `<DB_USERNAME>_app` ohne
   Schema-Rechte und ohne `BYPASSRLS` (`app:datenbankrolle` gleicht die Rechte nach jeder Migration ab).
 - **Anmeldung:** Nach einem richtigen Passwort immer `App\Support\Anmeldung::nachPasswort()`, nie `Auth::login()` direkt, sonst entfällt der zweite

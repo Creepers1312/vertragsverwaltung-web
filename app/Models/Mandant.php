@@ -18,6 +18,12 @@ class Mandant extends Model
         return ['paperless_typen' => 'array', 'paperless_tags' => 'array', 'paperless_arten' => 'array'];
     }
 
+    /** Der zuerst eingerichtete Haushalt betreibt die Anwendung und kümmert sich um alles, was die ganze Installation betrifft */
+    public function betreibt(): bool
+    {
+        return $this->id === self::min('id');
+    }
+
     public function mitgliedschaften(): HasMany
     {
         return $this->hasMany(Mitgliedschaft::class);

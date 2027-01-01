@@ -2,10 +2,14 @@
 
 namespace App\Providers;
 
+use App\Support\Protokoll;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Events\NotificationSent;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -29,6 +33,10 @@ class AppServiceProvider extends ServiceProvider
             TrustProxies::at(array_map('trim', explode(',', $proxys)));
         }
 
+        Event::listen(fn (NotificationSent $e) => Protokoll::mailVerschickt($e->notification::class));
+        Event::listen(fn (JobFailed $e) => Protokoll::aufgabeGescheitert($e->job->resolveName()));
+
         RateLimiter::for('zugang', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        RateLimiter::for('sicherung', fn (Request $request) => Limit::perMinute(10)->by($request->user()->id));
     }
 }

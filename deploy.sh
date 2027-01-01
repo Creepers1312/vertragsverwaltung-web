@@ -235,11 +235,12 @@ backup_anlegen() {  # backup_anlegen "notiz" -> legt Datei an, gibt Pfad aus
   dir=$(env_get BACKUP_DIR); dir=${dir:-./backups}
   mkdir -p "$dir" && chmod 700 "$dir" || return 1
   notiz=$(printf '%s' "$1" | tr -cs 'A-Za-z0-9._-' '-' | cut -c1-40)
-  datei="$dir/$(projektname)_$(date +%F_%H%M%S)_$notiz.sql.gz"
+  # Dieselbe Zeitzone wie der Dienst „sicherung“, sonst stimmt die Reihenfolge nicht
+  datei="$dir/$(projektname)_$(TZ=$(vorgabe TZ Europe/Berlin) date +%F_%H%M%S)_$notiz.sql.gz"
   compose up -d --wait db >/dev/null 2>&1 || return 1
   # Rollen und Rechte legt „einrichten“ wieder an. awk schlägt fehl, wenn die Sicherung nicht vollständig ist.
   if ( set -o pipefail; umask 077
-       compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-privileges' \
+       compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-privileges --exclude-table-data=sicherungsauftraege --exclude-table-data=sicherungsdateien' \
          | awk '{ print } /PostgreSQL database dump complete/ { ok = 1 } END { exit ok ? 0 : 3 }' | gzip > "$datei" ); then
     echo "$datei"
   else
