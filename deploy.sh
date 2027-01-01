@@ -16,6 +16,7 @@
 #     ./deploy.sh backup [notiz]     Datenbank jetzt sichern
 #     ./deploy.sh restore DATEI      Sicherung zurückspielen (fragt nach, sichert vorher)
 #     ./deploy.sh zugang E-MAIL      Link für neues Passwort oder offene Einladung anzeigen
+#     ./deploy.sh faktor-aus E-MAIL  Zweiten Faktor ausschalten, wenn Gerät und Ersatzcodes weg sind
 #     ./deploy.sh mail-test E-MAIL   Testmail über den eingestellten Mailserver senden
 #     ./deploy.sh status             Container und Erreichbarkeit
 #     ./deploy.sh logs [dienst]      Protokolle verfolgen (web, hintergrund, sicherung, einrichten, db)
@@ -297,7 +298,11 @@ starten() {
   local key
   while IFS='=' read -r key _; do [[ "$key" =~ ^[A-Z_][A-Z0-9_]*$ ]] && unset "$key"; done < .env
   compose config -q || die "Die Einstellungen sind ungültig (siehe Meldung oben)."
-  if $BUILD; then compose build --pull --quiet || die "Bauen fehlgeschlagen. Die bisherige Version läuft weiter."; ok "Image gebaut"; fi
+  if $BUILD; then
+    compose build --pull --quiet --build-arg PAKETSTAND="$(date +%F)" || die "Bauen fehlgeschlagen. Die bisherige Version läuft weiter."; ok "Image gebaut"
+    # Kleine Updates der Datenbank innerhalb derselben Hauptversion
+    compose pull --quiet db 2>/dev/null || warn "Das Datenbank-Image ließ sich nicht aktualisieren, es bleibt beim vorhandenen."
+  fi
   mkdir -p "$(vorgabe DATEN_DIR ./daten)/postgres"
   chmod 700 "$(vorgabe DATEN_DIR ./daten)" 2>/dev/null || true
   local sicherungen; sicherungen=$(vorgabe BACKUP_DIR ./backups)
@@ -352,6 +357,7 @@ main() {
                ok "Gesichert: $f ($(du -h "$f" | cut -f1))" ;;
     restore)   docker_pruefen; restore ;;
     zugang)    docker_pruefen; installiert; artisan app:zugang "${ARGS[0]:?E-Mail-Adresse fehlt}" ;;
+    faktor-aus) docker_pruefen; installiert; artisan app:faktor-aus "${ARGS[0]:?E-Mail-Adresse fehlt}" ;;
     mail-test) docker_pruefen; installiert; artisan app:mail-test "${ARGS[0]:?E-Mail-Adresse fehlt}" ;;
     status)    docker_pruefen; installiert; compose ps -a
                if artisan --version >/dev/null 2>&1 && compose exec -T web curl -fsS -o /dev/null http://127.0.0.1:8080/up; then ok "Anwendung antwortet"; else die "Anwendung antwortet nicht"; fi ;;

@@ -11,6 +11,7 @@ use App\Http\Controllers\PaperlessController;
 use App\Http\Controllers\PasswortController;
 use App\Http\Controllers\PersonenController;
 use App\Http\Controllers\VertragController;
+use App\Http\Controllers\ZweiterFaktorController;
 use Illuminate\Support\Facades\Route;
 
 // Nur Zahlen, die in die Datenbankspalte passen, sonst 404
@@ -19,6 +20,8 @@ $id = '[0-9]{1,18}';
 Route::middleware('guest')->group(function () {
     Route::get('/anmelden', [AnmeldungController::class, 'zeigen'])->name('login');
     Route::post('/anmelden', [AnmeldungController::class, 'anmelden']);
+    Route::get('/anmelden/code', [AnmeldungController::class, 'code'])->name('anmelden.code');
+    Route::post('/anmelden/code', [AnmeldungController::class, 'codePruefen']);
     Route::get('/passwort-vergessen', [PasswortController::class, 'vergessen'])->name('passwort.vergessen');
     Route::post('/passwort-vergessen', [PasswortController::class, 'linkSenden'])->middleware('throttle:zugang');
     Route::get('/passwort-neu/{token}', [PasswortController::class, 'neu'])->name('password.reset');
@@ -70,6 +73,13 @@ Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use (
     Route::get('/einstellungen/haushalt', [PersonenController::class, 'zeigen'])->name('haushalt');
     Route::put('/einstellungen/profil', [KontoController::class, 'profil']);
     Route::put('/einstellungen/passwort', [KontoController::class, 'passwort'])->middleware('throttle:zugang');
+    Route::get('/einstellungen/zweiter-faktor', [ZweiterFaktorController::class, 'zeigen'])->name('faktor');
+    Route::middleware('throttle:zugang')->group(function () {
+        Route::post('/einstellungen/zweiter-faktor', [ZweiterFaktorController::class, 'beginnen']);
+        Route::put('/einstellungen/zweiter-faktor', [ZweiterFaktorController::class, 'bestaetigen']);
+        Route::post('/einstellungen/zweiter-faktor/ersatzcodes', [ZweiterFaktorController::class, 'ersatzcodes']);
+        Route::delete('/einstellungen/zweiter-faktor', [ZweiterFaktorController::class, 'ausschalten']);
+    });
     Route::put('/einstellungen/erinnerungen', [KontoController::class, 'erinnerungen']);
     Route::put('/einstellungen/darstellung', [KontoController::class, 'darstellung']);
 

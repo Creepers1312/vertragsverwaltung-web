@@ -151,6 +151,11 @@ select.knopf { padding: 0 10px; }
 .filterzeile .treffer { margin-left: auto; }
 .knopf.aktiv { min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--soft); font-size: 14px; }
 .knopf .symbol { width: 18px; height: 18px; }
+/* Weißer Rand, damit Kameras den Code auch in der dunklen Darstellung erkennen */
+.qr { border-radius: 8px; background: #fff; }
+.codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.codes li { padding: 8px 12px; border-radius: 8px; background: var(--soft); font-family: ui-monospace, monospace; }
+code { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
 .notiz { white-space: pre-wrap; }
 
 @media (max-width: 1000px) {

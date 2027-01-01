@@ -1,11 +1,21 @@
 // Browser-Test gegen eine laufende, frisch eingerichtete Installation:
 //   EINLADUNG=http://… node tests/browser/ablauf.cjs   (BILDER=ordner speichert Bildschirmfotos)
 const assert = require('node:assert/strict');
+const { createHmac } = require('node:crypto');
 const { chromium } = require('playwright');
 
 const link = process.env.EINLADUNG;
 const basis = new URL(link).origin;
 const passwort = 'Test-Passwort-123';
+
+// Code wie aus einer Authenticator-App, versatz 1 ist der nächste
+const totp = (schluessel, versatz = 0) => {
+    const bits = [...schluessel.replace(/\s/g, '')].map((z) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(z).toString(2).padStart(5, '0')).join('');
+    const zaehler = Buffer.alloc(8);
+    zaehler.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) + versatz));
+    const summe = createHmac('sha1', Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)))).update(zaehler).digest();
+    return String((summe.readUInt32BE(summe[19] & 15) & 0x7fffffff) % 1e6).padStart(6, '0');
+};
 
 (async () => {
     const browser = await chromium.launch();
@@ -216,6 +226,57 @@ const passwort = 'Test-Passwort-123';
     await person('Noa').waitFor({ state: 'detached' });
     await noa.goto(`${basis}/`);
     await noa.getByText('Dein Zugang zu diesem Haushalt wurde entfernt.').waitFor();
+
+    // Zweiter Faktor: einrichten, mit Ersatzcode und mit App-Code anmelden
+    await kim.goto(`${basis}/einstellungen`);
+    await kim.getByRole('button', { name: 'Zweiter Faktor: Einrichten' }).click();
+    await kim.getByLabel('Dein Passwort').fill(passwort);
+    await kim.getByRole('button', { name: 'Weiter' }).click();
+    await kim.getByRole('img', { name: 'QR-Code zum Einrichten' }).waitFor();
+    assert.ok(await kim.locator('.qr').evaluate((b) => b.decode().then(() => b.naturalWidth > 0)), 'QR-Code wird nicht angezeigt');
+    await bild(kim, 'faktor-einrichten');
+    const schluessel = await kim.locator('code').innerText();
+    await kim.getByLabel('Code aus der App').fill(totp(schluessel));
+    await kim.getByRole('button', { name: 'Einschalten' }).click();
+    await kim.getByRole('heading', { name: 'Deine Ersatzcodes' }).waitFor();
+    const ersatz = await kim.locator('.codes li').allInnerTexts();
+    assert.equal(ersatz.length, 8);
+    await kim.setViewportSize({ width: 360, height: 800 });
+    assert.ok((await kim.evaluate(() => document.documentElement.scrollWidth)) <= 360, 'Ersatzcodes sind auf dem Smartphone zu breit');
+    await kim.setViewportSize({ width: 1280, height: 900 });
+    await bild(kim, 'faktor-ersatzcodes');
+    const [datei] = await Promise.all([kim.waitForEvent('download'), kim.getByRole('link', { name: 'Als Datei speichern' }).click()]);
+    assert.equal(datei.suggestedFilename(), 'ersatzcodes.txt');
+    await kim.getByRole('link', { name: 'Ich habe sie gesichert' }).click();
+    await kim.getByText('Noch 8 Ersatzcodes').waitFor();
+    await bild(kim, 'faktor-konto');
+    const abmelden = async () => {
+        await kim.getByRole('button', { name: 'Abmelden' }).click();
+        await kim.getByRole('heading', { name: 'Anmelden' }).waitFor();
+        await kim.getByLabel('E-Mail-Adresse').fill('kim@example.test');
+        await kim.getByLabel('Passwort', { exact: true }).fill(passwort);
+        await kim.getByRole('button', { name: 'Anmelden' }).click();
+        await kim.getByRole('heading', { name: 'Code eingeben' }).waitFor();
+    };
+    await abmelden();
+    await kim.getByLabel('Code', { exact: true }).fill('000000');
+    await kim.getByRole('button', { name: 'Anmelden' }).click();
+    await kim.getByText('Der Code stimmt nicht oder wurde schon benutzt.').waitFor();
+    await bild(kim, 'faktor-anmelden');
+    await kim.getByRole('button', { name: 'Ersatzcode verwenden' }).click();
+    await kim.getByLabel('Ersatzcode', { exact: true }).fill(ersatz[0]);
+    await kim.getByRole('button', { name: 'Anmelden' }).click();
+    await kim.getByRole('heading', { name: 'Hallo Kim M.' }).waitFor();
+    await abmelden();
+    await kim.getByLabel('Code', { exact: true }).fill(totp(schluessel, 1));
+    await kim.getByRole('button', { name: 'Anmelden' }).click();
+    await kim.getByRole('heading', { name: 'Hallo Kim M.' }).waitFor();
+    await kim.goto(`${basis}/einstellungen`);
+    await kim.getByText('Noch 7 Ersatzcodes').waitFor();
+    await kim.getByRole('button', { name: 'Zweiter Faktor: Ändern' }).click();
+    await kim.getByLabel('Dein Passwort').fill(passwort);
+    await kim.getByRole('button', { name: 'Ausschalten' }).click();
+    await kim.getByText('Der zweite Faktor ist ausgeschaltet.').waitFor();
 
     await kim.getByRole('button', { name: 'Abmelden' }).click();
     await kim.getByRole('heading', { name: 'Anmelden' }).waitFor();

@@ -32,6 +32,7 @@ verschlüsselte Angaben nicht mehr lesbar sind.
 | `./deploy.sh backup` | Datenbank jetzt sichern (Ordner `backups`) |
 | `./deploy.sh restore DATEI` | Sicherung zurückspielen, der aktuelle Stand wird vorher gesichert |
 | `./deploy.sh zugang E-MAIL` | Link für ein neues Passwort anzeigen, wenn keine E-Mail ankommt |
+| `./deploy.sh faktor-aus E-MAIL` | Zweiten Faktor ausschalten, wenn Gerät und Ersatzcodes verloren sind |
 | `./deploy.sh mail-test E-MAIL` | Mailversand prüfen |
 | `./deploy.sh status`, `logs`, `stop` | Zustand, Protokolle, Anhalten |
 
@@ -42,6 +43,13 @@ Verwalter das in der Übersicht. Hast du früher selbst einen Eintrag in `/etc/c
 
 Die Sicherungen liegen auf demselben Server. **Kopiere sie regelmäßig auf ein anderes Gerät**, sonst sind sie bei einem defekten
 Datenträger mit verloren. Dokumente aus Paperless-ngx sind nicht enthalten, die sicherst du dort.
+
+**Zweiter Faktor:** Jede Person kann unter **Einstellungen** einen zweiten Faktor einschalten. Die Anmeldung fragt dann zusätzlich nach
+einem Code aus einer Authenticator-App. Dafür muss die Uhrzeit des Servers stimmen. Für den Notfall gibt es acht Ersatzcodes. Sind auch
+die weg, hilft `./deploy.sh faktor-aus E-MAIL`.
+
+**Sicherheits-Updates:** `./deploy.sh` holt jedes Mal auch die neuen Updates für das Betriebssystem im Container und für PostgreSQL. Führe
+es deshalb etwa einmal im Monat aus, auch wenn es keine neue Version gibt.
 
 **Reverse Proxy:** Für den Alltag gehört HTTPS davor. Läuft der Proxy (zum Beispiel Nginx Proxy Manager oder Traefik) auf demselben
 Server in Docker, wähle die Betriebsart `proxy`. Ziel ist dann `http://vertragsverwaltung-web:8080`. Läuft er auf einem anderen

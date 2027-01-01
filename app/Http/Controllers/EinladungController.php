@@ -5,9 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Einladung;
 use App\Models\Mitgliedschaft;
 use App\Models\User;
+use App\Support\Anmeldung;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
@@ -62,9 +62,8 @@ class EinladungController extends Controller
             return $user;
         });
 
-        Auth::login($user);
-        $request->session()->regenerate();
+        $request->session()->forget('url.intended');
 
-        return redirect('/')->with('meldung', 'Willkommen! Dein Zugang ist eingerichtet.');
+        return Anmeldung::nachPasswort($request, $user, meldung: 'Willkommen! Dein Zugang ist eingerichtet.');
     }
 }
