@@ -37,6 +37,7 @@ class VertragRequest extends FormRequest
             'vertragsnummer' => 'nullable|string|max:100',
             'kundennummer' => 'nullable|string|max:100',
             'notizen' => 'nullable|string|max:5000',
+            'dokument' => 'nullable|integer|min:1',
             'privat' => 'required|boolean',
             'zustaendig_id' => ['nullable', 'integer', Rule::in(app(Mitgliedschaft::class)->mandant->mitgliedschaften()->pluck('id'))],
             'beginn' => $datum,
@@ -55,7 +56,7 @@ class VertragRequest extends FormRequest
     /** Geprüfte Angaben in der Form, in der sie gespeichert werden */
     public function angaben(): array
     {
-        $daten = $this->safe()->except('betrag');
+        $daten = $this->safe()->except(['betrag', 'dokument']);
         $betrag = $this->validated('betrag');
         $daten['betrag_cent'] = $betrag === null ? null : (int) round((float) $betrag * 100);
         if ($daten['privat']) {

@@ -69,6 +69,11 @@ class Vertrag extends Model
         return $this->hasMany(Verlaufseintrag::class);
     }
 
+    public function dokumente(): HasMany
+    {
+        return $this->hasMany(Dokument::class);
+    }
+
     public function festhalten(string $text): void
     {
         $this->verlauf()->create(['user_id' => auth()->id(), 'text' => $text]);

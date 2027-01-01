@@ -5,6 +5,7 @@ const page = usePage();
 const reiter = [
     { ziel: '/einstellungen', text: 'Mein Konto' },
     { ziel: '/einstellungen/haushalt', text: 'Haushalt und Personen' },
+    { ziel: '/einstellungen/paperless', text: 'Paperless' },
 ];
 </script>
 

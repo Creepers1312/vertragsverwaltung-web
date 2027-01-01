@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\AnmeldungController;
+use App\Http\Controllers\DokumentController;
 use App\Http\Controllers\EinladungController;
 use App\Http\Controllers\EntscheidungController;
 use App\Http\Controllers\KontoController;
+use App\Http\Controllers\PaperlessController;
 use App\Http\Controllers\PasswortController;
 use App\Http\Controllers\PersonenController;
 use App\Http\Controllers\VertragController;
@@ -31,18 +33,33 @@ Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use (
     Route::get('/vertraege', [VertragController::class, 'index'])->name('vertraege');
     Route::get('/vertraege/neu', [VertragController::class, 'neu']);
     Route::post('/vertraege', [VertragController::class, 'anlegen']);
+    Route::get('/vertraege/dokumente', [DokumentController::class, 'finden'])->name('dokumente');
     Route::get('/vertraege/papierkorb', [VertragController::class, 'papierkorb']);
     Route::prefix('/vertraege/{vertrag}')->where(['vertrag' => $id])->group(function () {
         Route::get('/', [VertragController::class, 'zeigen'])->name('vertrag');
         Route::get('/bearbeiten', [VertragController::class, 'bearbeiten']);
         Route::put('/', [VertragController::class, 'speichern']);
         Route::put('/geprueft', [VertragController::class, 'geprueft']);
+        Route::get('/dokumente', [DokumentController::class, 'finden']);
+        Route::post('/dokumente', [DokumentController::class, 'verknuepfen']);
+        Route::put('/dokumente/{dokument}', [DokumentController::class, 'rolle'])->where('dokument', '[0-9]{1,18}');
+        Route::delete('/dokumente/{dokument}', [DokumentController::class, 'loesen'])->where('dokument', '[0-9]{1,18}');
+        Route::get('/dokumente/{dokument}/ansehen', [DokumentController::class, 'ansehen'])->where('dokument', '[0-9]{1,18}');
         Route::put('/entscheidung', EntscheidungController::class);
         Route::delete('/', [VertragController::class, 'loeschen']);
         Route::put('/wiederherstellen', [VertragController::class, 'wiederherstellen']);
         Route::delete('/endgueltig', [VertragController::class, 'endgueltig']);
     });
 
+    Route::inertia('/paperless/fehler', 'Vertraege/Dokumentfehler')->name('paperless.fehler');
+    Route::prefix('/paperless/{nummer}')->where(['nummer' => $id])->group(function () {
+        Route::get('/ansehen', [DokumentController::class, 'ansehenVorab']);
+        Route::match(['put', 'delete'], '/ausblenden', [DokumentController::class, 'ausblenden']);
+    });
+
+    Route::get('/einstellungen/paperless', [PaperlessController::class, 'zeigen']);
+    Route::put('/einstellungen/paperless/zugang', [PaperlessController::class, 'verbinden'])->middleware('throttle:zugang');
+    Route::delete('/einstellungen/paperless/zugang', [PaperlessController::class, 'trennen']);
     Route::get('/einstellungen', [KontoController::class, 'zeigen'])->name('einstellungen');
     Route::get('/einstellungen/haushalt', [PersonenController::class, 'zeigen'])->name('haushalt');
     Route::put('/einstellungen/profil', [KontoController::class, 'profil']);
@@ -51,6 +68,8 @@ Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use (
     Route::put('/einstellungen/darstellung', [KontoController::class, 'darstellung']);
 
     Route::middleware('verwalter')->group(function () use ($id) {
+        Route::put('/einstellungen/paperless/adresse', [PaperlessController::class, 'adresse']);
+        Route::put('/einstellungen/paperless/erkennung', [PaperlessController::class, 'erkennung']);
         Route::put('/haushalt', [PersonenController::class, 'umbenennen']);
         Route::post('/personen/einladungen', [PersonenController::class, 'einladen'])->middleware('throttle:zugang');
         Route::delete('/personen/einladungen/{einladung}', [PersonenController::class, 'zurueckziehen'])->where('einladung', $id);

@@ -54,6 +54,21 @@ const passwort = 'Test-Passwort-123';
     const zweiterLink = await kim.getByLabel('Einladungslink').inputValue();
     await bild(kim, 'haushalt');
 
+    // Paperless-ngx ist freiwillig. Eine falsche Adresse wird erklärt, eine unerreichbare stört nicht.
+    await kim.getByRole('link', { name: 'Paperless', exact: true }).click();
+    await kim.getByRole('button', { name: 'Adresse: Ändern' }).click();
+    await kim.getByLabel('Adresse von Paperless-ngx').fill('localhost:8000');
+    await kim.getByRole('button', { name: 'Speichern' }).click();
+    await kim.getByText('Bitte eine Adresse wie').waitFor();
+    await kim.getByLabel('Adresse von Paperless-ngx').fill('http://paperless.invalid/dashboard');
+    await kim.getByRole('button', { name: 'Speichern' }).click();
+    await kim.getByText('Jetzt verbindet jede Person ihren eigenen Zugang.').waitFor();
+    await kim.getByRole('button', { name: 'Dein Zugang: Verbinden' }).click();
+    await kim.getByLabel('Dein Schlüssel').fill('abc');
+    await kim.getByRole('button', { name: 'Verbinden' }).click();
+    await kim.getByText('Paperless-ngx ist nicht erreichbar.').waitFor();
+    await bild(kim, 'paperless-einstellungen');
+
     const noa = await neu({ viewport: { width: 390, height: 844 } });
     await noa.goto(zweiterLink);
     await noa.getByLabel('Dein Name').fill('Noa');

@@ -1,0 +1,282 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Rolle;
+use App\Models\Dokument;
+use App\Models\Mandant;
+use App\Models\Mitgliedschaft;
+use App\Models\User;
+use App\Models\Vertrag;
+use App\Support\Zugriff;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia;
+use Tests\TestCase;
+
+class PaperlessTest extends TestCase
+{
+    private Mandant $haushalt;
+
+    private User $kim;
+
+    private User $noa;
+
+    private User $fremd;
+
+    /** @var array<int, array{title: string, sichtbar: list<string>}> Dokumente im nachgestellten Paperless-ngx */
+    private array $dokumente = [
+        1 => ['title' => 'Police Haftpflicht', 'sichtbar' => ['kim-key'], 'document_type' => 1, 'correspondent' => 4, 'tags' => [7]],
+        2 => ['title' => 'Noas Geheimnis', 'sichtbar' => ['noa-key'], 'document_type' => 1, 'correspondent' => null, 'tags' => []],
+        3 => ['title' => 'Stromrechnung', 'sichtbar' => ['kim-key', 'noa-key'], 'document_type' => 2, 'correspondent' => null, 'tags' => []],
+    ];
+
+    private string $inhalt = 'application/pdf';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->haushalt = Mandant::create(['name' => 'Muster']);
+        $this->haushalt->update(['paperless_url' => 'http://paperless.test', 'paperless_typen' => [1], 'paperless_arten' => [7 => 'versicherung']]);
+        $this->kim = $this->person($this->haushalt, Rolle::Verwalter, ['name' => 'Kim']);
+        $this->noa = $this->person($this->haushalt, angaben: ['name' => 'Noa']);
+        $this->fremd = $this->person(Mandant::create(['name' => 'Fremd']), Rolle::Verwalter);
+        $this->mitglied($this->kim)->update(['paperless_token' => 'kim-key']);
+        $this->mitglied($this->noa)->update(['paperless_token' => 'noa-key']);
+        config(['database.anwendung' => ['rolle' => 'vv_test_app', 'passwort' => 'x']]);
+        $this->artisan('app:datenbankrolle')->assertSuccessful();
+        DB::statement('SET ROLE vv_test_app');
+        Http::preventStrayRequests();
+        Http::fake(['paperless.test/*' => $this->paperless(...)]);
+    }
+
+    private function mitglied(User $user): Mitgliedschaft
+    {
+        return Mitgliedschaft::where('user_id', $user->id)->sole();
+    }
+
+    private function paperless(Request $r)
+    {
+        $key = substr($r->header('Authorization')[0], 6);
+        if (! in_array($key, ['kim-key', 'noa-key'], true)) {
+            return Http::response(['detail' => 'Invalid token.'], 401);
+        }
+        $pfad = parse_url($r->url(), PHP_URL_PATH);
+        parse_str((string) parse_url($r->url(), PHP_URL_QUERY), $filter);
+        $sichtbar = array_filter($this->dokumente, fn ($d) => in_array($key, $d['sichtbar'], true));
+        $form = fn ($id) => ['id' => $id, 'created' => '2025-03-01'] + array_diff_key($sichtbar[$id], ['sichtbar' => 1]);
+        if (preg_match('#^/api/documents/(\d+)/(preview/)?$#', $pfad, $t)) {
+            return match (true) {
+                ! isset($sichtbar[$t[1]]) => Http::response('', isset($t[2]) ? 403 : 404),
+                isset($t[2]) => Http::response("Datei {$t[1]}", 200, ['Content-Type' => $this->inhalt]),
+                default => Http::response($form((int) $t[1])),
+            };
+        }
+        $ergebnis = match ($pfad) {
+            '/api/documents/' => array_map($form, array_keys(array_filter($sichtbar, fn ($d) => (! isset($filter['document_type__id__in']) || in_array($d['document_type'], explode(',', $filter['document_type__id__in'])))
+                && (! isset($filter['text']) || str_contains($d['title'], $filter['text']))))),
+            '/api/document_types/' => [['id' => 1, 'name' => 'Vertrag'], ['id' => 2, 'name' => 'Rechnung']],
+            '/api/correspondents/' => [['id' => 4, 'name' => 'Musterversicherung']],
+            '/api/tags/' => [['id' => 7, 'name' => 'Haftpflicht']],
+        };
+
+        return Http::response(['count' => count($ergebnis), 'results' => $ergebnis]);
+    }
+
+    private function vertrag(User $user, bool $privat = false, array $mehr = []): string
+    {
+        return parse_url($this->actingAs($user)->post('/vertraege', $mehr + ['name' => 'Haftpflicht', 'art' => 'versicherung', 'privat' => $privat, 'frist_einheit' => 'monate', 'stichtag' => 'tag', 'zahlung_monate' => 1])
+            ->assertSessionHasNoErrors()->headers->get('Location'), PHP_URL_PATH);
+    }
+
+    private function verknuepft(User $user, string $pfad): string
+    {
+        $id = null;
+        $this->actingAs($user)->get($pfad)->assertInertia(function (AssertableInertia $s) use (&$id) {
+            $id = $s->toArray()['props']['vertrag']['dokumente'][0]['id'];
+        });
+
+        return "{$pfad}/dokumente/{$id}";
+    }
+
+    private function titel(User $user, string $adresse = '/vertraege/dokumente'): array
+    {
+        $titel = [];
+        $this->actingAs($user)->get($adresse)->assertOk()->assertInertia(function (AssertableInertia $s) use (&$titel) {
+            $titel = array_column($s->toArray()['props']['dokumente'], 'titel');
+        });
+
+        return $titel;
+    }
+
+    public function test_jede_person_sieht_nur_ihre_dokumente(): void
+    {
+        $this->assertSame(['Police Haftpflicht'], $this->titel($this->kim));
+        $this->assertSame(['Noas Geheimnis'], $this->titel($this->noa));
+        $this->assertSame(['Stromrechnung'], $this->titel($this->noa, '/vertraege/dokumente?suche=Strom'));
+        $this->assertSame([], $this->titel($this->kim, '/vertraege/dokumente?suche=Geheimnis'));
+        $this->assertSame([], $this->titel($this->fremd));
+        $this->actingAs($this->kim)->get('/paperless/2/ansehen')->assertRedirect('/paperless/fehler');
+        $this->get('/paperless/fehler')->assertOk();
+    }
+
+    public function test_verknuepfen_nur_mit_eigenem_zugriff(): void
+    {
+        $pfad = $this->vertrag($this->kim);
+        $this->post("{$pfad}/dokumente", ['dokument' => 2])->assertSessionHasErrors('allgemein');
+        $this->assertSame(0, Dokument::count());
+        $this->post("{$pfad}/dokumente", ['dokument' => 1])->assertRedirect($pfad);
+        $this->post("{$pfad}/dokumente", ['dokument' => 1]);
+        $d = Dokument::sole();
+        $this->assertSame(['Police Haftpflicht', '2025-03-01', 'vertrag', $this->kim->id], [$d->titel, $d->datum->toDateString(), $d->rolle->value, $d->user_id]);
+        $this->assertSame([], $this->titel($this->kim), 'Verknüpfte Dokumente sind zugeordnet');
+        $this->assertSame([], $this->titel($this->kim, "{$pfad}/dokumente?suche=Police"));
+    }
+
+    public function test_gemeinsamer_vertrag_gibt_das_dokument_im_haushalt_frei(): void
+    {
+        $pfad = $this->vertrag($this->kim);
+        $this->post("{$pfad}/dokumente", ['dokument' => 1]);
+        $dokument = $this->verknuepft($this->noa, $pfad);
+        $antwort = $this->get("{$dokument}/ansehen")->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertSame('Datei 1', $antwort->streamedContent());
+        $this->assertStringStartsWith('inline; filename="Police Haftpflicht.pdf"', $antwort->headers->get('Content-Disposition'));
+        // Ohne Verknüpfung bleibt es verschlossen
+        $this->get('/paperless/1/ansehen')->assertRedirect('/paperless/fehler');
+        // Wer den Haushalt verlässt, gibt nichts mehr frei
+        $this->mitglied($this->kim)->delete();
+        $this->actingAs($this->noa)->get("{$dokument}/ansehen")->assertRedirect('/paperless/fehler');
+    }
+
+    public function test_private_und_fremde_vertraege_bleiben_verschlossen(): void
+    {
+        $privat = $this->vertrag($this->noa, true);
+        $this->post("{$privat}/dokumente", ['dokument' => 2])->assertSessionHasNoErrors();
+        $dokument = $this->verknuepft($this->noa, $privat);
+        foreach ([$this->kim, $this->fremd] as $andere) {
+            $this->actingAs($andere)->get("{$privat}/dokumente")->assertNotFound();
+            $this->get("{$dokument}/ansehen")->assertNotFound();
+            $this->put($dokument, ['rolle' => 'rechnung'])->assertNotFound();
+            $this->delete($dokument)->assertNotFound();
+            $this->post("{$privat}/dokumente", ['dokument' => 3])->assertNotFound();
+            Zugriff::als($this->mitglied($andere));
+            $this->assertSame(0, Dokument::count(), 'Auch die Datenbank gibt nichts heraus');
+        }
+        // Über einen eigenen Vertrag kommt man nicht an das Dokument eines anderen
+        $eigener = $this->vertrag($this->kim);
+        $this->get("{$eigener}/dokumente/".basename($dokument).'/ansehen')->assertNotFound();
+    }
+
+    public function test_neuer_vertrag_aus_einem_dokument(): void
+    {
+        $this->actingAs($this->kim)->get('/vertraege/neu')->assertOk();
+        $this->get('/vertraege/neu?dokument=1')->assertInertia(fn (AssertableInertia $s) => $s
+            ->where('dokument', ['id' => 1, 'titel' => 'Police Haftpflicht', 'anbieter' => 'Musterversicherung', 'art' => 'versicherung']));
+        $this->get('/vertraege/neu?dokument=2')->assertRedirect('/vertraege/dokumente')->assertSessionHasErrors('allgemein');
+        $this->vertrag($this->kim, mehr: ['dokument' => 1]);
+        $this->assertSame(1, Dokument::sole()->paperless_id);
+        // Der Vertrag bleibt, auch wenn das Verknüpfen scheitert
+        $this->post('/vertraege', ['name' => 'Zweiter', 'art' => 'abo', 'privat' => false, 'frist_einheit' => 'monate', 'stichtag' => 'tag', 'zahlung_monate' => 1, 'dokument' => 2])->assertSessionHasErrors('allgemein');
+        $this->assertSame([2, 1], [Vertrag::count(), Dokument::count()]);
+    }
+
+    public function test_kein_vertrag_blendet_aus(): void
+    {
+        $this->actingAs($this->kim)->put('/paperless/2/ausblenden')->assertSessionHasErrors('allgemein');
+        $this->put('/paperless/1/ausblenden')->assertSessionHasNoErrors();
+        $this->assertSame([], $this->titel($this->kim));
+        $this->assertSame(['Police Haftpflicht'], $this->titel($this->kim, '/vertraege/dokumente?ausgeblendete=1'));
+        $this->actingAs($this->fremd)->delete('/paperless/1/ausblenden');
+        $this->assertSame([], $this->titel($this->kim));
+        $this->delete('/paperless/1/ausblenden');
+        $this->assertSame(['Police Haftpflicht'], $this->titel($this->kim));
+    }
+
+    public function test_schluessel_ist_verschluesselt_und_verlaesst_den_server_nicht(): void
+    {
+        $this->actingAs($this->kim)->put('/einstellungen/paperless/zugang', ['schluessel' => 'falsch'])->assertSessionHasErrors('schluessel');
+        $this->put('/einstellungen/paperless/zugang', ['schluessel' => ' noa-key '])->assertSessionHasNoErrors();
+        $this->assertStringNotContainsString('noa-key', DB::table('mitgliedschaften')->where('user_id', $this->kim->id)->value('paperless_token'));
+        foreach (['/einstellungen/paperless', '/einstellungen/haushalt', '/vertraege/dokumente'] as $seite) {
+            $this->assertStringNotContainsString('noa-key', $this->get($seite)->assertOk()->getContent());
+        }
+        $this->delete('/einstellungen/paperless/zugang');
+        $this->assertNull($this->mitglied($this->kim)->paperless_token);
+        $this->assertNotNull($this->mitglied($this->noa)->paperless_token);
+    }
+
+    public function test_adresse_nur_durch_verwalter_und_ohne_alte_schluessel(): void
+    {
+        $adresse = '/einstellungen/paperless/adresse';
+        $this->actingAs($this->noa)->put($adresse, ['adresse' => 'http://boese.test'])->assertForbidden();
+        $this->put('/einstellungen/paperless/erkennung', ['typen' => [], 'tags' => [], 'arten' => []])->assertForbidden();
+        $this->actingAs($this->kim);
+        foreach (['ftp://paperless.test', 'file:///etc/passwd', 'http://kim:x@paperless.test', 'http://localhost:8000', 'http://paperless.test/?a=1', 'quatsch'] as $falsch) {
+            $this->put($adresse, ['adresse' => $falsch])->assertSessionHasErrors('adresse');
+        }
+        $this->put($adresse, ['adresse' => 'http://paperless.test/dashboard'])->assertSessionHasNoErrors();
+        $this->assertNotNull($this->mitglied($this->noa)->paperless_token, 'Gleiche Adresse, gleiche Schlüssel');
+
+        $gemeinsam = $this->vertrag($this->kim);
+        $this->post("{$gemeinsam}/dokumente", ['dokument' => 1]);
+        $privat = $this->vertrag($this->noa, true);
+        $this->post("{$privat}/dokumente", ['dokument' => 2]);
+
+        $this->actingAs($this->kim)->put($adresse, ['adresse' => 'https://paperless.example.test/', 'gleiches' => true])->assertSessionHasNoErrors();
+        $this->haushalt->refresh();
+        $this->assertSame(['https://paperless.example.test', [1]], [$this->haushalt->paperless_url, $this->haushalt->paperless_typen]);
+        $this->assertSame(0, Mitgliedschaft::whereNotNull('paperless_token')->count());
+        $this->verknuepft($this->noa, $privat);
+
+        // Ein anderes Paperless-ngx: Die alten Nummern dürfen dort nichts freigeben
+        $this->actingAs($this->kim)->put($adresse, ['adresse' => 'https://neu.example.test'])->assertRedirect()->assertSessionHasNoErrors();
+        DB::statement('RESET ROLE');
+        $this->assertSame([0, 2], [Dokument::count(), Vertrag::count()]);
+        $this->assertSame([], $this->haushalt->refresh()->paperless_typen);
+    }
+
+    public function test_ausfall_und_neue_fassung(): void
+    {
+        $pfad = $this->vertrag($this->kim);
+        $stoerung = fn ($antwort) => Http::swap(tap(new Factory)->fake($antwort));
+        foreach ([fn () => throw new ConnectionException('aus'), fn () => Http::response('<html>', 200), fn () => Http::response('', 500), fn () => Http::response('', 302, ['Location' => 'http://boese.test'])] as $antwort) {
+            $stoerung($antwort);
+            $this->get('/vertraege/dokumente')->assertOk()->assertInertia(fn (AssertableInertia $s) => $s->whereType('fehler', 'string')->where('dokumente', []));
+            $this->get('/einstellungen/paperless')->assertOk();
+            $this->get($pfad)->assertOk();
+            $this->get('/')->assertOk();
+        }
+        // Versteht ein künftiges Paperless-ngx unsere Fassung nicht mehr, nehmen wir seine eigene
+        $stoerung(fn (Request $r) => str_contains($r->header('Accept')[0], 'version') ? Http::response('', 406) : $this->paperless($r));
+        $this->assertSame(['Police Haftpflicht'], $this->titel($this->kim));
+    }
+
+    public function test_nur_ungefaehrliche_dateien_oeffnen_im_browser(): void
+    {
+        foreach (['text/html', 'image/svg+xml', 'application/xhtml+xml', ''] as $this->inhalt) {
+            $this->actingAs($this->kim)->get('/paperless/1/ansehen')->assertOk()->assertHeader('Content-Type', 'application/octet-stream')
+                ->assertHeader('Content-Disposition', 'attachment; filename="Dokument 1"');
+        }
+    }
+
+    public function test_erkennung_und_art(): void
+    {
+        $this->actingAs($this->kim)->put('/einstellungen/paperless/erkennung', ['typen' => ['2', 2], 'tags' => [], 'arten' => [7 => 'abo', 8 => null]])->assertSessionHasNoErrors();
+        $this->haushalt->refresh();
+        $this->assertSame([[2], [7 => 'abo']], [$this->haushalt->paperless_typen, $this->haushalt->paperless_arten]);
+        $this->put('/einstellungen/paperless/erkennung', ['typen' => ['1) or 1'], 'tags' => [], 'arten' => [7 => 'quatsch']])->assertSessionHasErrors(['typen.0', 'arten.7']);
+        $this->assertSame(['Stromrechnung'], $this->titel($this->kim));
+
+        $pfad = $this->vertrag($this->kim);
+        $this->post("{$pfad}/dokumente", ['dokument' => 3]);
+        $dokument = $this->verknuepft($this->kim, $pfad);
+        $this->assertSame('rechnung', Dokument::sole()->rolle->value);
+        $this->put($dokument, ['rolle' => 'nachtrag'])->assertSessionHasNoErrors();
+        $this->put($dokument, ['rolle' => 'quatsch'])->assertSessionHasErrors('rolle');
+        $this->delete($dokument)->assertSessionHasNoErrors();
+        $this->get($pfad)->assertInertia(fn (AssertableInertia $s) => $s->where('vertrag.dokumente', [])->where('vertrag.verlauf.0.text', 'Dokument gelöst: Stromrechnung'));
+    }
+}
