@@ -110,7 +110,7 @@ class VertragController extends Controller
                 'vertragsnummer' => $v->vertragsnummer,
                 'kundennummer' => $v->kundennummer,
                 'notizen' => $v->notizen,
-                'dokumente' => $v->dokumente->map(fn ($d) => ['id' => $d->id, 'titel' => $d->titel, 'datum' => Anzeige::datum($d->datum), 'rolle' => $d->rolle->value]),
+                'dokumente' => $v->dokumente->map(fn ($d) => ['id' => $d->id, 'titel' => $d->titel, 'datum' => Anzeige::datum($d->datum), 'rolle' => $d->rolle->value, 'stand' => $d->stand(), 'fehler' => $d->fehler]),
                 'heute' => Anzeige::heute()->toDateString(),
                 'kuendigungZum' => $v->kuendigung_zum?->toDateString(),
                 'verlauf' => $v->verlauf->map(fn ($e) => [

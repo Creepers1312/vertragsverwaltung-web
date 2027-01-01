@@ -4,6 +4,7 @@ use App\Http\Controllers\AnmeldungController;
 use App\Http\Controllers\DokumentController;
 use App\Http\Controllers\EinladungController;
 use App\Http\Controllers\EntscheidungController;
+use App\Http\Controllers\HochladenController;
 use App\Http\Controllers\KontoController;
 use App\Http\Controllers\PaperlessController;
 use App\Http\Controllers\PasswortController;
@@ -42,6 +43,8 @@ Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use (
         Route::put('/geprueft', [VertragController::class, 'geprueft']);
         Route::get('/dokumente', [DokumentController::class, 'finden']);
         Route::post('/dokumente', [DokumentController::class, 'verknuepfen']);
+        Route::get('/hochladen', [HochladenController::class, 'zeigen']);
+        Route::post('/hochladen', [HochladenController::class, 'hochladen'])->middleware('throttle:30,1');
         Route::put('/dokumente/{dokument}', [DokumentController::class, 'rolle'])->where('dokument', '[0-9]{1,18}');
         Route::delete('/dokumente/{dokument}', [DokumentController::class, 'loesen'])->where('dokument', '[0-9]{1,18}');
         Route::get('/dokumente/{dokument}/ansehen', [DokumentController::class, 'ansehen'])->where('dokument', '[0-9]{1,18}');

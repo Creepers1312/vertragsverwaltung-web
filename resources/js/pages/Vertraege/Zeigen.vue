@@ -1,6 +1,6 @@
 <script setup>
-import { Head, Link, router } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { Head, Link, router, usePoll } from '@inertiajs/vue3';
+import { computed, ref, watch } from 'vue';
 import Entscheidung from '../../Komponenten/Entscheidung.vue';
 import Status from '../../Komponenten/Status.vue';
 
@@ -8,6 +8,9 @@ const props = defineProps({ vertrag: Object, rollen: Array, paperless: Boolean }
 const pfad = computed(() => `/vertraege/${props.vertrag.id}`);
 const loeschen = ref(false);
 const zuLoesen = ref(null);
+// Solange Paperless ein hochgeladenes Dokument verarbeitet, alle paar Sekunden nachsehen
+const { start, stop } = usePoll(4000, { only: ['vertrag'] }, { autoStart: false });
+watch(() => props.vertrag.dokumente.some((d) => d.stand === 'wartet'), (wartet) => (wartet ? start() : stop()), { immediate: true });
 const behalten = { preserveScroll: true };
 const angaben = computed(() =>
     [
@@ -60,21 +63,26 @@ const angaben = computed(() =>
         <section v-if="paperless || vertrag.dokumente.length" class="karte liste">
             <div class="listenkopf">
                 <h2>Dokumente</h2>
-                <Link v-if="paperless" :href="`${pfad}/dokumente`" class="knopf">Aus Paperless verknüpfen</Link>
+                <div v-if="paperless" class="reihe">
+                    <Link :href="`${pfad}/dokumente`" class="knopf">Aus Paperless</Link>
+                    <Link :href="`${pfad}/hochladen`" class="knopf">Hochladen</Link>
+                </div>
             </div>
             <div v-for="d in vertrag.dokumente" :key="d.id" class="person">
                 <div class="wer">
-                    <a v-if="paperless" :href="`${pfad}/dokumente/${d.id}/ansehen`" target="_blank" rel="noopener">{{ d.titel }}</a>
+                    <a v-if="paperless && d.stand === 'bereit'" :href="`${pfad}/dokumente/${d.id}/ansehen`" target="_blank" rel="noopener">{{ d.titel }}</a>
                     <template v-else>{{ d.titel }}</template>
-                    <div v-if="d.datum" class="klein gedaempft">{{ d.datum }}</div>
+                    <div v-if="d.stand === 'wartet'" class="klein gedaempft" role="status">Paperless verarbeitet das Dokument noch.</div>
+                    <div v-else-if="d.stand === 'fehler'" class="fehler">{{ d.fehler ?? 'Paperless hat die Verarbeitung nicht gemeldet. Sieh dort nach.' }}</div>
+                    <div v-else-if="d.datum" class="klein gedaempft">{{ d.datum }}</div>
                 </div>
                 <div v-if="zuLoesen === d.id" class="reihe">
-                    <button type="button" class="knopf gefahr" @click="router.delete(`${pfad}/dokumente/${d.id}`, behalten)">Verknüpfung lösen</button>
+                    <button type="button" class="knopf gefahr" @click="router.delete(`${pfad}/dokumente/${d.id}`, behalten)">{{ d.stand === 'bereit' ? 'Verknüpfung lösen' : 'Eintrag entfernen' }}</button>
                     <button type="button" class="knopf" @click="zuLoesen = null">Abbrechen</button>
                 </div>
-                <div v-else class="reihe">
-                    <select class="knopf" :value="d.rolle" :aria-label="`Art von ${d.titel}`" @change="router.put(`${pfad}/dokumente/${d.id}`, { rolle: $event.target.value }, behalten)"><option v-for="r in rollen" :key="r.wert" :value="r.wert">{{ r.titel }}</option></select>
-                    <button type="button" class="knopf" :aria-label="`${d.titel} lösen`" @click="zuLoesen = d.id">Lösen</button>
+                <div v-else-if="d.stand !== 'wartet'" class="reihe">
+                    <select v-if="d.stand === 'bereit'" class="knopf" :value="d.rolle" :aria-label="`Art von ${d.titel}`" @change="router.put(`${pfad}/dokumente/${d.id}`, { rolle: $event.target.value }, behalten)"><option v-for="r in rollen" :key="r.wert" :value="r.wert">{{ r.titel }}</option></select>
+                    <button type="button" class="knopf" :aria-label="`${d.titel} lösen`" @click="zuLoesen = d.id">{{ d.stand === 'bereit' ? 'Lösen' : 'Entfernen' }}</button>
                 </div>
             </div>
             <p v-if="!vertrag.dokumente.length" class="listenteil gedaempft">Noch keine Dokumente verknüpft.</p>

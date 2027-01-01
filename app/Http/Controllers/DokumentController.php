@@ -84,9 +84,8 @@ class DokumentController extends Controller
     {
         $zugang = Paperless::fuer($ich) ?? throw new PaperlessFehler('Verbinde zuerst deinen Paperless-Zugang.');
         $d = $zugang->dokument($nummer);
-        $typ = $d['typ'] ? ($zugang->namen('document_types')[$d['typ']] ?? null) : null;
         $dokument = $v->dokumente()->firstOrCreate(['paperless_id' => $d['id']],
-            ['user_id' => $ich->user_id, 'titel' => $d['titel'], 'datum' => $d['datum'], 'rolle' => Dokumentrolle::ausTyp($typ)]);
+            ['user_id' => $ich->user_id, 'titel' => $d['titel'], 'datum' => $d['datum'], 'rolle' => $zugang->rolle($d)]);
         if ($dokument->wasRecentlyCreated) {
             $v->festhalten("Dokument verknüpft: {$d['titel']}");
         }
@@ -106,13 +105,14 @@ class DokumentController extends Controller
         $d->delete();
         $v->festhalten("Dokument gelöst: {$d->titel}");
 
-        return back()->with('meldung', 'Die Verknüpfung ist gelöst. In Paperless-ngx bleibt das Dokument erhalten.');
+        return back()->with('meldung', $d->stand() === 'fehler' ? 'Der Eintrag ist entfernt.' : 'Die Verknüpfung ist gelöst. In Paperless-ngx bleibt das Dokument erhalten.');
     }
 
     /** Vorschau eines verknüpften Dokuments, zuerst mit dem eigenen Zugang, sonst mit dem der Person, die es verknüpft hat */
     public function ansehen(Mitgliedschaft $ich, int $vertrag, int $dokument): StreamedResponse|RedirectResponse
     {
         $d = $this->dokument($ich, $vertrag, $dokument)[1];
+        abort_if($d->paperless_id === null, 404);
         $andere = $d->user_id && $d->user_id !== $ich->user_id ? $ich->mandant->mitgliedschaften()->with('mandant')->firstWhere('user_id', $d->user_id) : null;
 
         return $this->vorschau([$ich, $andere], $d->paperless_id, $d->titel);

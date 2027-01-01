@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\Dokumentrolle;
 use App\Exceptions\PaperlessFehler;
 use App\Models\Mitgliedschaft;
 use Illuminate\Http\Client\ConnectionException;
@@ -11,8 +12,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 /**
- * Liest über die offizielle Schnittstelle aus Paperless-ngx, immer mit dem Zugang einer bestimmten Person.
- * Diese Klasse stellt nur GET-Anfragen: Vorhandene Dokumente werden nie geändert oder gelöscht.
+ * Spricht über die offizielle Schnittstelle mit Paperless-ngx, immer mit dem Zugang einer bestimmten Person.
+ * Außer hochladen() stellt diese Klasse nur GET-Anfragen: Vorhandene Dokumente werden nie geändert oder gelöscht.
  */
 class Paperless
 {
@@ -74,6 +75,45 @@ class Paperless
         return $this->anfrage("documents/{$id}/preview/", [], fn (PendingRequest $r) => $r->withOptions(['stream' => true])->timeout(25));
     }
 
+    /** Vorschlag aus dem Dokumenttyp, den das Dokument in Paperless-ngx hat */
+    public function rolle(array $dokument): Dokumentrolle
+    {
+        return Dokumentrolle::ausTyp($dokument['typ'] ? ($this->namen('document_types')[$dokument['typ']] ?? null) : null);
+    }
+
+    /** Legt ein neues Dokument an, es gehört in Paperless-ngx dieser Person. Gibt die Nummer der Aufgabe zurück. */
+    public function hochladen(string $datei, string $titel, string $endung, ?int $typ, ?string $anbieter): string
+    {
+        $felder = ['title' => $titel];
+        if ($typ) {
+            $felder['document_type'] = $typ;
+        }
+        // Gibt es den Anbieter dort schon als Korrespondenten, gleich zuordnen. Sonst entscheidet Paperless-ngx.
+        $gleich = $anbieter ? array_filter($this->namen('correspondents'), fn ($name) => Str::lower($name) === Str::lower($anbieter)) : [];
+        if ($gleich) {
+            $felder['correspondent'] = array_key_first($gleich);
+        }
+        $name = (Str::slug($titel, '-', 'de') ?: 'dokument').".{$endung}";
+        // Neu öffnen, falls die Anfrage ohne Fassung wiederholt wird
+        $aufgabe = $this->anfrage('documents/post_document/', $felder, fn (PendingRequest $r) => $r->timeout(25)->attach('document', fopen($datei, 'rb'), $name), 'post')->json();
+
+        return is_string($aufgabe) && Str::isUuid($aufgabe) ? $aufgabe : throw new PaperlessFehler('Paperless-ngx hat unerwartet geantwortet. Sieh dort nach, ob das Dokument angekommen ist.');
+    }
+
+    /** Nummer des fertigen Dokuments, 0 wenn es gescheitert ist, null solange es dauert */
+    public function aufgabe(string $aufgabe): ?int
+    {
+        $stand = $this->liste('tasks', ['task_id' => $aufgabe])[0] ?? [];
+        $ergebnis = (array) ($stand['result_data'] ?? []);
+        $nummer = $ergebnis['document_id'] ?? $ergebnis['duplicate_of'] ?? null;
+
+        return match (true) {
+            is_int($nummer) => $nummer,
+            in_array(strtolower((string) ($stand['status'] ?? '')), ['failure', 'revoked', 'success'], true) => 0,
+            default => null,
+        };
+    }
+
     private function dokumentAusAntwort(array $d): array
     {
         if (! is_int($d['id'] ?? null)) {
@@ -105,7 +145,7 @@ class Paperless
         return is_array($daten) ? $daten : throw new PaperlessFehler('Unter dieser Adresse antwortet kein Paperless-ngx.');
     }
 
-    private function anfrage(string $pfad, array $filter, ?callable $anpassen = null): Response
+    private function anfrage(string $pfad, array $filter, ?callable $anpassen = null, string $art = 'get'): Response
     {
         $r = Http::withToken($this->token, 'Token')
             ->accept('application/json'.($this->ohneFassung ? '' : '; version='.self::FASSUNG))
@@ -113,19 +153,22 @@ class Paperless
             // Einer Weiterleitung zu folgen hieße, den Schlüssel an eine andere Adresse zu geben
             ->withoutRedirecting();
         try {
-            $antwort = ($anpassen ? $anpassen($r) : $r)->get("{$this->url}/api/{$pfad}", $filter);
+            $antwort = ($anpassen ? $anpassen($r) : $r)->{$art}("{$this->url}/api/{$pfad}", $filter);
         } catch (ConnectionException) {
             throw new PaperlessFehler('Paperless-ngx ist nicht erreichbar. Verträge und Fristen funktionieren trotzdem.');
         }
         if ($antwort->status() === 406 && ! $this->ohneFassung) {
             $this->ohneFassung = true;
 
-            return $this->anfrage($pfad, $filter, $anpassen);
+            return $this->anfrage($pfad, $filter, $anpassen, $art);
         }
 
         return match (true) {
             $antwort->ok() => $antwort,
             $antwort->status() === 401 => throw new PaperlessFehler('Paperless-ngx nimmt deinen Schlüssel nicht an. Trage ihn unter Einstellungen neu ein.'),
+            $art === 'post' && $antwort->status() === 403 => throw new PaperlessFehler('Dein Paperless-Konto darf keine Dokumente hinzufügen.'),
+            $antwort->status() === 400 => throw new PaperlessFehler('Paperless-ngx lehnt die Angaben ab.'),
+            $antwort->status() === 413 => throw new PaperlessFehler('Die Datei ist für deinen Paperless-Server zu groß.'),
             in_array($antwort->status(), [403, 404], true) => throw new PaperlessFehler('Das gibt es in Paperless-ngx nicht, oder du darfst es dort nicht sehen.', gibtEsNicht: true),
             $antwort->redirect() => throw new PaperlessFehler('Die Paperless-Adresse leitet weiter. Trage die endgültige Adresse ein, meist mit https.'),
             default => throw new PaperlessFehler("Paperless-ngx meldet einen Fehler ({$antwort->status()})."),

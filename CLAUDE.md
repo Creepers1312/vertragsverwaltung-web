@@ -15,7 +15,8 @@
 - **Fristen** rechnet nur `App\Support\Frist`, jede Änderung dort mit einem Fall in `tests/Unit/FristTest.php`. Status und
   mögliche Schritte bestimmt `App\Support\Lage`. Änderungen am Vertrag mit `$vertrag->festhalten()` in den Verlauf schreiben.
 - **Paperless-ngx** nur über `App\Support\Paperless`, immer mit dem Zugang einer bestimmten Person (`Paperless::fuer($ich)`). Den Zugang
-  einer anderen Person nutzt allein die Vorschau eines verknüpften Dokuments. Vorhandene Dokumente nie ändern oder löschen, Schlüssel nie
+  einer anderen Person nutzt allein die Vorschau eines verknüpften Dokuments. Neue Dateien gibt `HochladenController` direkt weiter,
+  `DokumentAbholen` holt die Nummer nach. Vorhandene Dokumente nie ändern oder löschen, Schlüssel nie
   an die Oberfläche oder ins Protokoll geben. Jede Seite muss auch funktionieren, wenn Paperless-ngx fehlt oder ausfällt.
 - **Datenbankrollen:** Migrationen laufen als Eigentümer (`einrichten`), die Anwendung als `<DB_USERNAME>_app` ohne
   Schema-Rechte und ohne `BYPASSRLS` (`app:datenbankrolle` gleicht die Rechte nach jeder Migration ab).
