@@ -20,6 +20,8 @@
   an die Oberfläche oder ins Protokoll geben. Jede Seite muss auch funktionieren, wenn Paperless-ngx fehlt oder ausfällt.
 - **Datenbankrollen:** Migrationen laufen als Eigentümer (`einrichten`), die Anwendung als `<DB_USERNAME>_app` ohne
   Schema-Rechte und ohne `BYPASSRLS` (`app:datenbankrolle` gleicht die Rechte nach jeder Migration ab).
+- **Anmeldung:** Nach einem richtigen Passwort immer `App\Support\Anmeldung::nachPasswort()`, nie `Auth::login()` direkt, sonst entfällt der zweite
+  Faktor. Codes prüft nur `App\Support\ZweiterFaktor`.
 - **Content-Security-Policy** ohne `unsafe-inline`: keine Inline-Skripte, keine `style`-Attribute in Blade, nichts von fremden Servern.
 - Benachrichtigungen mit Zugangslink sind `ShouldBeEncrypted`; solche Adressen stehen nicht im Zugriffsprotokoll.
 - Eingegebene Texte in E-Mails immer über `App\Support\Mailtext::sicher()`, die Vorlage versteht Markdown.

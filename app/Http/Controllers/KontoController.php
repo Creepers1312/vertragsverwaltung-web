@@ -19,6 +19,10 @@ class KontoController extends Controller
         return Inertia::render('Einstellungen/Konto', [
             'erinnerungTage' => $request->user()->erinnerung_tage,
             'stufen' => Erinnerung::STUFEN,
+            'faktor' => $request->user()->faktorAktiv() ? [
+                'seit' => $request->user()->faktor_seit->timezone(config('app.anzeige_zeitzone'))->format('d.m.Y'),
+                'ersatzcodes' => count($request->user()->faktor_ersatz),
+            ] : null,
             'mailAktiv' => config('mail.default') !== 'log',
         ]);
     }

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Anmeldung;
+use App\Support\ZweiterFaktor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,15 +32,11 @@ class AnmeldungController extends Controller
             'anmeldung-ip:'.$request->ip() => [30, 300],
             'anmeldung-konto:'.hash('sha256', $email) => [100, 3600],
         ];
-        // Zuerst zählen, dann prüfen: gleichzeitige Anfragen kommen so nicht an der Grenze vorbei
-        foreach ($bremsen as $schluessel => [$anzahl, $sekunden]) {
-            if (RateLimiter::hit($schluessel, $sekunden) > $anzahl) {
-                $minuten = (int) ceil(RateLimiter::availableIn($schluessel) / 60);
-                throw ValidationException::withMessages(['email' => "Zu viele Versuche. Bitte in {$minuten} Min. erneut versuchen."]);
-            }
-        }
+        $this->bremsen($bremsen, 'email');
 
-        if (! Auth::attempt(['email' => $email, 'password' => $daten['password']], $request->boolean('merken'))) {
+        // Nur prüfen, noch nicht anmelden
+        $angaben = ['email' => $email, 'password' => $daten['password']];
+        if (! Auth::validate($angaben)) {
             throw ValidationException::withMessages(['email' => 'E-Mail-Adresse oder Passwort stimmt nicht.']);
         }
 
@@ -47,9 +45,49 @@ class AnmeldungController extends Controller
         RateLimiter::clear($jeKontoUndAdresse);
         RateLimiter::decrement($jeAdresse, 300);
         RateLimiter::decrement($jeKonto, 3600);
-        $request->session()->regenerate();
 
-        return redirect()->intended('/');
+        return Anmeldung::nachPasswort($request, Auth::getLastAttempted(), $request->boolean('merken'));
+    }
+
+    public function code(Request $request): Response|RedirectResponse
+    {
+        return Anmeldung::offen($request) ? Inertia::render('Zugang/Code') : redirect()->route('login');
+    }
+
+    public function codePruefen(Request $request): RedirectResponse
+    {
+        $code = $request->validate(['code' => 'required|string|max:20'])['code'];
+        if (! $user = Anmeldung::offen($request)) {
+            return redirect()->route('login')->withErrors(['allgemein' => 'Das hat zu lange gedauert. Bitte melde dich noch einmal an.']);
+        }
+
+        // Je Konto, egal von welcher Adresse: ein sechsstelliger Code ist sonst zu erraten. Wer das Passwort nicht kennt,
+        // kommt nicht bis hierher und kann niemanden aussperren. Ein neues Passwort hebt die Bremse auf.
+        $konto = Anmeldung::stand($user);
+        $bremsen = ["code:{$konto}" => [5, 300], "code-tag:{$konto}" => [30, 86400]];
+        $this->bremsen($bremsen, 'code');
+
+        if (! ZweiterFaktor::einloesen($user, $code)) {
+            throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht oder wurde schon benutzt.']);
+        }
+        array_map(RateLimiter::clear(...), array_keys($bremsen));
+
+        return Anmeldung::nachCode($request, $user);
+    }
+
+    /**
+     * Zuerst zählen, dann prüfen: gleichzeitige Anfragen kommen so nicht an der Grenze vorbei
+     *
+     * @param  array<string, array{int, int}>  $bremsen  Anzahl und Sekunden
+     */
+    private function bremsen(array $bremsen, string $feld): void
+    {
+        foreach ($bremsen as $schluessel => [$anzahl, $sekunden]) {
+            if (RateLimiter::hit($schluessel, $sekunden) > $anzahl) {
+                $minuten = (int) ceil(RateLimiter::availableIn($schluessel) / 60);
+                throw ValidationException::withMessages([$feld => "Zu viele Versuche. Bitte in {$minuten} Min. erneut versuchen."]);
+            }
+        }
     }
 
     public function abmelden(Request $request): RedirectResponse

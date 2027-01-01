@@ -14,23 +14,29 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
 #[Fillable(['name', 'email', 'password', 'darstellung', 'erinnerung_tage'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'faktor_geheimnis', 'faktor_ersatz'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    protected $attributes = ['darstellung' => 'dunkel', 'erinnerung_tage' => '[60, 30, 7, 1]'];
+    protected $attributes = ['darstellung' => 'dunkel', 'erinnerung_tage' => '[60, 30, 7, 1]', 'faktor_geheimnis' => null, 'faktor_seit' => null, 'faktor_zuletzt' => 0, 'faktor_ersatz' => '[]'];
 
     protected function casts(): array
     {
-        return ['password' => 'hashed', 'erinnerung_tage' => 'array'];
+        return ['password' => 'hashed', 'erinnerung_tage' => 'array', 'faktor_geheimnis' => 'encrypted', 'faktor_seit' => 'immutable_datetime', 'faktor_ersatz' => 'array'];
     }
 
     /** E-Mail-Adressen immer klein, damit Anmeldung und Eindeutigkeit nicht an der Schreibweise hängen */
     protected function email(): Attribute
     {
         return Attribute::set(fn (string $wert) => Str::lower(trim($wert)));
+    }
+
+    /** Prüft den gespeicherten Wert, ohne ihn zu entschlüsseln */
+    public function faktorAktiv(): bool
+    {
+        return ($this->getAttributes()['faktor_geheimnis'] ?? null) !== null;
     }
 
     public function mitgliedschaften(): HasMany

@@ -4,7 +4,7 @@ import Feld from '../../Komponenten/Feld.vue';
 import Reiter from '../../Komponenten/Reiter.vue';
 import Zeile from '../../Komponenten/Zeile.vue';
 
-const props = defineProps({ erinnerungTage: Array, stufen: Array, mailAktiv: Boolean });
+const props = defineProps({ erinnerungTage: Array, stufen: Array, faktor: Object, mailAktiv: Boolean });
 const page = usePage();
 const behalten = { preserveScroll: true };
 const profil = useForm({ name: page.props.ich.name });
@@ -12,6 +12,7 @@ const erinnerungen = useForm({ tage: [...props.erinnerungTage] });
 const tageText = (n) => (n === 1 ? '1 Tag' : `${n} Tage`);
 const tageSpeichern = (schliessen) => erinnerungen.put('/einstellungen/erinnerungen', { ...behalten, onSuccess: () => { erinnerungen.defaults(); schliessen(); } });
 const passwort = useForm({ aktuell: '', password: '', password_confirmation: '' });
+const faktorForm = useForm({ aktuell: '' });
 const darstellungen = { dunkel: 'Dunkel', hell: 'Hell', system: 'Wie im Gerät' };
 
 const abbrechen = (form, schliessen) => {
@@ -53,6 +54,25 @@ const passwortSpeichern = (schliessen) => passwort.put('/einstellungen/passwort'
                         <div class="reihe">
                             <button class="knopf haupt" :disabled="passwort.processing">Passwort ändern</button>
                             <button type="button" class="knopf" @click="abbrechen(passwort, schliessen)">Abbrechen</button>
+                        </div>
+                    </form>
+                </template>
+            </Zeile>
+            <Zeile titel="Zweiter Faktor" hilfe="Beim Anmelden fragen wir zusätzlich nach einem Code von deinem Handy." :aendern="faktor ? 'Ändern' : 'Einrichten'">
+                <template v-if="faktor">
+                    Eingeschaltet seit {{ faktor.seit }}
+                    <div class="klein" :class="faktor.ersatzcodes < 3 ? 'fehler' : 'gedaempft'">Noch {{ faktor.ersatzcodes === 1 ? '1 Ersatzcode' : `${faktor.ersatzcodes} Ersatzcodes` }}</div>
+                </template>
+                <template v-else>Ausgeschaltet</template>
+                <template #formular="{ schliessen }">
+                    <form class="stapel" @submit.prevent="faktorForm.post(`/einstellungen/zweiter-faktor${faktor ? '/ersatzcodes' : ''}`, behalten)">
+                        <input type="email" autocomplete="username" :value="page.props.ich.email" hidden />
+                        <p v-if="!faktor" class="klein gedaempft">Du brauchst eine Authenticator-App, zum Beispiel Aegis, 2FAS oder Google Authenticator. Viele Passwort-Manager können das auch.</p>
+                        <Feld v-model="faktorForm.aktuell" label="Dein Passwort" type="password" autocomplete="current-password" required :fehler="faktorForm.errors.aktuell" />
+                        <div class="reihe">
+                            <button class="knopf haupt" :disabled="faktorForm.processing">{{ faktor ? 'Neue Ersatzcodes' : 'Weiter' }}</button>
+                            <button v-if="faktor" type="button" class="knopf gefahr" :disabled="faktorForm.processing" @click="faktorForm.delete('/einstellungen/zweiter-faktor', { ...behalten, onSuccess: () => abbrechen(faktorForm, schliessen) })">Ausschalten</button>
+                            <button type="button" class="knopf" @click="abbrechen(faktorForm, schliessen)">Abbrechen</button>
                         </div>
                     </form>
                 </template>
