@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Rolle;
+use App\Jobs\DokumentAbholen;
 use App\Models\Dokument;
 use App\Models\Mandant;
 use App\Models\Mitgliedschaft;
@@ -12,13 +13,17 @@ use App\Support\Zugriff;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 class PaperlessTest extends TestCase
 {
+    private const AUFGABE = 'c51bd61c-70cf-4142-8c18-646ebba5d27a';
+
     private Mandant $haushalt;
 
     private User $kim;
@@ -35,6 +40,11 @@ class PaperlessTest extends TestCase
     ];
 
     private string $inhalt = 'application/pdf';
+
+    /** @var array<string, mixed> Antwort auf die Frage nach einer Aufgabe */
+    private array $aufgabe = ['status' => 'started'];
+
+    private array $hochgeladen = [];
 
     protected function setUp(): void
     {
@@ -75,7 +85,15 @@ class PaperlessTest extends TestCase
                 default => Http::response($form((int) $t[1])),
             };
         }
+        if ($pfad === '/api/documents/post_document/') {
+            $this->assertSame('POST', $r->method());
+            $this->hochgeladen = array_column($r->data(), 'contents', 'name') + ['datei' => collect($r->data())->firstWhere('name', 'document')['filename']];
+
+            return $key === 'noa-key' ? Http::response('', 403) : Http::response(json_encode(self::AUFGABE));
+        }
+        $this->assertSame('GET', $r->method(), 'Vorhandenes wird nie geändert');
         $ergebnis = match ($pfad) {
+            '/api/tasks/' => $filter['task_id'] === self::AUFGABE ? [$this->aufgabe] : [],
             '/api/documents/' => array_map($form, array_keys(array_filter($sichtbar, fn ($d) => (! isset($filter['document_type__id__in']) || in_array($d['document_type'], explode(',', $filter['document_type__id__in'])))
                 && (! isset($filter['text']) || str_contains($d['title'], $filter['text']))))),
             '/api/document_types/' => [['id' => 1, 'name' => 'Vertrag'], ['id' => 2, 'name' => 'Rechnung']],
@@ -278,5 +296,81 @@ class PaperlessTest extends TestCase
         $this->put($dokument, ['rolle' => 'quatsch'])->assertSessionHasErrors('rolle');
         $this->delete($dokument)->assertSessionHasNoErrors();
         $this->get($pfad)->assertInertia(fn (AssertableInertia $s) => $s->where('vertrag.dokumente', [])->where('vertrag.verlauf.0.text', 'Dokument gelöst: Stromrechnung'));
+    }
+
+    private function datei(string $inhalt = "%PDF-1.4\n%%EOF", string $name = 'police.pdf'): UploadedFile
+    {
+        // Keine nachgestellte Datei, denn die verrät ihre Art über den Namen statt über den Inhalt
+        file_put_contents($ort = tempnam(sys_get_temp_dir(), 'vv'), $inhalt);
+
+        return new UploadedFile($ort, $name, test: true);
+    }
+
+    private function abholen(): void
+    {
+        (new DokumentAbholen(Dokument::query()->max('id'), $this->mitglied($this->kim)->id, self::AUFGABE))->withFakeQueueInteractions()->handle();
+        Zugriff::als($this->mitglied($this->kim));
+    }
+
+    public function test_hochladen_legt_in_paperless_ab_und_verknuepft(): void
+    {
+        Queue::fake();
+        $pfad = $this->vertrag($this->kim, mehr: ['anbieter' => 'MUSTERversicherung']);
+        $this->post("{$pfad}/hochladen", ['datei' => $this->datei(name: '../../böse".html'), 'titel' => 'Neue Police', 'typ' => 1])->assertRedirect($pfad)->assertSessionHasNoErrors();
+        $this->assertSame(['neue-police.pdf', 'Neue Police', '1', '4'], [$this->hochgeladen['datei'], $this->hochgeladen['title'], (string) $this->hochgeladen['document_type'], (string) $this->hochgeladen['correspondent']]);
+        Queue::assertPushed(DokumentAbholen::class, 1);
+        $stand = fn (string $s) => $this->get($pfad)->assertInertia(fn (AssertableInertia $i) => $i->where('vertrag.dokumente.0.stand', $s));
+        $stand('wartet');
+        $this->get("{$pfad}/dokumente/".Dokument::sole()->id.'/ansehen')->assertNotFound();
+
+        $this->abholen();
+        $this->assertNull(Dokument::sole()->paperless_id, 'Paperless arbeitet noch');
+        $this->aufgabe = ['status' => 'success', 'result_data' => ['document_id' => 1]];
+        $this->abholen();
+        $d = Dokument::sole();
+        $this->assertSame([1, 'Police Haftpflicht', 'vertrag'], [$d->paperless_id, $d->titel, $d->rolle->value]);
+        $stand('bereit');
+
+        // Dieselbe Datei noch einmal: kein zweiter Eintrag
+        $this->post("{$pfad}/hochladen", ['datei' => $this->datei(), 'titel' => 'Doppelt']);
+        $this->aufgabe = ['status' => 'success', 'result_data' => ['duplicate_of' => 1]];
+        $this->abholen();
+        $this->assertSame(1, Dokument::sole()->paperless_id);
+    }
+
+    public function test_hochladen_scheitert_verstaendlich(): void
+    {
+        Queue::fake();
+        $pfad = $this->vertrag($this->kim);
+        foreach ([$this->datei('<?php echo 1;', 'police.pdf'), $this->datei('<svg xmlns="http://www.w3.org/2000/svg"/>', 'bild.png'), UploadedFile::fake()->create('gross.pdf', 33 * 1024, 'application/pdf'), 'quatsch', null] as $falsch) {
+            $this->post("{$pfad}/hochladen", ['datei' => $falsch, 'titel' => 'X'])->assertSessionHasErrors('datei');
+        }
+        $this->actingAs($this->noa)->post("{$pfad}/hochladen", ['datei' => $this->datei(), 'titel' => 'X'])
+            ->assertSessionHasErrors(['datei' => 'Dein Paperless-Konto darf keine Dokumente hinzufügen.']);
+        $this->assertSame(0, Dokument::count());
+        Queue::assertNothingPushed();
+
+        $this->actingAs($this->kim);
+        foreach ([['status' => 'failure', 'result_data' => ['error_message' => 'x']], ['status' => 'success', 'result_data' => ['duplicate_of' => 2]]] as $this->aufgabe) {
+            $this->post("{$pfad}/hochladen", ['datei' => $this->datei(), 'titel' => 'X']);
+            $this->abholen();
+            $d = Dokument::sole();
+            $this->assertSame([null, 'fehler'], [$d->paperless_id, $d->stand()]);
+            $this->delete("{$pfad}/dokumente/{$d->id}")->assertSessionHas('meldung', 'Der Eintrag ist entfernt.');
+        }
+    }
+
+    public function test_hochladen_nur_zu_eigenen_vertraegen(): void
+    {
+        Queue::fake();
+        $privat = $this->vertrag($this->noa, true);
+        foreach ([$this->kim, $this->fremd] as $andere) {
+            $this->actingAs($andere)->get("{$privat}/hochladen")->assertNotFound();
+            $this->post("{$privat}/hochladen", ['datei' => $this->datei(), 'titel' => 'X'])->assertNotFound();
+        }
+        $this->assertSame([], $this->hochgeladen);
+        $pfad = $this->vertrag($this->fremd);
+        $this->get("{$pfad}/hochladen")->assertOk();
+        $this->post("{$pfad}/hochladen", ['datei' => $this->datei(), 'titel' => 'X'])->assertSessionHasErrors('datei');
     }
 }

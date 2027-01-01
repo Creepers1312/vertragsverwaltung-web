@@ -4,8 +4,8 @@ Quelloffene, selbst gehostete Vertragsverwaltung für Haushalte. Sie soll rechtz
 Entscheidung brauchen und was passiert, wenn niemand handelt. Paperless-ngx lässt sich anbinden, ist aber nicht nötig.
 
 > **Stand:** Verträge lassen sich erfassen, auch privat. Die Anwendung berechnet den letzten Kündigungstag, begleitet
-> Kündigungen bis zur Bestätigung, erinnert per E-Mail und verknüpft Dokumente aus Paperless-ngx. Hochladen nach
-> Paperless-ngx folgt.
+> Kündigungen bis zur Bestätigung, erinnert per E-Mail, verknüpft Dokumente aus Paperless-ngx
+> und legt neue dort ab.
 
 ## Installation
 
@@ -69,7 +69,7 @@ trotzdem auf die Datenbank zugreifen.
 
 ## Paperless-ngx anbinden
 
-Getestet mit Paperless-ngx 3.6.3. Die Anwendung liest dort nur, sie ändert und löscht nichts.
+Getestet mit Paperless-ngx 3.6.3. Die Anwendung legt dort neue Dokumente ab, vorhandene ändert und löscht sie nicht.
 
 1. Ein Verwalter trägt unter **Einstellungen → Paperless** die Adresse ein. Läuft Paperless-ngx auf demselben Server, nimm dessen
    Adresse im Heimnetz, zum Beispiel `http://192.168.1.10:8000`. `localhost` funktioniert nicht, weil die Anwendung in Docker läuft.
@@ -77,6 +77,11 @@ Getestet mit Paperless-ngx 3.6.3. Die Anwendung liest dort nur, sie ändert und 
    Die Anwendung zeigt jeder Person nur, was sie auch in Paperless-ngx sehen darf. Ein Administrator-Konto sieht dort alles.
 3. Der Verwalter wählt, an welchen Dokumenttypen oder Schlagwörtern Verträge zu erkennen sind. Solche Dokumente stehen unter
    **Verträge → Aus Paperless**, bis sie zugeordnet oder als „Kein Vertrag“ ausgeblendet sind.
+
+**Hochladen:** Am Vertrag lädst du PDF und Bilder bis 32 MB hoch. Sie gehen direkt an Paperless-ngx und gehören dort dir. Dein Konto
+braucht dafür in Paperless-ngx das Recht, Dokumente hinzuzufügen. Bis die Verarbeitung fertig ist, steht das am Vertrag. Regeln in
+Paperless-ngx (Arbeitsabläufe) können Dokumente für weitere Personen freigeben, auch solche zu privaten Verträgen. Steht ein
+Reverse Proxy davor, muss er Anfragen dieser Größe durchlassen, bei Nginx mit `client_max_body_size 33m;`.
 
 Gespeichert werden nur Nummer, Titel und Datum eines Dokuments, die Datei bleibt in Paperless-ngx. Wer einen Vertrag sieht, kann
 auch dessen Dokumente öffnen. **Ein Dokument an einem gemeinsamen Vertrag ist damit für den ganzen Haushalt sichtbar.** Die

@@ -106,6 +106,9 @@ const passwort = 'Test-Passwort-123';
     await kim.getByRole('heading', { name: 'Kündigen bis 31.12.' }).waitFor();
     await kim.getByText('um 12 Monate. Das kostet 68,50 €.').waitFor();
     await bild(kim, 'vertrag');
+    await kim.getByRole('link', { name: 'Hochladen' }).click();
+    await kim.getByText('Verbinde zuerst deinen eigenen Zugang.').waitFor();
+    await kim.getByRole('link', { name: 'Privathaftpflicht' }).click();
     await kim.getByRole('button', { name: 'Angaben stimmen' }).click();
     await kim.getByText('Die Frist gilt jetzt als geprüft.').waitFor();
 

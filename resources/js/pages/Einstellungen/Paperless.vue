@@ -34,7 +34,7 @@ const artenAnzahl = computed(() => Object.keys(props.auswahl.arten).length);
     <div class="schmal">
         <h1>Einstellungen</h1>
         <Reiter />
-        <p class="gedaempft">Mit Paperless-ngx verknüpfst du Verträge mit euren eingescannten Dokumenten. Die Anwendung liest dort nur und ändert oder löscht nichts.</p>
+        <p class="gedaempft">Mit Paperless-ngx verknüpfst du Verträge mit euren eingescannten Dokumenten. Neue Dokumente legt die Anwendung dort ab, vorhandene ändert oder löscht sie nicht.</p>
         <p v-if="fehler" class="fehler" role="alert">{{ fehler }}</p>
 
         <section class="karte liste">
