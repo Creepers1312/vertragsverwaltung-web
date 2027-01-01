@@ -103,6 +103,7 @@ const totp = (schluessel, versatz = 0) => {
     assert.equal(await kim.getByLabel('Kündigungsfrist', { exact: true }).inputValue(), '3');
     await kim.getByLabel('Name', { exact: true }).fill('Privathaftpflicht');
     await kim.getByLabel('Anbieter').fill('Musterversicherung');
+    await kim.getByLabel('Objekt', { exact: true }).fill('Wohnung');
     await kim.getByLabel('Betrag in Euro').fill('abc');
     await kim.getByLabel('Zahlung').selectOption('jährlich');
     await kim.getByLabel('Vertragsbeginn').fill('2019-04-01');
@@ -147,6 +148,12 @@ const totp = (schluessel, versatz = 0) => {
     await kim.getByRole('button', { name: 'Filter', exact: true }).click();
     await kim.getByLabel('Zuständig', { exact: true }).selectOption('Noa');
     await kim.getByText('1 von 1 Vertrag', { exact: true }).waitFor();
+    await kim.getByLabel('Objekt', { exact: true }).selectOption('Wohnung');
+    await kim.getByRole('button', { name: 'Filter entfernen: Objekt: Wohnung' }).waitFor();
+    await bild(kim, 'filter-objekt');
+    await kim.getByLabel('Objekt', { exact: true }).selectOption('Ohne Objekt');
+    await kim.getByText('0 von 1 Vertrag', { exact: true }).waitFor();
+    await kim.getByLabel('Objekt', { exact: true }).selectOption('Alle Objekte');
     await kim.getByLabel('Frist ungeprüft').check();
     await kim.getByText('Kein Vertrag passt zu dieser Auswahl.').waitFor();
     await bild(kim, 'filter');
@@ -176,8 +183,11 @@ const totp = (schluessel, versatz = 0) => {
     await kim.getByRole('link', { name: 'Bearbeiten' }).click();
     await kim.getByLabel('Laufzeit endet am, falls bekannt').fill(tag(60));
     await kim.getByLabel('Kündigungsfrist', { exact: true }).fill('1');
+    await kim.getByLabel('Objekt', { exact: true }).selectOption('Neues Objekt …');
+    await kim.getByLabel('Name des Objekts').fill('Haus');
+    await bild(kim, 'objekt');
     await kim.getByRole('button', { name: 'Speichern' }).click();
-    await kim.getByText(/^Geändert: .*Laufzeitende, Kündigungsfrist/).waitFor();
+    await kim.getByText(/^Geändert: Objekt.*Laufzeitende, Kündigungsfrist/).waitFor();
     await kim.getByRole('link', { name: 'Übersicht' }).click();
     await kim.getByRole('button', { name: 'Privathaftpflicht später entscheiden' }).waitFor();
     await bild(kim, 'uebersicht-voll');

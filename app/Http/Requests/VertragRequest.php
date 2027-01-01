@@ -8,6 +8,7 @@ use App\Enums\Stichtag;
 use App\Enums\Vertragsart;
 use App\Models\Mitgliedschaft;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /** Pflicht sind nur Name und Vertragsart. Fehlt etwas für die Frist, gilt der Vertrag als unvollständig. */
@@ -33,6 +34,7 @@ class VertragRequest extends FormRequest
         return [
             'name' => 'required|string|max:150',
             'art' => ['required', Rule::enum(Vertragsart::class)],
+            'objekt' => 'nullable|string|max:60',
             'anbieter' => 'nullable|string|max:150',
             'vertragsnummer' => 'nullable|string|max:100',
             'kundennummer' => 'nullable|string|max:100',
@@ -59,6 +61,7 @@ class VertragRequest extends FormRequest
         $daten = $this->safe()->except(['betrag', 'dokument']);
         $betrag = $this->validated('betrag');
         $daten['betrag_cent'] = $betrag === null ? null : (int) round((float) $betrag * 100);
+        $daten['objekt'] = Str::squish($daten['objekt'] ?? '') ?: null;
         if ($daten['privat']) {
             $daten['zustaendig_id'] = null;
         }

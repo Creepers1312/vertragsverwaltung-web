@@ -13,7 +13,7 @@ import Vertragszeile from '../../Komponenten/Vertragszeile.vue';
 const props = defineProps({ vertraege: Array, arten: Array, papierkorb: Number, paperless: Boolean });
 const person = usePage().props.ich?.id;
 
-const leer = { suche: '', status: 'aktuell', art: '', zustaendig: '', frist: 0, sichtbar: '', ohneDokument: false, pruefen: false, ohneBetrag: false };
+const leer = { suche: '', status: 'aktuell', art: '', objekt: '', zustaendig: '', frist: 0, sichtbar: '', ohneDokument: false, pruefen: false, ohneBetrag: false };
 const f = reactive({ ...leer, sortierung: 'frist', ...(gemerkt.person === person ? gemerkt.auswahl : null) });
 watch(f, () => (gemerkt = { person, auswahl: { ...f } }));
 const offen = ref(false);
@@ -33,9 +33,12 @@ const kuendbarIn = (v, tage) => v.tage !== null && v.tage <= tage && v.aktionen.
 const vorhandeneArten = computed(() => props.arten.filter((a) => props.vertraege.some((v) => v.art === a.wert)));
 const personen = computed(() => [...new Set(props.vertraege.map((v) => v.zustaendig).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de')));
 
+const objekte = computed(() => [...new Set(props.vertraege.map((v) => v.objekt).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de')));
+
 // Was im aufklappbaren Bereich gewählt ist, steht darunter zum einzelnen Entfernen
 const aktiv = computed(() =>
     [
+        f.objekt !== '' && ['objekt', f.objekt === false ? 'Ohne Objekt' : `Objekt: ${f.objekt}`],
         f.zustaendig !== '' && ['zustaendig', f.zustaendig === false ? 'Niemand zuständig' : `Zuständig: ${f.zustaendig}`],
         f.frist && ['frist', `Kündigen ${fristen[f.frist]}`],
         f.sichtbar && ['sichtbar', f.sichtbar === 'privat' ? 'Nur private' : 'Nur gemeinsame'],
@@ -49,10 +52,11 @@ const gefiltert = computed(() => Object.keys(leer).some((k) => f[k] !== leer[k])
 const treffer = computed(() => {
     const worte = f.suche.toLocaleLowerCase('de').split(/\s+/).filter(Boolean);
     const liste = props.vertraege.filter((v) => {
-        const text = [v.name, v.anbieter, v.artTitel, v.zustaendig].join(' ').toLocaleLowerCase('de');
+        const text = [v.name, v.anbieter, v.artTitel, v.objekt, v.zustaendig].join(' ').toLocaleLowerCase('de');
         return (
             status[f.status].passt(v) &&
             (!f.art || v.art === f.art) &&
+            (f.objekt === '' || (v.objekt ?? false) === f.objekt) &&
             (f.zustaendig === '' || (v.zustaendig ?? false) === f.zustaendig) &&
             (!f.frist || kuendbarIn(v, f.frist)) &&
             (!f.sichtbar || v.privat === (f.sichtbar === 'privat')) &&
@@ -80,7 +84,7 @@ const treffer = computed(() => {
     </div>
     <template v-if="vertraege.length">
         <div class="filterleiste">
-            <Feld v-model="f.suche" label="Suchen" type="search" placeholder="Name, Anbieter oder Person" autocomplete="off" />
+            <Feld v-model="f.suche" label="Suchen" type="search" placeholder="Name, Anbieter, Objekt oder Person" autocomplete="off" />
             <Feld v-model="f.status" label="Status">
                 <option v-for="(s, wert) in status" :key="wert" :value="wert">{{ s.titel }}</option>
             </Feld>
@@ -99,6 +103,11 @@ const treffer = computed(() => {
         </div>
         <section v-show="offen" id="weitere-filter" class="karte" aria-label="Weitere Filter">
             <div class="filter">
+                <Feld v-if="objekte.length || f.objekt !== ''" v-model="f.objekt" label="Objekt">
+                    <option value="">Alle Objekte</option>
+                    <option v-for="o in objekte" :key="o" :value="o">{{ o }}</option>
+                    <option :value="false">Ohne Objekt</option>
+                </Feld>
                 <Feld v-model="f.zustaendig" label="Zuständig">
                     <option value="">Alle Personen</option>
                     <option v-for="p in personen" :key="p" :value="p">{{ p }}</option>
@@ -114,9 +123,9 @@ const treffer = computed(() => {
                     <option value="privat">Private</option>
                 </Feld>
                 <Feld v-model="f.sortierung" label="Sortieren">
-                    <option value="frist">Nächste Frist zuerst</option>
+                    <option value="frist">Nächste Frist</option>
                     <option value="name">Name</option>
-                    <option value="preis">Höchster Preis zuerst</option>
+                    <option value="preis">Höchster Preis</option>
                 </Feld>
             </div>
             <div class="reihe weit">
