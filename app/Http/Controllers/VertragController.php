@@ -215,8 +215,8 @@ class VertragController extends Controller
     /** Alle sichtbaren Verträge, dringendste zuerst, ohne Datum am Ende */
     private function liste(Mitgliedschaft $ich): Collection
     {
-        return $ich->vertraege()->with('zustaendig.user')->orderBy('name')->get()
-            ->map(fn (Vertrag $v) => $this->zeile($v))
+        return $ich->vertraege()->with('zustaendig.user')->withExists('dokumente')->orderBy('name')->get()
+            ->map(fn (Vertrag $v) => $this->zeile($v) + ['ohneDokument' => ! $v->dokumente_exists, 'ohneBetrag' => $v->betrag_cent === null])
             ->sortBy(fn ($v) => $v['tage'] ?? PHP_INT_MAX)->values()->toBase();
     }
 

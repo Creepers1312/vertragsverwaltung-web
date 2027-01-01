@@ -15,6 +15,8 @@ const formen = {
     freizeit: 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12',
     finanzen: 'M3 9l9-5 9 5zM5 9v9M10 9v9M14 9v9M19 9v9M3 20h18',
     sonstiges: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
+    filter: 'M4 5h16l-6 8v6l-4-2v-4z',
+    weg: 'M7 7l10 10M17 7L7 17',
     vertrag: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
 };
 </script>
