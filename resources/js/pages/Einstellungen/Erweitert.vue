@@ -1,9 +1,11 @@
 <script setup>
 import { Head, Link, router, useForm, usePage, usePoll } from '@inertiajs/vue3';
 import { computed, ref, watchEffect } from 'vue';
+import Blatt from '../../Komponenten/Blatt.vue';
 import Feld from '../../Komponenten/Feld.vue';
 import Reiter from '../../Komponenten/Reiter.vue';
 import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
+import Symbolknopf from '../../Komponenten/Symbolknopf.vue';
 import Zeile from '../../Komponenten/Zeile.vue';
 
 const props = defineProps({ sicherung: Object, protokoll: Object, filter: String, bereiche: Array, protokollTage: Number });
@@ -29,14 +31,14 @@ const aufbewahrungSchliessen = (schliessen) => {
     schliessen();
 };
 
-// Je Zeile ist höchstens eines offen: der Befehl zum Zurückspielen oder die Rückfrage zum Löschen
+// Gewählte Sicherung: „mehr“ zeigt den Befehl zum Zurückspielen, „weg“ die Rückfrage zum Löschen
 const aktion = ref(null);
 const loeschen = useForm({ datei: '', aktuell: '' });
-const oeffnen = (art, datei) => {
+const oeffnen = (art, { datei, zeit }) => {
     loeschen.reset();
     loeschen.clearErrors();
     loeschen.datei = datei;
-    aktion.value = `${art}:${datei}`;
+    aktion.value = { art, datei, zeit };
 };
 const loeschenSenden = () => loeschen.delete('/einstellungen/sicherungen', { ...behalten, onSuccess: () => (aktion.value = null) });
 
@@ -92,23 +94,10 @@ const stufen = { warnung: 'Auffällig', fehler: 'Fehler' };
                     <div class="klein gedaempft">{{ d.anlass }}, {{ d.groesse }}</div>
                 </div>
                 <span v-if="sicherung.auftraege.loescht.includes(d.datei)" class="marke">Wird gelöscht …</span>
-                <div v-else class="reihe">
-                    <button type="button" class="knopf" :aria-label="`Sicherung vom ${d.zeit} zurückspielen`" :aria-expanded="aktion === `zurueck:${d.datei}`" @click="aktion === `zurueck:${d.datei}` ? (aktion = null) : oeffnen('zurueck', d.datei)">Zurückspielen</button>
-                    <button v-if="!d.neueste" type="button" class="knopf" :aria-label="`Sicherung vom ${d.zeit} löschen`" :aria-expanded="aktion === `weg:${d.datei}`" @click="oeffnen('weg', d.datei)">Löschen</button>
+                <div v-else class="symbole">
+                    <Symbolknopf v-if="!d.neueste" name="loeschen" :label="`Sicherung vom ${d.zeit} löschen`" aria-haspopup="dialog" @click="oeffnen('weg', d)" />
+                    <Symbolknopf name="mehr" :label="`Sicherung vom ${d.zeit}: weitere Funktionen`" aria-haspopup="dialog" @click="oeffnen('mehr', d)" />
                 </div>
-                <div v-if="aktion === `zurueck:${d.datei}`" class="ganzezeile stapel">
-                    <p class="klein">Das ersetzt alle heutigen Daten und geht deshalb nur auf dem Server, im Ordner der Anwendung. Der jetzige Stand wird vorher gesichert.</p>
-                    <code class="befehl">./deploy.sh restore {{ sicherung.ordner }}/{{ d.datei }}</code>
-                </div>
-                <form v-if="aktion === `weg:${d.datei}`" class="ganzezeile stapel" @submit.prevent="loeschenSenden">
-                    <input type="email" autocomplete="username" :value="page.props.ich.email" hidden />
-                    <p class="klein">Diese Sicherung lässt sich danach nicht wiederherstellen.</p>
-                    <Feld v-model="loeschen.aktuell" label="Dein Passwort" type="password" autocomplete="current-password" required :fehler="loeschen.errors.aktuell ?? loeschen.errors.datei" />
-                    <div class="reihe">
-                        <button class="knopf gefahr" :disabled="loeschen.processing">Endgültig löschen</button>
-                        <button type="button" class="knopf" @click="aktion = null">Abbrechen</button>
-                    </div>
-                </form>
             </div>
             <div v-if="sicherung.dateien.length > KURZ" class="listenteil">
                 <button type="button" class="knopf" @click="alle = !alle">{{ alle ? 'Weniger anzeigen' : `Alle ${sicherung.dateien.length} anzeigen` }}</button>
@@ -142,5 +131,22 @@ const stufen = { warnung: 'Auffällig', fehler: 'Fehler' };
             </div>
             <p v-if="sicherung" class="listenteil klein gedaempft">Ausführliche technische Meldungen zeigt auf dem Server <code>./deploy.sh logs</code>.</p>
         </section>
+
+        <Blatt v-if="aktion" :titel="`Sicherung vom ${aktion.zeit}`" @schliessen="aktion = null">
+            <template v-if="aktion.art === 'mehr'">
+                <h3>Zurückspielen</h3>
+                <p class="klein gedaempft">Das ersetzt alle heutigen Daten und geht deshalb nur auf dem Server, im Ordner der Anwendung. Der jetzige Stand wird vorher gesichert.</p>
+                <code class="befehl">./deploy.sh restore {{ sicherung.ordner }}/{{ aktion.datei }}</code>
+            </template>
+            <form v-else class="stapel" @submit.prevent="loeschenSenden">
+                <input type="email" autocomplete="username" :value="page.props.ich.email" hidden />
+                <p class="gedaempft">Diese Sicherung lässt sich danach nicht wiederherstellen.</p>
+                <Feld v-model="loeschen.aktuell" label="Dein Passwort" type="password" autocomplete="current-password" required :fehler="loeschen.errors.aktuell ?? loeschen.errors.datei" />
+                <div class="reihe blattfuss">
+                    <button type="button" class="knopf" @click="aktion = null">Abbrechen</button>
+                    <button class="knopf gefahr" :disabled="loeschen.processing">Endgültig löschen</button>
+                </div>
+            </form>
+        </Blatt>
     </div>
 </template>

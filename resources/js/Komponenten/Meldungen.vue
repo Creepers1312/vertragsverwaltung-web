@@ -7,6 +7,7 @@ const gezeigt = new Set();
 import { router, usePage } from '@inertiajs/vue3';
 import { onUnmounted, ref, watch } from 'vue';
 import Symbol from './Symbol.vue';
+import Symbolknopf from './Symbolknopf.vue';
 
 // Bestätigungen verschwinden von selbst, Fehler bleiben, bis man sie schließt oder es erneut versucht
 const DAUER = 7000;
@@ -52,13 +53,13 @@ onUnmounted(() => {
         <div role="status">
             <div v-if="meldung" class="meldung" @mouseenter="anhalten" @mouseleave="weiter" @focusin="anhalten" @focusout="weiter">
                 <Symbol name="ok" /><p>{{ meldung }}</p>
-                <button type="button" class="schliessen" aria-label="Meldung schließen" @click="meldung = null"><Symbol name="weg" /></button>
+                <Symbolknopf name="weg" label="Meldung schließen" @click="meldung = null" />
             </div>
         </div>
         <div role="alert">
             <div v-if="fehler" class="meldung fehlschlag">
                 <Symbol name="achtung" /><p>{{ fehler }}</p>
-                <button type="button" class="schliessen" aria-label="Meldung schließen" @click="fehler = null"><Symbol name="weg" /></button>
+                <Symbolknopf name="weg" label="Meldung schließen" @click="fehler = null" />
             </div>
         </div>
     </div>

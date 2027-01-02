@@ -2,23 +2,26 @@
 import { Link } from '@inertiajs/vue3';
 import Status from './Status.vue';
 import Symbol from './Symbol.vue';
+import VertragAktionen from './VertragAktionen.vue';
 
 defineProps({ v: { type: Object, required: true } });
 </script>
 
 <template>
-    <Link :href="`/vertraege/${v.id}`" class="vertrag">
+    <div class="vertrag">
         <span class="symbolfeld"><Symbol :name="v.art" /></span>
         <div>
-            <strong>{{ v.name }}</strong> <span v-if="v.privat" class="marke">Privat</span>
+            <!-- Der Link deckt die ganze Zeile ab, die Symbole liegen darüber -->
+            <Link :href="`/vertraege/${v.id}`" class="ganzezeilelink">{{ v.name }}</Link> <span v-if="v.privat" class="marke">Privat</span>
             <div class="klein gedaempft">{{ [v.anbieter ?? v.artTitel, v.objekt, v.zustaendig].filter(Boolean).join(' · ') }}</div>
         </div>
         <div class="zahl">
             <template v-if="v.monat">{{ v.monat }}<div class="klein gedaempft einheit">im Monat</div></template>
         </div>
         <div class="lage">
-            <div>{{ v.titel }}</div>
+            <div class="frist">{{ v.titel }}</div>
             <div><Status :v="v" /></div>
+            <VertragAktionen :v="v" />
         </div>
-    </Link>
+    </div>
 </template>

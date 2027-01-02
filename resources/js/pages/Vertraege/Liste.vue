@@ -12,6 +12,7 @@ import Hauptfilter from '../../Komponenten/Hauptfilter.vue';
 import NeuerVertrag from '../../Komponenten/NeuerVertrag.vue';
 import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 import Symbol from '../../Komponenten/Symbol.vue';
+import Symbolknopf from '../../Komponenten/Symbolknopf.vue';
 import Vertragszeile from '../../Komponenten/Vertragszeile.vue';
 import { mobil } from '../../mobil';
 
@@ -22,6 +23,7 @@ const leer = { suche: '', status: 'aktuell', art: '', objekt: '', zustaendig: ''
 const f = reactive({ ...leer, sortierung: 'frist', ...(gemerkt.person === person ? gemerkt.auswahl : null) });
 watch(f, () => (gemerkt = { person, auswahl: { ...f } }));
 const offen = ref(false);
+const mehr = ref(false);
 const zuruecksetzen = () => Object.assign(f, leer);
 
 const status = {
@@ -85,8 +87,8 @@ const treffer = computed(() => {
     <Head title="Verträge" />
     <Seitenkopf titel="Verträge">
         <div class="reihe">
-            <Link v-if="paperless" href="/vertraege/dokumente" class="knopf">Aus Paperless</Link>
             <NeuerVertrag />
+            <Symbolknopf v-if="paperless || papierkorb || vertraege.length" name="mehr" label="Weitere Funktionen" aria-haspopup="dialog" @click="mehr = true" />
         </div>
         <template v-if="vertraege.length" #unten>
             <div class="filterleiste">
@@ -106,7 +108,7 @@ const treffer = computed(() => {
             <span class="treffer klein gedaempft" role="status">{{ treffer.length }} von {{ vertraege.length === 1 ? '1 Vertrag' : `${vertraege.length} Verträgen` }}</span>
         </div>
         <!-- Am Computer klappt der Bereich auf, am Smartphone kommen alle Filter von unten herein -->
-        <component :is="mobil ? Blatt : 'section'" v-if="offen" id="weitere-filter" :class="{ karte: !mobil }" :aria-label="mobil ? 'Filter' : 'Weitere Filter'" v-on="mobil ? { schliessen: () => (offen = false) } : {}">
+        <component :is="mobil ? Blatt : 'section'" v-if="offen" id="weitere-filter" :class="{ karte: !mobil }" :titel="mobil ? 'Filter' : undefined" :aria-label="mobil ? 'Filter' : 'Weitere Filter'" v-on="mobil ? { schliessen: () => (offen = false) } : {}">
             <div class="filter">
                 <Hauptfilter v-if="mobil" v-model:status="f.status" v-model:art="f.art" :stati="status" :arten="vorhandeneArten" />
                 <Feld v-if="objekte.length || f.objekt !== ''" v-model="f.objekt" label="Objekt">
@@ -146,12 +148,15 @@ const treffer = computed(() => {
         </component>
     </template>
     <section class="karte liste">
-        <div v-if="treffer.length" class="vertrag spalten" aria-hidden="true"><span></span><div>Vertrag</div><div class="zahl">Im Monat</div><div>Frist</div><div>Status</div></div>
+        <div v-if="treffer.length" class="vertrag spalten" aria-hidden="true"><span></span><div>Vertrag</div><div class="zahl">Im Monat</div><div>Frist</div><div>Status</div><span></span></div>
         <Vertragszeile v-for="v in treffer" :key="v.id" :v="v" />
         <p v-if="!treffer.length" class="listenteil gedaempft">{{ vertraege.length ? 'Kein Vertrag passt zu dieser Auswahl.' : 'Noch keine Verträge eingetragen.' }}</p>
     </section>
-    <div class="reihe weit">
-        <a v-if="vertraege.length" href="/vertraege/tabelle" download>Alle als Tabelle herunterladen</a>
-        <Link v-if="papierkorb" href="/vertraege/papierkorb">Papierkorb ({{ papierkorb }})</Link>
-    </div>
+    <Blatt v-if="mehr" titel="Verträge" @schliessen="mehr = false">
+        <div class="funktionen">
+            <Link v-if="paperless" href="/vertraege/dokumente"><Symbol name="vertrag" />Dokumente aus Paperless</Link>
+            <a v-if="vertraege.length" href="/vertraege/tabelle" download @click="mehr = false"><Symbol name="herunterladen" />Alle als Tabelle herunterladen</a>
+            <Link v-if="papierkorb" href="/vertraege/papierkorb"><Symbol name="loeschen" />Papierkorb ({{ papierkorb }})</Link>
+        </div>
+    </Blatt>
 </template>

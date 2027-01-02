@@ -24,7 +24,7 @@ class HandleInertiaRequests extends Middleware
                 }
                 $m = app(Mitgliedschaft::class);
 
-                return ['name' => $m->mandant->name, 'verwalter' => $m->istVerwalter()];
+                return ['name' => $m->mandant->name, 'verwalter' => $m->istVerwalter(), 'paperless' => (bool) $m->mandant->paperless_url];
             },
             'meldung' => fn () => $request->session()->get('meldung'),
             // Neue Nummer je Meldung, damit derselbe Text zweimal hintereinander auch zweimal erscheint

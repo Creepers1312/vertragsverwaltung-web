@@ -1,9 +1,12 @@
 <script setup>
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref } from 'vue';
+import Blatt from '../../Komponenten/Blatt.vue';
 import Feld from '../../Komponenten/Feld.vue';
 import Reiter from '../../Komponenten/Reiter.vue';
+import Rueckfrage from '../../Komponenten/Rueckfrage.vue';
 import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
+import Symbolknopf from '../../Komponenten/Symbolknopf.vue';
 import Zeile from '../../Komponenten/Zeile.vue';
 
 const props = defineProps({ personen: Array, einladungen: Array, einladungslink: String, mailAktiv: Boolean });
@@ -44,10 +47,14 @@ const kopieren = async (link) => {
 // Ohne https erlaubt der Browser kein Kopieren per Knopf, dann bleibt das markierte Feld
 const kopierbar = !!navigator.clipboard;
 
-const rolleAendern = (p, ereignis) => router.put(`/personen/${p.id}`, { rolle: ereignis.target.value }, { ...behalten, onError: () => (ereignis.target.value = p.rolle) });
-// Entfernen braucht einen zweiten Klick
-const zuEntfernen = ref(null);
-const entfernen = (id) => router.delete(`/personen/${id}`, { ...behalten, onFinish: () => (zuEntfernen.value = null) });
+// Gewählte Person oder Einladung und was damit geschehen soll
+const gewaehlt = ref(null);
+const rolle = ref('');
+const oeffnen = (wer, was) => {
+    gewaehlt.value = { ...wer, was };
+    rolle.value = wer.rolle;
+};
+const danach = { ...behalten, onFinish: () => (gewaehlt.value = null) };
 </script>
 
 <template>
@@ -104,13 +111,12 @@ const entfernen = (id) => router.delete(`/personen/${id}`, { ...behalten, onFini
                     <div>{{ p.name }}<span v-if="p.ich" class="gedaempft"> (du)</span></div>
                     <div v-if="p.email" class="klein gedaempft">{{ p.email }}</div>
                 </div>
-                <div v-if="zuEntfernen === p.id" class="reihe">
-                    <button type="button" class="knopf gefahr" @click="entfernen(p.id)">Zugang wirklich entfernen</button>
-                    <button type="button" class="knopf" @click="zuEntfernen = null">Abbrechen</button>
-                </div>
-                <div v-else-if="verwalter && !letzter(p)" class="reihe">
-                    <select class="knopf" :value="p.rolle" :aria-label="`Rolle von ${p.name}`" @change="rolleAendern(p, $event)"><option value="mitglied">Mitglied</option><option value="verwalter">Verwalter</option></select>
-                    <button type="button" class="knopf" :aria-label="`${p.name} entfernen`" @click="zuEntfernen = p.id">Entfernen</button>
+                <div v-if="verwalter && !letzter(p)" class="reihe">
+                    <span class="marke">{{ rollen[p.rolle] }}</span>
+                    <div class="symbole">
+                        <Symbolknopf name="bearbeiten" :label="`Rolle von ${p.name} ändern`" aria-haspopup="dialog" @click="oeffnen(p, 'rolle')" />
+                        <Symbolknopf name="loeschen" :label="`${p.name} entfernen`" aria-haspopup="dialog" @click="oeffnen(p, 'entfernen')" />
+                    </div>
                 </div>
                 <span v-else class="marke">{{ rollen[p.rolle] }}</span>
             </div>
@@ -119,8 +125,20 @@ const entfernen = (id) => router.delete(`/personen/${id}`, { ...behalten, onFini
                     <div>{{ e.email }}</div>
                     <div class="klein gedaempft">Eingeladen als {{ rollen[e.rolle] }}, {{ e.abgelaufen ? 'abgelaufen am' : 'gültig bis' }} {{ e.gueltigBis }}</div>
                 </div>
-                <button type="button" class="knopf" :aria-label="`Einladung für ${e.email} zurückziehen`" @click="router.delete(`/personen/einladungen/${e.id}`, behalten)">Zurückziehen</button>
+                <Symbolknopf name="loeschen" :label="`Einladung für ${e.email} zurückziehen`" aria-haspopup="dialog" @click="oeffnen(e, 'einladung')" />
             </div>
         </section>
+
+        <Blatt v-if="gewaehlt?.was === 'rolle'" :titel="gewaehlt.name" @schliessen="gewaehlt = null">
+            <form class="stapel" @submit.prevent="router.put(`/personen/${gewaehlt.id}`, { rolle }, danach)">
+                <Feld v-model="rolle" label="Rolle" hilfe="Verwalter dürfen Personen einladen und den Haushalt ändern."><option v-for="(text, wert) in rollen" :key="wert" :value="wert">{{ text }}</option></Feld>
+                <div class="reihe blattfuss">
+                    <button type="button" class="knopf" @click="gewaehlt = null">Abbrechen</button>
+                    <button class="knopf haupt">Speichern</button>
+                </div>
+            </form>
+        </Blatt>
+        <Rueckfrage v-if="gewaehlt?.was === 'entfernen'" titel="Zugang entfernen?" knopf="Zugang entfernen" @ja="router.delete(`/personen/${gewaehlt.id}`, danach)" @schliessen="gewaehlt = null">{{ gewaehlt.name }} kann sich danach nicht mehr bei diesem Haushalt anmelden.</Rueckfrage>
+        <Rueckfrage v-if="gewaehlt?.was === 'einladung'" titel="Einladung zurückziehen?" knopf="Zurückziehen" @ja="router.delete(`/personen/einladungen/${gewaehlt.id}`, danach)" @schliessen="gewaehlt = null">Der Link für {{ gewaehlt.email }} gilt danach nicht mehr.</Rueckfrage>
     </div>
 </template>

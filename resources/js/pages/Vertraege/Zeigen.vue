@@ -1,18 +1,27 @@
 <script setup>
-import { Head, Link, router, usePoll } from '@inertiajs/vue3';
+import { Head, router, usePoll } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
-import Entscheidung from '../../Komponenten/Entscheidung.vue';
+import Blatt from '../../Komponenten/Blatt.vue';
+import Feld from '../../Komponenten/Feld.vue';
+import Rueckfrage from '../../Komponenten/Rueckfrage.vue';
 import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 import Status from '../../Komponenten/Status.vue';
+import Symbolknopf from '../../Komponenten/Symbolknopf.vue';
+import VertragAktionen from '../../Komponenten/VertragAktionen.vue';
 
 const props = defineProps({ vertrag: Object, rollen: Array, paperless: Boolean });
 const pfad = computed(() => `/vertraege/${props.vertrag.id}`);
-const loeschen = ref(false);
-const zuLoesen = ref(null);
+// Gewähltes Dokument und was damit geschehen soll: „loesen“ oder „art“
+const dokument = ref(null);
+const rolle = ref('');
+const oeffnen = (d, was) => {
+    dokument.value = { ...d, was };
+    rolle.value = d.rolle;
+};
 // Solange Paperless ein hochgeladenes Dokument verarbeitet, alle paar Sekunden nachsehen
 const { start, stop } = usePoll(4000, { only: ['vertrag'] }, { autoStart: false });
 watch(() => props.vertrag.dokumente.some((d) => d.stand === 'wartet'), (wartet) => (wartet ? start() : stop()), { immediate: true });
-const behalten = { preserveScroll: true };
+const behalten = { preserveScroll: true, onFinish: () => (dokument.value = null) };
 const angaben = computed(() =>
     [
         ['Kosten', props.vertrag.preis],
@@ -30,20 +39,13 @@ const angaben = computed(() =>
     <Head :title="vertrag.name" />
     <div class="schmal">
         <Seitenkopf :titel="vertrag.name" :hilfe="[vertrag.anbieter, vertrag.artTitel].filter(Boolean).join(' · ')" zurueck="/vertraege" zurueck-text="Alle Verträge">
-            <Link :href="`${pfad}/bearbeiten`" class="knopf">Bearbeiten</Link>
+            <VertragAktionen :v="vertrag" />
         </Seitenkopf>
 
         <section class="karte">
             <div class="reihe"><h2>{{ vertrag.titel }}</h2><Status :v="vertrag" /></div>
             <p>{{ vertrag.folge }}</p>
-            <Entscheidung :v="vertrag" voll />
-            <div v-if="vertrag.pruefen && vertrag.unvollstaendig"><Link :href="`${pfad}/bearbeiten`" class="knopf">Angaben ergänzen</Link></div>
-        </section>
-
-        <section v-if="vertrag.pruefen && !vertrag.unvollstaendig" class="karte">
-            <h2>Stimmt die Frist?</h2>
-            <p class="gedaempft">Vergleiche die Angaben unten mit deinem Vertrag und bestätige sie, wenn alles stimmt.</p>
-            <div><button type="button" class="knopf" @click="router.put(`${pfad}/geprueft`, {}, { preserveScroll: true })">Angaben stimmen</button></div>
+            <p v-if="vertrag.pruefen && !vertrag.unvollstaendig" class="gedaempft">Die Frist ist noch ungeprüft. Vergleiche die Angaben unten mit deinem Vertrag und bestätige sie über die drei Punkte.</p>
         </section>
 
         <section class="karte liste">
@@ -58,13 +60,7 @@ const angaben = computed(() =>
         </section>
 
         <section v-if="paperless || vertrag.dokumente.length" class="karte liste">
-            <div class="listenkopf">
-                <h2>Dokumente</h2>
-                <div v-if="paperless" class="reihe">
-                    <Link :href="`${pfad}/dokumente`" class="knopf">Aus Paperless</Link>
-                    <Link :href="`${pfad}/hochladen`" class="knopf">Hochladen</Link>
-                </div>
-            </div>
+            <div class="listenkopf"><h2>Dokumente</h2></div>
             <div v-for="d in vertrag.dokumente" :key="d.id" class="person">
                 <div class="wer">
                     <a v-if="paperless && d.stand === 'bereit'" :href="`${pfad}/dokumente/${d.id}/ansehen`" target="_blank" rel="noopener">{{ d.titel }}</a>
@@ -73,16 +69,12 @@ const angaben = computed(() =>
                     <div v-else-if="d.stand === 'fehler'" class="fehler">{{ d.fehler ?? 'Paperless hat die Verarbeitung nicht gemeldet. Sieh dort nach.' }}</div>
                     <div v-else-if="d.datum" class="klein gedaempft">{{ d.datum }}</div>
                 </div>
-                <div v-if="zuLoesen === d.id" class="reihe">
-                    <button type="button" class="knopf gefahr" @click="router.delete(`${pfad}/dokumente/${d.id}`, behalten)">{{ d.stand === 'bereit' ? 'Verknüpfung lösen' : 'Eintrag entfernen' }}</button>
-                    <button type="button" class="knopf" @click="zuLoesen = null">Abbrechen</button>
-                </div>
-                <div v-else-if="d.stand !== 'wartet'" class="reihe">
-                    <select v-if="d.stand === 'bereit'" class="knopf" :value="d.rolle" :aria-label="`Art von ${d.titel}`" @change="router.put(`${pfad}/dokumente/${d.id}`, { rolle: $event.target.value }, behalten)"><option v-for="r in rollen" :key="r.wert" :value="r.wert">{{ r.titel }}</option></select>
-                    <button type="button" class="knopf" :aria-label="`${d.titel} lösen`" @click="zuLoesen = d.id">{{ d.stand === 'bereit' ? 'Lösen' : 'Entfernen' }}</button>
+                <div v-if="d.stand !== 'wartet'" class="symbole">
+                    <Symbolknopf v-if="d.stand === 'bereit'" name="bearbeiten" :label="`Art von ${d.titel} ändern`" aria-haspopup="dialog" @click="oeffnen(d, 'art')" />
+                    <Symbolknopf name="loeschen" :label="`${d.titel} ${d.stand === 'bereit' ? 'lösen' : 'entfernen'}`" aria-haspopup="dialog" @click="oeffnen(d, 'loesen')" />
                 </div>
             </div>
-            <p v-if="!vertrag.dokumente.length" class="listenteil gedaempft">Noch keine Dokumente verknüpft.</p>
+            <p v-if="!vertrag.dokumente.length" class="listenteil gedaempft">Noch keine Dokumente verknüpft. Hinzufügen kannst du sie über die drei Punkte oben.</p>
         </section>
 
         <section class="karte liste">
@@ -90,10 +82,15 @@ const angaben = computed(() =>
             <div v-for="e in vertrag.verlauf" :key="e.id" class="zeile knapp"><div class="gedaempft">{{ e.wann }}</div><div class="text">{{ e.text }}</div></div>
         </section>
 
-        <div v-if="loeschen" class="reihe">
-            <button type="button" class="knopf gefahr" @click="router.delete(pfad)">In den Papierkorb legen</button>
-            <button type="button" class="knopf" @click="loeschen = false">Abbrechen</button>
-        </div>
-        <div v-else><button type="button" class="knopf" @click="loeschen = true">Vertrag löschen</button></div>
+        <Blatt v-if="dokument?.was === 'art'" :titel="dokument.titel" @schliessen="dokument = null">
+            <form class="stapel" @submit.prevent="router.put(`${pfad}/dokumente/${dokument.id}`, { rolle }, behalten)">
+                <Feld v-model="rolle" label="Art des Dokuments"><option v-for="r in rollen" :key="r.wert" :value="r.wert">{{ r.titel }}</option></Feld>
+                <div class="reihe blattfuss">
+                    <button type="button" class="knopf" @click="dokument = null">Abbrechen</button>
+                    <button class="knopf haupt">Speichern</button>
+                </div>
+            </form>
+        </Blatt>
+        <Rueckfrage v-if="dokument?.was === 'loesen'" :titel="dokument.stand === 'bereit' ? 'Verknüpfung lösen?' : 'Eintrag entfernen?'" :knopf="dokument.stand === 'bereit' ? 'Verknüpfung lösen' : 'Eintrag entfernen'" @ja="router.delete(`${pfad}/dokumente/${dokument.id}`, behalten)" @schliessen="dokument = null">„{{ dokument.titel }}“ steht danach nicht mehr bei diesem Vertrag.{{ dokument.stand === 'bereit' ? ' In Paperless bleibt das Dokument erhalten.' : '' }}</Rueckfrage>
     </div>
 </template>

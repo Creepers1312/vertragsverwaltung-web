@@ -29,8 +29,8 @@ const page = usePage();
             <section class="karte"><h2>Offene Entscheidungen</h2><strong>{{ entscheiden.length }}</strong></section>
         </div>
 
-        <Vertragsliste titel="Jetzt entscheiden" hilfe="Verträge mit Kündigungstag in den nächsten 90 Tagen" :vertraege="entscheiden" entscheiden leer="Im Moment ist nichts zu entscheiden." />
-        <Vertragsliste v-if="kuendigungen.length" titel="Kündigungen" hilfe="Hier fehlt noch das Verschicken oder die Bestätigung" :vertraege="kuendigungen" entscheiden />
+        <Vertragsliste titel="Jetzt entscheiden" hilfe="Kündigungstag in den nächsten 90 Tagen. Behalten, kündigen oder verschieben kannst du über die drei Punkte." :vertraege="entscheiden" leer="Im Moment ist nichts zu entscheiden." />
+        <Vertragsliste v-if="kuendigungen.length" titel="Kündigungen" hilfe="Hier fehlt noch das Verschicken oder die Bestätigung. Trage es über die drei Punkte ein." :vertraege="kuendigungen" />
         <Vertragsliste v-if="pruefen.length" titel="Angaben prüfen" hilfe="Hier fehlt etwas oder die berechnete Frist ist noch nicht bestätigt" :vertraege="pruefen" />
     </template>
 </template>
