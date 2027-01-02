@@ -38,5 +38,8 @@ return [
         'titel' => 'einen Titel',
         'art' => 'eine Vertragsart',
         'rolle' => 'eine Rolle',
+        'port' => 'einen Port',
+        'absender' => 'eine Absenderadresse',
+        'verschluesselung' => 'eine Verschlüsselung',
     ],
 ];

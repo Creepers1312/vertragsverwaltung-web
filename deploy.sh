@@ -170,7 +170,7 @@ fragen() {
   fi
   [[ "$vertraut" =~ ^[0-9a-fA-F:./,]*$ ]] || die "IP des Proxys: nur Adressen oder Netze, mit Komma getrennt"
 
-  host=$(ask "Mailserver (leer = keine E-Mails, - = entfernen)" "$(vorgabe MAIL_HOST)")
+  host=$(ask "Mailserver (leer = später in der Anwendung, - = entfernen)" "$(vorgabe MAIL_HOST)")
   [ "$host" != - ] || host=""
   if [ -n "$host" ]; then
     mailport=$(ask "Port des Mailservers" "$(vorgabe MAIL_PORT 587)")
@@ -319,7 +319,7 @@ hinweise() {
   echo "  Adresse:      ${B}$(env_get APP_URL)${N}"
   if [ "$(env_get DEPLOY_MODE)" = proxy ]; then echo "  Reverse Proxy: Ziel http://$(projektname)-web:8080"
   else echo "  Reverse Proxy: Ziel http://$(primaer_ip):$(env_get WEB_PORT) (falls vorhanden)"; fi
-  [ -n "$(env_get MAIL_HOST)" ] || echo "  E-Mails:      ${Y}aus${N} – einstellen mit ./deploy.sh config"
+  [ -n "$(env_get MAIL_HOST)" ] || echo "  E-Mails:      einstellen in der Anwendung unter Einstellungen → Benachrichtigungen"
   echo "  Update:       ./deploy.sh"
 }
 deploy() {

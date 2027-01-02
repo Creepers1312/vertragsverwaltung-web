@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AnmeldungController;
+use App\Http\Controllers\BenachrichtigungenController;
 use App\Http\Controllers\DokumentController;
 use App\Http\Controllers\EinladungController;
 use App\Http\Controllers\EntscheidungController;
@@ -89,7 +90,8 @@ Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use (
         Route::post('/einstellungen/zweiter-faktor/ersatzcodes', [ZweiterFaktorController::class, 'ersatzcodes']);
         Route::delete('/einstellungen/zweiter-faktor', [ZweiterFaktorController::class, 'ausschalten']);
     });
-    Route::put('/einstellungen/erinnerungen', [KontoController::class, 'erinnerungen']);
+    Route::get('/einstellungen/benachrichtigungen', [BenachrichtigungenController::class, 'zeigen']);
+    Route::put('/einstellungen/erinnerungen', [BenachrichtigungenController::class, 'erinnerungen']);
     Route::put('/einstellungen/darstellung', [KontoController::class, 'darstellung']);
 
     Route::middleware('verwalter')->group(function () use ($id) {
@@ -98,6 +100,11 @@ Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use (
             Route::post('/einstellungen/sicherungen', [ErweitertController::class, 'sichern']);
             Route::delete('/einstellungen/sicherungen', [ErweitertController::class, 'loeschen']);
             Route::put('/einstellungen/sicherungen/aufbewahrung', [ErweitertController::class, 'aufbewahrung']);
+        });
+        Route::middleware('throttle:mailserver')->group(function () {
+            Route::put('/einstellungen/mailserver', [BenachrichtigungenController::class, 'mailserver']);
+            Route::delete('/einstellungen/mailserver', [BenachrichtigungenController::class, 'verwerfen']);
+            Route::post('/einstellungen/mailserver/test', [BenachrichtigungenController::class, 'testen']);
         });
         Route::put('/einstellungen/paperless/adresse', [PaperlessController::class, 'adresse']);
         Route::put('/einstellungen/paperless/erkennung', [PaperlessController::class, 'erkennung']);

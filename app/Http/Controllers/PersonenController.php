@@ -8,6 +8,7 @@ use App\Models\Einladung;
 use App\Models\Mandant;
 use App\Models\Mitgliedschaft;
 use App\Notifications\EinladungGesendet;
+use App\Support\Mailversand;
 use App\Support\Protokoll;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,7 +42,7 @@ class PersonenController extends Controller
                 ]),
             // Nur direkt nach dem Einladen, danach ist der Link nirgends mehr abrufbar
             'einladungslink' => fn () => session('einladungslink'),
-            'mailAktiv' => config('mail.default') !== 'log',
+            'mailAktiv' => Mailversand::aktiv(),
         ]);
     }
 

@@ -73,7 +73,7 @@ final class Protokoll
 
     public static function mailVerschickt(string $klasse): void
     {
-        if (isset(self::MAILS[$klasse]) && config('mail.default') !== 'log') {
+        if (isset(self::MAILS[$klasse]) && Mailversand::aktiv()) {
             self::schreiben(Bereich::EMail, 'E-Mail verschickt: '.self::MAILS[$klasse].'.');
         }
     }
@@ -82,7 +82,7 @@ final class Protokoll
     public static function aufgabeGescheitert(string $klasse): void
     {
         if (isset(self::MAILS[$klasse])) {
-            self::schreiben(Bereich::EMail, 'E-Mail nicht verschickt: '.self::MAILS[$klasse].'.', stufe: 'fehler', details: 'Den Mailserver prüfst du auf dem Server mit ./deploy.sh mail-test E-MAIL.');
+            self::schreiben(Bereich::EMail, 'E-Mail nicht verschickt: '.self::MAILS[$klasse].'.', stufe: 'fehler', details: 'Den Mailserver prüfst du unter Einstellungen → Benachrichtigungen.');
         } elseif ($klasse === DokumentAbholen::class) {
             self::schreiben(Bereich::Fehler, 'Ein hochgeladenes Dokument ließ sich nicht aus Paperless abholen.', stufe: 'fehler');
         }
