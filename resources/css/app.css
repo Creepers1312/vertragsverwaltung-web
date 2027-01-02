@@ -153,6 +153,24 @@ select.knopf { max-width: 100%; padding: 0 10px; }
 .zurueck { display: flex; flex: 1 0 100%; align-items: center; gap: 4px; min-width: 0; min-height: 28px; margin-left: -5px; color: var(--mut); font-size: 15px; text-decoration: none; }
 .zurueck:hover { color: var(--ink); }
 .zurueck span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Schritte beim Anlegen: je Schritt ein Balken, darunter sein Name */
+.schrittbalken ol { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.schrittbalken li { flex: 1 1 0; min-width: 0; }
+.schrittbalken button { display: block; width: 100%; min-height: 40px; padding: 8px 0; border: 0; background: none; color: var(--mut); font-size: 14px; text-align: left; }
+.schrittbalken button::before { content: ''; display: block; height: 4px; margin-bottom: 6px; border-radius: 999px; background: var(--line2); }
+.schrittbalken button:disabled { opacity: 1; }
+.schrittbalken button:hover:not(:disabled) { color: var(--ink); }
+.schrittbalken .geschafft button::before { background: var(--acc); }
+.schrittbalken [aria-current] { color: var(--ink); font-weight: 600; }
+.schrittbalken strong { font-weight: 600; }
+section:focus { outline: none; }
+.abschnitt.knapp { display: block; }
+.pruefteil { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; gap: 8px 24px; align-items: start; padding: 14px 20px; }
+.pruefteil h3, .pruefteil dl { padding: 7px 0; }
+.pruefteil dl { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.pruefteil dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 16px; }
+.pruefteil dt { color: var(--mut); hyphens: auto; overflow-wrap: anywhere; }
+.pruefteil dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 .aktionsleiste { position: sticky; z-index: 3; bottom: 0; padding: 12px 0; border-top: 1px solid var(--line); background: var(--bg); }
 
 /* Kurze Meldungen: immer unten im Bild, über allen Leisten */
@@ -248,6 +266,13 @@ code { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
     main > .kennzahlen { order: 1; }
     .knopf, .feld input, .feld select { min-height: 44px; }
+    .schrittbalken p { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+    .schrittbalken button { min-height: 28px; padding: 10px 0; }
+    .schrittbalken button::before { margin: 0; }
+    .schrittbalken button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .pruefteil { grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 8px 8px 12px 20px; }
+    .pruefteil h3 { align-self: center; }
+    .pruefteil dl { grid-column: 1 / -1; grid-row: 2; padding: 0 12px 0 0; }
     .arten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .arten label { padding: 0 10px; line-height: 1.3; }
     .kennzahlen, .filter, .filterleiste, .abschnitt, .paar.breit { grid-template-columns: minmax(0, 1fr); }
@@ -317,6 +342,7 @@ code { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
 @media (max-width: 400px) {
     .kopfzeile .auswahl a { padding: 0 6px; font-size: 13px; }
     .menue a { font-size: 11px; }
+    .aktionsleiste .knopf { padding: 0 10px; }
     .kennzahlen.zwei .karte { padding: 16px; }
     .kennzahlen.zwei strong { font-size: 18px; }
 }
@@ -333,6 +359,7 @@ code { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
 #nprogress .bar { position: fixed; z-index: 10; top: 0; left: 0; width: 100%; height: 3px; background: var(--acc); }
 #nprogress .spinner { display: none; }
 @media (max-width: 340px) {
+    .pruefteil dl > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .kopfzeile:has(.auswahl) { flex-wrap: wrap; }
     .kopfzeile:has(.auswahl) .kopftext { flex-basis: 100%; }
 }
