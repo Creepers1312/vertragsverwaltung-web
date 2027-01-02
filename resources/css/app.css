@@ -71,6 +71,19 @@ button:disabled { opacity: .6; cursor: default; }
 .symbol { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .symbolfeld { display: flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; color: var(--mut); }
 
+.symbolfeld .icon { width: 24px; height: 24px; }
+/* Weißer Grund, damit dunkle Logos auch in der dunklen Darstellung zu sehen sind */
+.icon { flex: none; width: 32px; height: 32px; border-radius: 5px; background: #fff; object-fit: contain; }
+.icon.gross { width: 40px; height: 40px; border-radius: 8px; }
+.iconwahl { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.iconwahl .name { flex: 1 1 0; min-width: 0; font-size: 16px; font-weight: 400; overflow-wrap: anywhere; }
+.iconwahl > .symbol { width: 32px; height: 32px; padding: 4px; color: var(--mut); }
+/* Auswahl: je Icon eine Zeile, das gewählte trägt einen Haken */
+.funktionen > [aria-pressed='true'] { background: var(--soft); font-weight: 600; }
+.funktionen .icon { margin: 4px 0; }
+.funktionen > button > .symbol:first-child { margin: 0 6px; }
+.funktionen > button > .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
 .zugang { display: grid; place-items: center; max-width: none; min-height: 100vh; padding: 24px 16px; }
 .zugang > div { width: 100%; max-width: 400px; }
 .zugang .kopf { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; font-weight: 600; }
@@ -119,6 +132,7 @@ h3 { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.4; }
 .einladen { display: flex; flex-direction: column; gap: 14px; padding: 16px 20px 20px; }
 .felder { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 14px; }
 .person { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 76px; padding: 14px 20px; }
+.person:has(> .icon) { flex-wrap: nowrap; }
 .person .wer { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
 .knopf.gefahr { border-color: var(--warn); color: var(--warn); }
 select.knopf { max-width: 100%; padding: 0 10px; }
