@@ -115,8 +115,6 @@ class VertragController extends Controller
                 'kundennummer' => $v->kundennummer,
                 'notizen' => $v->notizen,
                 'dokumente' => $v->dokumente->map(fn ($d) => ['id' => $d->id, 'titel' => $d->titel, 'datum' => Anzeige::datum($d->datum), 'rolle' => $d->rolle->value, 'stand' => $d->stand(), 'fehler' => $d->fehler]),
-                'heute' => Anzeige::heute()->toDateString(),
-                'kuendigungZum' => $v->kuendigung_zum?->toDateString(),
                 'verlauf' => $v->verlauf->map(fn ($e) => [
                     'id' => $e->id, 'text' => $e->text,
                     'wann' => $e->created_at->timezone(config('app.anzeige_zeitzone'))->format('d.m.Y').($e->user ? ', '.$e->user->name : ''),
@@ -180,13 +178,16 @@ class VertragController extends Controller
         return back()->with('meldung', 'Die Frist gilt jetzt als geprüft.');
     }
 
-    public function loeschen(Mitgliedschaft $ich, int $vertrag): RedirectResponse
+    public function loeschen(Request $request, Mitgliedschaft $ich, int $vertrag): RedirectResponse
     {
         $v = $ich->vertraege()->findOrFail($vertrag);
         $v->delete();
         $v->festhalten('In den Papierkorb gelegt');
 
-        return redirect()->route('vertraege')->with('meldung', 'Der Vertrag liegt im Papierkorb.');
+        // Gelöscht wird auch aus Listen. Nur die Seite des Vertrags selbst gibt es danach nicht mehr.
+        $ziel = url()->previousPath() === "/vertraege/{$v->id}" || ! $request->headers->has('referer') ? redirect()->route('vertraege') : back();
+
+        return $ziel->with('meldung', 'Der Vertrag liegt im Papierkorb.');
     }
 
     public function papierkorb(Mitgliedschaft $ich): Response
@@ -236,6 +237,7 @@ class VertragController extends Controller
             'titel' => $lage->titel, 'folge' => $lage->folge, 'status' => $lage->status, 'farbe' => $lage->farbe,
             'datum' => $lage->datum?->toDateString(), 'datumText' => Anzeige::datum($lage->datum), 'tage' => $lage->tage,
             'aktionen' => $lage->aktionen, 'entscheiden' => $lage->entscheiden, 'pruefen' => $lage->pruefen, 'archiv' => $lage->archiv,
+            'heute' => Anzeige::heute()->toDateString(), 'kuendigungZum' => $v->kuendigung_zum?->toDateString(),
         ];
     }
 

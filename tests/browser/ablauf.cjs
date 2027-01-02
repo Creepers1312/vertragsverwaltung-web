@@ -30,6 +30,17 @@ const totp = (schluessel, versatz = 0) => {
     };
     const bild = (seite, name) => process.env.BILDER && seite.screenshot({ path: `${process.env.BILDER}/${name}.png`, fullPage: true });
 
+    // Ganz im Bild, auch nachdem gescrollt wurde, und von nichts verdeckt
+    const sichtbar = async (ort, was) => {
+        await ort.page().evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        const frei = await ort.evaluate((e) => {
+            const r = e.getBoundingClientRect();
+            const oben = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return r.top >= 0 && r.bottom <= innerHeight && (e.contains(oben) || oben?.contains(e));
+        });
+        assert.ok(frei, `${was} ist nach dem Scrollen nicht erreichbar`);
+    };
+
     const kim = await neu();
     await kim.goto(link);
     await kim.getByLabel('Dein Name').fill('Kim');
@@ -92,7 +103,7 @@ const totp = (schluessel, versatz = 0) => {
     const breite = await noa.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(breite <= 390, `Seite ist auf dem Smartphone ${breite} px breit`);
     await bild(noa, 'mobil');
-    await noa.getByRole('link', { name: 'Haushalt und Personen' }).click();
+    await noa.getByRole('link', { name: 'Haushalt', exact: true }).click();
     await noa.getByRole('heading', { name: 'Personen' }).waitFor();
     assert.equal(await noa.getByRole('button', { name: 'Person einladen' }).count(), 0, 'Mitglieder dürfen nicht einladen');
 
@@ -110,6 +121,8 @@ const totp = (schluessel, versatz = 0) => {
     await kim.getByLabel('Wer kümmert sich darum?').selectOption('Noa');
     await kim.getByText('Mit üblichen Werten vorbelegt.').waitFor();
     await bild(kim, 'vertrag-neu');
+    await sichtbar(kim.getByRole('button', { name: 'Speichern' }), 'Speichern');
+    await sichtbar(kim.getByRole('link', { name: 'Übersicht' }), 'Das Menü');
     await kim.getByRole('button', { name: 'Speichern' }).click();
     await kim.getByText('Bitte einen Betrag wie 12,99 angeben.').waitFor();
     await kim.getByLabel('Betrag in Euro').fill('68,50');
@@ -117,9 +130,12 @@ const totp = (schluessel, versatz = 0) => {
     await kim.getByRole('heading', { name: 'Kündigen bis 31.12.' }).waitFor();
     await kim.getByText('um 12 Monate. Das kostet 68,50 €.').waitFor();
     await bild(kim, 'vertrag');
-    await kim.getByRole('link', { name: 'Hochladen' }).click();
+    await kim.getByRole('button', { name: 'Privathaftpflicht: weitere Funktionen' }).click();
+    await bild(kim, 'vertrag-mehr');
+    await kim.getByRole('link', { name: 'Dokument hochladen' }).click();
     await kim.getByText('Verbinde zuerst deinen eigenen Zugang.').waitFor();
-    await kim.getByRole('link', { name: 'Privathaftpflicht' }).click();
+    await kim.getByRole('link', { name: 'Privathaftpflicht', exact: true }).click();
+    await kim.getByRole('button', { name: 'Privathaftpflicht: weitere Funktionen' }).click();
     await kim.getByRole('button', { name: 'Angaben stimmen' }).click();
     await kim.getByText('Die Frist gilt jetzt als geprüft.').waitFor();
 
@@ -131,14 +147,33 @@ const totp = (schluessel, versatz = 0) => {
     await noa.getByLabel('Name', { exact: true }).fill('Geschenk');
     await noa.getByLabel('Wer darf den Vertrag sehen?').selectOption('Nur ich');
     await bild(noa, 'mobil-neu');
+    await sichtbar(noa.getByRole('button', { name: 'Speichern' }), 'Speichern');
     await noa.getByRole('button', { name: 'Speichern' }).click();
     await noa.getByRole('heading', { name: 'Angaben fehlen' }).waitFor();
+    // Meldung, Menü und nächster Schritt bleiben am Smartphone stehen
+    await sichtbar(noa.locator('.meldung', { hasText: 'Der Vertrag ist gespeichert.' }), 'Die Meldung');
+    await sichtbar(noa.getByRole('button', { name: 'Geschenk: weitere Funktionen' }), 'Die drei Punkte');
+    await sichtbar(noa.getByRole('link', { name: 'Kosten' }), 'Das Menü');
+    await sichtbar(noa.getByRole('link', { name: 'Geschenk bearbeiten' }), 'Bearbeiten');
+    await noa.getByRole('button', { name: 'Meldung schließen' }).click();
+    await noa.locator('.meldung').waitFor({ state: 'detached' });
     const privat = noa.url();
     await noa.getByRole('link', { name: 'Verträge', exact: true }).click();
     await noa.getByText('Geschenk').waitFor();
     await bild(noa, 'mobil-liste');
     const listenbreite = await noa.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(listenbreite <= 390, `Vertragsliste ist auf dem Smartphone ${listenbreite} px breit`);
+    // Am Smartphone stehen alle Filter in einem Fenster, das von unten kommt
+    await sichtbar(noa.getByRole('link', { name: 'Neuer Vertrag' }), 'Neuer Vertrag');
+    await noa.getByRole('button', { name: 'Filter', exact: true }).click();
+    const fenster = noa.getByRole('dialog', { name: 'Filter' });
+    await fenster.getByLabel('Vertragsart').selectOption('Abo');
+    await bild(noa, 'mobil-filter');
+    await fenster.getByRole('button', { name: '1 Vertrag anzeigen' }).click();
+    await fenster.waitFor({ state: 'detached' });
+    assert.equal(await noa.getByText('Privathaftpflicht').count(), 0);
+    await noa.getByRole('button', { name: 'Filter entfernen: Abo' }).click();
+    await noa.getByText('Privathaftpflicht').waitFor();
     await kim.getByRole('link', { name: 'Verträge', exact: true }).click();
     await kim.getByLabel('Suchen').fill('muster noa');
     await kim.getByText('Privathaftpflicht').waitFor();
@@ -158,7 +193,7 @@ const totp = (schluessel, versatz = 0) => {
     await kim.getByText('Kein Vertrag passt zu dieser Auswahl.').waitFor();
     await bild(kim, 'filter');
     await kim.getByRole('button', { name: 'Filter entfernen: Frist ungeprüft' }).click();
-    await kim.getByRole('link', { name: 'Privathaftpflicht' }).click();
+    await kim.getByRole('link', { name: 'Privathaftpflicht', exact: true }).click();
     await kim.getByRole('link', { name: 'Alle Verträge' }).click();
     await kim.getByRole('button', { name: 'Filter entfernen: Zuständig: Noa' }).waitFor();
     assert.equal(await kim.getByLabel('Suchen').inputValue(), 'muster noa');
@@ -171,16 +206,17 @@ const totp = (schluessel, versatz = 0) => {
 
     // Papierkorb und zurück
     await kim.goto(`${basis}/vertraege`);
-    await kim.getByRole('link', { name: 'Privathaftpflicht' }).click();
-    await kim.getByRole('button', { name: 'Vertrag löschen' }).click();
-    await kim.getByRole('button', { name: 'In den Papierkorb legen' }).click();
+    await kim.getByRole('button', { name: 'Privathaftpflicht löschen' }).click();
+    await kim.getByRole('button', { name: 'In den Papierkorb' }).click();
+    await kim.getByRole('button', { name: 'Weitere Funktionen', exact: true }).click();
     await kim.getByRole('link', { name: 'Papierkorb (1)' }).click();
-    await kim.getByRole('button', { name: 'Privathaftpflicht wiederherstellen' }).click();
+    await kim.getByRole('button', { name: 'Privathaftpflicht: weitere Funktionen' }).click();
+    await kim.getByRole('button', { name: 'Wiederherstellen' }).click();
     await kim.getByText('Der Vertrag ist wieder da.').waitFor();
 
     // Kündigung von der Entscheidung bis zur Bestätigung. Das Laufzeitende liegt immer 60 Tage nach heute.
     const tag = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-    await kim.getByRole('link', { name: 'Bearbeiten' }).click();
+    await kim.getByRole('link', { name: 'Privathaftpflicht bearbeiten' }).click();
     await kim.getByLabel('Laufzeit endet am, falls bekannt').fill(tag(60));
     await kim.getByLabel('Kündigungsfrist', { exact: true }).fill('1');
     await kim.getByLabel('Objekt', { exact: true }).selectOption('Neues Objekt …');
@@ -189,26 +225,34 @@ const totp = (schluessel, versatz = 0) => {
     await kim.getByRole('button', { name: 'Speichern' }).click();
     await kim.getByText(/^Geändert: Objekt.*Laufzeitende, Kündigungsfrist/).waitFor();
     await kim.getByRole('link', { name: 'Übersicht' }).click();
-    await kim.getByRole('button', { name: 'Privathaftpflicht später entscheiden' }).waitFor();
+    await kim.getByRole('button', { name: 'Privathaftpflicht: weitere Funktionen' }).waitFor();
     await bild(kim, 'uebersicht-voll');
     await noa.goto(`${basis}/`);
-    await noa.getByRole('button', { name: 'Privathaftpflicht behalten' }).waitFor();
+    await noa.getByRole('button', { name: 'Privathaftpflicht: weitere Funktionen' }).click();
+    await noa.getByRole('button', { name: 'Behalten', exact: true }).waitFor();
+    await bild(noa, 'mobil-mehr');
+    await noa.keyboard.press('Escape');
     await bild(noa, 'mobil-uebersicht');
     assert.ok((await noa.evaluate(() => document.documentElement.scrollWidth)) <= 390, 'Übersicht ist auf dem Smartphone zu breit');
-    await kim.getByRole('button', { name: 'Privathaftpflicht kündigen' }).click();
-    await kim.getByRole('link', { name: 'Privathaftpflicht: Ist verschickt' }).click();
+    await kim.getByRole('button', { name: 'Privathaftpflicht: weitere Funktionen' }).click();
+    await kim.getByRole('button', { name: 'Kündigen', exact: true }).click();
+    await kim.getByRole('heading', { name: 'Kündigungen' }).waitFor();
+    await kim.getByRole('link', { name: 'Privathaftpflicht', exact: true }).click();
+    await kim.getByRole('heading', { name: 'Kündigung verschicken' }).waitFor();
+    await kim.getByRole('button', { name: 'Privathaftpflicht: weitere Funktionen' }).click();
     await kim.getByRole('button', { name: 'Ist verschickt' }).click();
     assert.equal(await kim.getByLabel('Gekündigt zum').inputValue(), tag(60));
     await bild(kim, 'verschickt');
     await kim.getByRole('button', { name: 'Speichern' }).click();
     await kim.getByRole('heading', { name: 'Bestätigung steht aus' }).waitFor();
+    await kim.getByRole('button', { name: 'Privathaftpflicht: weitere Funktionen' }).click();
     await kim.getByRole('button', { name: 'Bestätigung ist da' }).click();
     await kim.getByRole('button', { name: 'Speichern' }).click();
     await kim.getByRole('heading', { name: 'Endet am' }).waitFor();
     await bild(kim, 'gekuendigt');
     await kim.getByRole('link', { name: 'Termine' }).click();
     await kim.getByRole('heading', { name: 'Termine' }).waitFor();
-    await kim.getByRole('link', { name: 'Privathaftpflicht' }).waitFor();
+    await kim.getByRole('link', { name: 'Privathaftpflicht', exact: true }).waitFor();
     await bild(kim, 'termine');
     await kim.getByRole('link', { name: 'Kosten' }).click();
     await kim.getByRole('heading', { name: 'Nach Vertragsart' }).waitFor();
@@ -219,6 +263,7 @@ const totp = (schluessel, versatz = 0) => {
     await bild(noa, 'mobil-kosten');
     assert.ok((await noa.evaluate(() => document.documentElement.scrollWidth)) <= 390, 'Kosten sind auf dem Smartphone zu breit');
     await kim.getByRole('link', { name: 'Verträge', exact: true }).click();
+    await kim.getByRole('button', { name: 'Weitere Funktionen', exact: true }).click();
     const [tabelle] = await Promise.all([kim.waitForEvent('download'), kim.getByRole('link', { name: 'Als Tabelle herunterladen' }).click()]);
     assert.match(tabelle.suggestedFilename(), /^vertraege-.*\.csv$/);
 
@@ -232,8 +277,9 @@ const totp = (schluessel, versatz = 0) => {
     }
     const gesichert = await kim.locator('.sicherung').count();
     assert.equal(await kim.locator('.sicherung').first().getByRole('button', { name: 'löschen' }).count(), 0, 'Die neueste Sicherung ist nicht löschbar');
-    await kim.locator('.sicherung').first().getByRole('button', { name: 'zurückspielen' }).click();
+    await kim.locator('.sicherung').first().getByRole('button', { name: 'weitere Funktionen' }).click();
     await kim.getByText('./deploy.sh restore ./backups/').waitFor();
+    await kim.keyboard.press('Escape');
     await kim.locator('.sicherung').nth(1).getByRole('button', { name: 'löschen' }).click();
     await kim.getByLabel('Dein Passwort').fill('falsch');
     await kim.getByRole('button', { name: 'Endgültig löschen' }).click();
@@ -268,11 +314,13 @@ const totp = (schluessel, versatz = 0) => {
     await kim.reload();
     const person = (name) => kim.locator('.person', { hasText: name });
     assert.equal(await person('Kim').getByRole('button').count(), 0, 'Der letzte Verwalter ist nicht entfernbar');
-    await person('Noa').getByLabel('Rolle von Noa').selectOption('verwalter');
+    await person('Noa').getByRole('button', { name: 'Rolle von Noa ändern' }).click();
+    await kim.getByLabel('Rolle', { exact: true }).selectOption('Verwalter');
+    await kim.getByRole('button', { name: 'Speichern' }).click();
     await kim.getByText('Die Rolle ist geändert.').waitFor();
     await bild(kim, 'personen');
     await person('Noa').getByRole('button', { name: 'Noa entfernen' }).click();
-    await person('Noa').getByRole('button', { name: 'Zugang wirklich entfernen' }).click();
+    await kim.getByRole('button', { name: 'Zugang entfernen' }).click();
     await person('Noa').waitFor({ state: 'detached' });
     await noa.goto(`${basis}/`);
     await noa.getByText('Dein Zugang zu diesem Haushalt wurde entfernt.').waitFor();

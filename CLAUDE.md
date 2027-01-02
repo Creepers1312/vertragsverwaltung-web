@@ -26,6 +26,12 @@
 - **Anmeldung:** Nach einem richtigen Passwort immer `App\Support\Anmeldung::nachPasswort()`, nie `Auth::login()` direkt, sonst entfällt der zweite
   Faktor. Codes prüft nur `App\Support\ZweiterFaktor`.
 - **Content-Security-Policy** ohne `unsafe-inline`: keine Inline-Skripte, keine `style`-Attribute in Blade, nichts von fremden Servern.
+- **Oberfläche:** Jede Seite beginnt mit `Seitenkopf` (bleibt beim Scrollen stehen), kurze Meldungen zeigt nur `Meldungen.vue` unten im Bild.
+  Bis 760 px gilt die Ansicht fürs Smartphone: zuerst per CSS, `mobil` aus `mobil.js` nur, wenn andere Bausteine nötig sind.
+  Schlicht halten: graue Flächen, Blau nur für den einen wichtigsten Knopf je Seite, Status als Punkt mit Text (`.stand`).
+  In Zeilen und im Kopf eines Vertrags stehen nur Symbole (`Symbolknopf`): Bearbeiten, Löschen, drei Punkte. Alles Weitere liegt hinter den
+  drei Punkten in einem `Blatt`. Vor jedem Entfernen kommt eine `Rueckfrage`.
+  Lange Formulare bekommen eine `aktionsleiste`. Was unten fest steht, rechnet seine Höhe in `--unten` ein.
 - Benachrichtigungen mit Zugangslink sind `ShouldBeEncrypted`; solche Adressen stehen nicht im Zugriffsprotokoll.
 - Eingegebene Texte in E-Mails immer über `App\Support\Mailtext::sicher()`, die Vorlage versteht Markdown.
 - Neue Einstellungen in `.env.example` und `docker-compose.yml` ergänzen; `deploy.sh` trägt sie bei Updates in die `.env` nach.

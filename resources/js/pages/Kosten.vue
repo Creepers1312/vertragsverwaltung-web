@@ -1,5 +1,6 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
+import Seitenkopf from '../Komponenten/Seitenkopf.vue';
 import Symbol from '../Komponenten/Symbol.vue';
 
 defineProps({ monat: String, jahr: String, arten: Array, vorschau: Array, ohneMonat: Array, ohneBetrag: Array });
@@ -8,7 +9,7 @@ defineProps({ monat: String, jahr: String, arten: Array, vorschau: Array, ohneMo
 <template>
     <Head title="Kosten" />
     <div class="schmal">
-        <h1>Kosten</h1>
+        <Seitenkopf titel="Kosten" />
         <section v-if="!arten.length" class="karte">
             <h2>Noch keine Kosten</h2>
             <p class="gedaempft">Sobald bei einem laufenden Vertrag ein Betrag eingetragen ist, siehst du hier, was er kostet.</p>

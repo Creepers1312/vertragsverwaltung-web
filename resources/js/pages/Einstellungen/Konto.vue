@@ -2,6 +2,7 @@
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import Feld from '../../Komponenten/Feld.vue';
 import Reiter from '../../Komponenten/Reiter.vue';
+import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 import Zeile from '../../Komponenten/Zeile.vue';
 
 const props = defineProps({ erinnerungTage: Array, stufen: Array, faktor: Object, mailAktiv: Boolean });
@@ -27,8 +28,7 @@ const passwortSpeichern = (schliessen) => passwort.put('/einstellungen/passwort'
 <template>
     <Head title="Mein Konto" />
     <div class="schmal">
-        <h1>Einstellungen</h1>
-        <Reiter />
+        <Seitenkopf titel="Einstellungen"><template #unten><Reiter /></template></Seitenkopf>
         <section class="karte liste">
             <Zeile titel="Name" hilfe="So sehen dich die anderen im Haushalt.">
                 {{ page.props.ich.name }}
@@ -100,6 +100,10 @@ const passwortSpeichern = (schliessen) => passwort.put('/einstellungen/passwort'
                 <div class="auswahl" role="group" aria-label="Darstellung">
                     <button v-for="(text, wert) in darstellungen" :key="wert" type="button" :aria-pressed="page.props.ich.darstellung === wert" @click="router.put('/einstellungen/darstellung', { darstellung: wert }, behalten)">{{ text }}</button>
                 </div>
+            </Zeile>
+            <!-- Am Computer steht das unten im Menü -->
+            <Zeile titel="Angemeldet" class="nur-mobil">
+                <div class="reihe">{{ page.props.haushalt.name }}<button type="button" class="knopf" @click="router.post('/abmelden')">Abmelden</button></div>
             </Zeile>
         </section>
     </div>

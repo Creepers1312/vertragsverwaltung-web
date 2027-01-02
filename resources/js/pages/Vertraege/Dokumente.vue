@@ -1,7 +1,11 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import Blatt from '../../Komponenten/Blatt.vue';
 import Feld from '../../Komponenten/Feld.vue';
+import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
+import Symbol from '../../Komponenten/Symbol.vue';
+import Symbolknopf from '../../Komponenten/Symbolknopf.vue';
 
 const props = defineProps({
     eingerichtet: Boolean, verbunden: Boolean, erkennung: Boolean, fehler: String, suche: String, dokumente: Array, weitere: Number,
@@ -9,15 +13,17 @@ const props = defineProps({
 });
 const seite = computed(() => (props.ziel ? `/vertraege/${props.ziel.id}/dokumente` : '/vertraege/dokumente'));
 const suche = ref(props.suche);
-const zuordnen = ref(null);
+const gewaehlt = ref(null);
+const zuordnen = ref(false);
 const vertrag = ref('');
 const laeuft = ref(false);
-const senden = { preserveScroll: true, onStart: () => (laeuft.value = true), onFinish: () => (laeuft.value = false) };
+const senden = { preserveScroll: true, onStart: () => (laeuft.value = true), onFinish: () => { laeuft.value = false; gewaehlt.value = null; } };
 
 const suchen = () => router.get(seite.value, suche.value.trim() ? { suche: suche.value.trim() } : {}, { preserveState: true });
 const verknuepfen = (dokument, id) => router.post(`/vertraege/${id}/dokumente`, { dokument }, senden);
-const oeffnen = (id) => {
-    zuordnen.value = id;
+const oeffnen = (d) => {
+    gewaehlt.value = d;
+    zuordnen.value = false;
     vertrag.value = '';
 };
 const leer = computed(() => {
@@ -31,8 +37,7 @@ const leer = computed(() => {
 <template>
     <Head title="Dokumente aus Paperless" />
     <div class="schmal">
-        <p><Link :href="ziel ? `/vertraege/${ziel.id}` : '/vertraege'">{{ ziel ? ziel.name : 'Alle Verträge' }}</Link></p>
-        <h1>{{ ziel ? 'Dokument verknüpfen' : 'Dokumente aus Paperless' }}</h1>
+        <Seitenkopf :titel="ziel ? 'Dokument verknüpfen' : 'Dokumente aus Paperless'" :zurueck="ziel ? `/vertraege/${ziel.id}` : '/vertraege'" :zurueck-text="ziel ? ziel.name : 'Alle Verträge'" />
 
         <section v-if="!verbunden" class="karte">
             <p>{{ eingerichtet ? 'Verbinde zuerst deinen eigenen Paperless-Zugang.' : 'Paperless ist für diesen Haushalt nicht eingerichtet.' }}</p>
@@ -58,27 +63,32 @@ const leer = computed(() => {
                         <div class="klein gedaempft">{{ [d.korrespondent, d.typ, d.datum].filter(Boolean).join(' · ') }}</div>
                     </div>
                     <button v-if="ziel" type="button" class="knopf haupt" :disabled="laeuft" :aria-label="`${d.titel} verknüpfen`" @click="verknuepfen(d.id, ziel.id)">Verknüpfen</button>
-                    <button v-else-if="ausgeblendete" type="button" class="knopf" :disabled="laeuft" :aria-label="`${d.titel} wieder anzeigen`" @click="router.delete(`/paperless/${d.id}/ausblenden`, senden)">Wieder anzeigen</button>
-                    <form v-else-if="zuordnen === d.id" class="stapel" @submit.prevent="verknuepfen(d.id, vertrag)">
-                        <Feld v-model="vertrag" label="Zu welchem Vertrag?" required>
-                            <option value="" disabled>Bitte wählen</option>
-                            <option v-for="v in vertraege" :key="v.id" :value="v.id">{{ [v.name, v.anbieter].filter(Boolean).join(', ') }}</option>
-                        </Feld>
-                        <p class="klein gedaempft">Wer den Vertrag sieht, kann hier auch das Dokument ansehen.</p>
-                        <div class="reihe">
-                            <button class="knopf haupt" :disabled="laeuft">Verknüpfen</button>
-                            <button type="button" class="knopf" @click="zuordnen = null">Abbrechen</button>
-                        </div>
-                    </form>
-                    <div v-else class="reihe">
-                        <Link :href="`/vertraege/neu?dokument=${d.id}`" class="knopf" :aria-label="`Neuer Vertrag aus ${d.titel}`">Neuer Vertrag</Link>
-                        <button v-if="vertraege.length" type="button" class="knopf" :aria-label="`${d.titel} einem Vertrag zuordnen`" @click="oeffnen(d.id)">Zuordnen</button>
-                        <button v-if="!props.suche" type="button" class="knopf" :disabled="laeuft" :aria-label="`${d.titel} ist kein Vertrag`" @click="router.put(`/paperless/${d.id}/ausblenden`, {}, senden)">Kein Vertrag</button>
-                    </div>
+                    <Symbolknopf v-else name="mehr" :label="`${d.titel}: weitere Funktionen`" aria-haspopup="dialog" @click="oeffnen(d)" />
                 </div>
                 <p v-if="!dokumente.length" class="listenteil gedaempft">{{ leer }}</p>
                 <p v-if="weitere" class="listenteil gedaempft">{{ weitere }} weitere Dokumente. Mit der Suche findest du sie gezielt.</p>
             </section>
         </template>
+        <Blatt v-if="gewaehlt" :titel="gewaehlt.titel" @schliessen="gewaehlt = null">
+            <form v-if="zuordnen" class="stapel" @submit.prevent="verknuepfen(gewaehlt.id, vertrag)">
+                <Feld v-model="vertrag" label="Zu welchem Vertrag?" required>
+                    <option value="" disabled>Bitte wählen</option>
+                    <option v-for="v in vertraege" :key="v.id" :value="v.id">{{ [v.name, v.anbieter].filter(Boolean).join(', ') }}</option>
+                </Feld>
+                <p class="klein gedaempft">Wer den Vertrag sieht, kann hier auch das Dokument ansehen.</p>
+                <div class="reihe blattfuss">
+                    <button type="button" class="knopf" @click="zuordnen = false">Zurück</button>
+                    <button class="knopf haupt" :disabled="laeuft">Verknüpfen</button>
+                </div>
+            </form>
+            <div v-else class="funktionen">
+                <button v-if="ausgeblendete" type="button" :disabled="laeuft" @click="router.delete(`/paperless/${gewaehlt.id}/ausblenden`, senden)"><Symbol name="rueckgaengig" />Wieder anzeigen</button>
+                <template v-else>
+                    <Link :href="`/vertraege/neu?dokument=${gewaehlt.id}`"><Symbol name="neu" />Neuen Vertrag anlegen</Link>
+                    <button v-if="vertraege.length" type="button" @click="zuordnen = true"><Symbol name="vertraege" />Einem Vertrag zuordnen</button>
+                    <button v-if="!props.suche" type="button" :disabled="laeuft" @click="router.put(`/paperless/${gewaehlt.id}/ausblenden`, {}, senden)"><Symbol name="weg" />Ist kein Vertrag</button>
+                </template>
+            </div>
+        </Blatt>
     </div>
 </template>

@@ -215,6 +215,12 @@ class VertraegeTest extends TestCase
         $this->delete("/vertraege/{$id}");
         $this->delete("/vertraege/{$id}/endgueltig")->assertSessionHasNoErrors();
         $this->assertSame(0, Vertrag::withTrashed()->count());
+
+        // Aus einer Liste gelöscht, bleibt man dort. Die Seite des Vertrags selbst gibt es nicht mehr.
+        foreach (['/' => '/', '/vertraege/%d' => '/vertraege'] as $von => $nach) {
+            $id = $this->anlegen($this->kim);
+            $this->from(sprintf($von, $id))->delete("/vertraege/{$id}")->assertRedirect($nach);
+        }
     }
 
     public function test_vertraege_bleiben_wenn_eine_person_geht(): void

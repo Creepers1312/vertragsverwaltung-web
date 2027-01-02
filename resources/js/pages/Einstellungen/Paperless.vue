@@ -3,6 +3,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Feld from '../../Komponenten/Feld.vue';
 import Reiter from '../../Komponenten/Reiter.vue';
+import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 import Zeile from '../../Komponenten/Zeile.vue';
 
 const props = defineProps({ adresse: String, bekannt: Boolean, verbunden: Boolean, fehler: String, typen: Array, tags: Array, auswahl: Object, arten: Array });
@@ -32,8 +33,7 @@ const artenAnzahl = computed(() => Object.keys(props.auswahl.arten).length);
 <template>
     <Head title="Paperless" />
     <div class="schmal">
-        <h1>Einstellungen</h1>
-        <Reiter />
+        <Seitenkopf titel="Einstellungen"><template #unten><Reiter /></template></Seitenkopf>
         <p class="gedaempft">Mit Paperless-ngx verknüpfst du Verträge mit euren eingescannten Dokumenten. Neue Dokumente legt die Anwendung dort ab, vorhandene ändert oder löscht sie nicht.</p>
         <p v-if="fehler" class="fehler" role="alert">{{ fehler }}</p>
 
