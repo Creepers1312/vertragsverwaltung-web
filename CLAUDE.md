@@ -33,6 +33,9 @@
   drei Punkten in einem `Blatt`. Vor jedem Entfernen kommt eine `Rueckfrage`.
   Lange Formulare bekommen eine `aktionsleiste`. Was unten fest steht, rechnet seine Höhe in `--unten` ein.
 - Benachrichtigungen mit Zugangslink sind `ShouldBeEncrypted`; solche Adressen stehen nicht im Zugriffsprotokoll.
+- **E-Mails** beginnen immer mit `Mailversand::nachricht()`, nie mit `new MailMessage`, und ob Versand möglich ist, sagt `Mailversand::aktiv()`. Der
+  Mailserver steht in `maileinstellungen`, sonst in der `.env`. Sein Passwort nie an die Oberfläche geben.
+  Wer welche Erinnerung will, entscheidet `App\Support\Erinnerung`.
 - Eingegebene Texte in E-Mails immer über `App\Support\Mailtext::sicher()`, die Vorlage versteht Markdown.
 - Neue Einstellungen in `.env.example` und `docker-compose.yml` ergänzen; `deploy.sh` trägt sie bei Updates in die `.env` nach.
 - Vor dem Pull Request: `vendor/bin/pint`, `vendor/bin/phpunit`, `npm run build`, bei Änderungen an der Oberfläche der Browser-Test.

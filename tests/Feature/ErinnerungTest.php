@@ -6,6 +6,7 @@ use App\Models\Mandant;
 use App\Models\User;
 use App\Models\Vertrag;
 use App\Notifications\Vertragserinnerung;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -142,6 +143,43 @@ class ErinnerungTest extends TestCase
         $this->assertSame([0, 0], $this->lauf('2027-01-14'));
         $this->entscheiden($ort, ['aktion' => 'bestaetigt', 'endet_am' => '2027-03-31']);
         $this->assertSame([0, 0], $this->lauf('2027-03-20'));
+    }
+
+    public function test_kuendigungen_lassen_sich_einzeln_ausschalten(): void
+    {
+        $ort = $this->vertrag($this->kim, ['zustaendig_id' => $this->noa->mitgliedschaften()->sole()->id]);
+        $this->actingAs($this->noa)->put('/einstellungen/erinnerungen', ['kuendigung' => false])->assertSessionHasNoErrors();
+        $this->assertSame([60, 30, 7, 1], $this->noa->refresh()->erinnerung_tage);
+        $this->assertSame([0, 1], $this->lauf('2026-12-02'));
+        $this->entscheiden($ort, ['aktion' => 'kuendigen']);
+        $this->assertSame([0, 1], $this->lauf('2026-12-03'));
+        // Ab hier will Noa nichts mehr wissen, also springt Kim ein
+        $this->assertSame([1, 0], $this->lauf('2027-01-01'));
+        $this->entscheiden($ort, ['aktion' => 'verschickt', 'verschickt_am' => '2026-12-30']);
+        $this->assertSame([1, 0], $this->lauf('2027-01-13'));
+
+        // Umgekehrt: nur Kündigungen, keine Fristen
+        $this->put('/einstellungen/erinnerungen', ['tage' => [], 'kuendigung' => true])->assertSessionHasNoErrors();
+        $this->assertSame([0, 1], $this->lauf('2027-01-27'));
+    }
+
+    public function test_jede_person_waehlt_ihre_uhrzeit(): void
+    {
+        $this->vertrag($this->kim);
+        $this->actingAs($this->noa)->put('/einstellungen/erinnerungen', ['stunde' => 18])->assertSessionHasNoErrors();
+        $this->put('/einstellungen/erinnerungen', ['stunde' => 3])->assertSessionHasErrors('stunde');
+        $ergebnis = [];
+        foreach (range(6, 21) as $stunde) {
+            $this->travelTo(CarbonImmutable::parse("2026-12-10 {$stunde}:00", config('app.anzeige_zeitzone')));
+            Notification::fake();
+            $this->artisan('app:erinnern')->assertSuccessful();
+            foreach ([$this->kim, $this->noa] as $wer) {
+                if (Notification::sent($wer, Vertragserinnerung::class)->isNotEmpty()) {
+                    $ergebnis[$wer->name][] = $stunde;
+                }
+            }
+        }
+        $this->assertSame(['Kim' => [7], 'Noa' => [18]], $ergebnis);
     }
 
     public function test_papierkorb_und_entzogener_zugang(): void

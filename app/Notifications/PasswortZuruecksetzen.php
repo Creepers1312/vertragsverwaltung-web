@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Support\Mailtext;
+use App\Support\Mailversand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -27,7 +28,7 @@ class PasswortZuruecksetzen extends Notification implements ShouldBeEncrypted, S
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        return Mailversand::nachricht()
             ->subject('Neues Passwort festlegen')
             ->greeting('Hallo '.Mailtext::sicher($notifiable->name).'!')
             ->line('Über diesen Link legst du ein neues Passwort fest.')

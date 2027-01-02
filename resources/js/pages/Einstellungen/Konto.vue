@@ -5,13 +5,10 @@ import Reiter from '../../Komponenten/Reiter.vue';
 import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 import Zeile from '../../Komponenten/Zeile.vue';
 
-const props = defineProps({ erinnerungTage: Array, stufen: Array, faktor: Object, mailAktiv: Boolean });
+defineProps({ faktor: Object });
 const page = usePage();
 const behalten = { preserveScroll: true };
 const profil = useForm({ name: page.props.ich.name });
-const erinnerungen = useForm({ tage: [...props.erinnerungTage] });
-const tageText = (n) => (n === 1 ? '1 Tag' : `${n} Tage`);
-const tageSpeichern = (schliessen) => erinnerungen.put('/einstellungen/erinnerungen', { ...behalten, onSuccess: () => { erinnerungen.defaults(); schliessen(); } });
 const passwort = useForm({ aktuell: '', password: '', password_confirmation: '' });
 const faktorForm = useForm({ aktuell: '' });
 const darstellungen = { dunkel: 'Dunkel', hell: 'Hell', system: 'Wie im Gerät' };
@@ -73,25 +70,6 @@ const passwortSpeichern = (schliessen) => passwort.put('/einstellungen/passwort'
                             <button class="knopf haupt" :disabled="faktorForm.processing">{{ faktor ? 'Neue Ersatzcodes' : 'Weiter' }}</button>
                             <button v-if="faktor" type="button" class="knopf gefahr" :disabled="faktorForm.processing" @click="faktorForm.delete('/einstellungen/zweiter-faktor', { ...behalten, onSuccess: () => abbrechen(faktorForm, schliessen) })">Ausschalten</button>
                             <button type="button" class="knopf" @click="abbrechen(faktorForm, schliessen)">Abbrechen</button>
-                        </div>
-                    </form>
-                </template>
-            </Zeile>
-            <Zeile titel="Erinnerungen per E-Mail" hilfe="Für deine privaten Verträge und die, um die du dich kümmerst. Ist niemand zuständig, bekommen sie alle.">
-                <template v-if="erinnerungTage.length">{{ erinnerungTage.map(tageText).join(', ') }} vor einer Frist</template>
-                <template v-else>Ausgeschaltet</template>
-                <div v-if="!mailAktiv" class="klein fehler">Es ist kein Mailserver eingestellt, deshalb kommt nichts an.</div>
-                <template #formular="{ schliessen }">
-                    <form class="stapel" @submit.prevent="tageSpeichern(schliessen)">
-                        <fieldset class="haekchen">
-                            <legend class="klein gedaempft">Vor einer Frist erinnern. Ohne Auswahl bekommst du keine E-Mails.</legend>
-                            <label v-for="n in stufen" :key="n" class="haken"><input v-model="erinnerungen.tage" type="checkbox" :value="n" />{{ tageText(n) }}</label>
-                        </fieldset>
-                        <p class="klein gedaempft">Fehlt nach dem Verschicken einer Kündigung die Bestätigung, erinnern wir alle zwei Wochen.</p>
-                        <p v-if="Object.keys(erinnerungen.errors).length" class="fehler">Diese Auswahl gibt es nicht.</p>
-                        <div class="reihe">
-                            <button class="knopf haupt" :disabled="erinnerungen.processing">Speichern</button>
-                            <button type="button" class="knopf" @click="abbrechen(erinnerungen, schliessen)">Abbrechen</button>
                         </div>
                     </form>
                 </template>

@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Einladung;
 use App\Support\Mailtext;
+use App\Support\Mailversand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -30,7 +31,7 @@ class EinladungGesendet extends Notification implements ShouldBeEncrypted, Shoul
     {
         [$haushalt, $von] = [Mailtext::sicher($this->haushalt), Mailtext::sicher($this->von)];
 
-        return (new MailMessage)
+        return Mailversand::nachricht()
             ->subject("Einladung: {$haushalt}")
             ->greeting('Hallo!')
             ->line("{$von} lädt dich ein, die Verträge von „{$haushalt}“ gemeinsam im Blick zu behalten.")
