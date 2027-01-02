@@ -30,6 +30,7 @@ const formen = {
     neu: 'M12 5v14M5 12h14',
     zurueck: 'M15 5l-7 7 7 7',
     weg: 'M7 7l10 10M17 7L7 17',
+    bild: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 4M15.500 9v.1',
     vertrag: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
 };
 </script>

@@ -90,6 +90,10 @@ für Excel oder LibreOffice herunter.
 **Objekt** sagt, wofür ein Vertrag da ist, zum Beispiel „Auto“ für Versicherung, Leasing und Schutzbrief. Du trägst es beim Vertrag ein und
 filterst danach unter **Verträge**. Objekte aus privaten Verträgen sehen andere nicht.
 
+**Icons** gibst du einem Vertrag beim Bearbeiten, zum Beispiel das Logo des Anbieters. Ein Icon lässt sich bei beliebig vielen Verträgen
+verwenden. Anlegen, ändern und löschen kannst du sie unter **Verträge → drei Punkte → Icons verwalten**. Sie gelten für den ganzen Haushalt
+und sind in den Sicherungen enthalten.
+
 **Private Verträge** sieht in der Anwendung nur die Person, die sie angelegt hat. Wer den Server betreibt, kann technisch
 trotzdem auf die Datenbank zugreifen.
 

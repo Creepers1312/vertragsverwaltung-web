@@ -248,6 +248,60 @@ const totp = (schluessel, versatz = 0) => {
     await kim.getByRole('button', { name: 'Wiederherstellen' }).click();
     await kim.getByText('Der Vertrag ist wieder da.').waitFor();
 
+    // Icon beim Bearbeiten anlegen, am Smartphone noch einmal verwenden, dann ändern und löschen
+    const logo = (farbe) => ({ name: 'Musterlogo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40"><rect width="60" height="40" fill="${farbe}"/></svg>`) });
+    const geladen = async (ort, was) => {
+        await ort.waitFor();
+        assert.ok(await ort.evaluate((b) => b.decode().then(() => b.naturalWidth === 128)), `${was} wird nicht angezeigt`);
+    };
+    await kim.getByRole('link', { name: 'Privathaftpflicht bearbeiten' }).click();
+    await kim.getByLabel('Anbieter').fill('Musterversicherung AG');
+    await kim.getByRole('button', { name: 'Icon ändern' }).click();
+    await kim.getByRole('button', { name: 'Neues Icon' }).click();
+    await kim.getByLabel('Bild', { exact: true }).setInputFiles({ name: 'kaputt.png', mimeType: 'image/png', buffer: Buffer.from('kein Bild') });
+    await kim.getByText('Dieses Bild lässt sich nicht verwenden.').waitFor();
+    await kim.getByLabel('Bild', { exact: true }).setInputFiles(logo('#3355aa'));
+    await geladen(kim.getByRole('img', { name: 'Vorschau' }), 'Die Vorschau');
+    const iconfenster = kim.getByRole('dialog');
+    assert.equal(await iconfenster.getByLabel('Name').inputValue(), 'Musterlogo');
+    await bild(kim, 'icon-neu');
+    await iconfenster.getByRole('button', { name: 'Speichern' }).click();
+    await iconfenster.waitFor({ state: 'detached' });
+    await kim.locator('.iconwahl').getByText('Musterlogo').waitFor();
+    assert.equal(await kim.getByLabel('Anbieter').inputValue(), 'Musterversicherung AG', 'Eingaben bleiben beim Anlegen eines Icons erhalten');
+    await bild(kim, 'icon-formular');
+    await kim.getByRole('button', { name: 'Speichern' }).click();
+    await geladen(kim.locator('.seitenkopf img.icon'), 'Das Icon am Vertrag');
+    await bild(kim, 'icon-vertrag');
+    await noa.goto(`${privat}/bearbeiten`);
+    await noa.getByRole('button', { name: 'Icon ändern' }).click();
+    await bild(noa, 'mobil-iconwahl');
+    await noa.getByRole('button', { name: 'Musterlogo' }).click();
+    await noa.getByRole('button', { name: 'Speichern' }).click();
+    await noa.locator('.seitenkopf img.icon').waitFor();
+    await noa.getByRole('link', { name: 'Verträge', exact: true }).click();
+    await noa.locator('.vertrag img.icon').nth(1).waitFor();
+    await bild(noa, 'mobil-icons-liste');
+    await noa.getByRole('button', { name: 'Weitere Funktionen', exact: true }).click();
+    await noa.getByRole('link', { name: 'Icons verwalten' }).click();
+    await noa.getByText('Geschenk, Privathaftpflicht').waitFor();
+    await bild(noa, 'mobil-icons');
+    assert.ok((await noa.evaluate(() => document.documentElement.scrollWidth)) <= 390, 'Icons sind auf dem Smartphone zu breit');
+    await kim.goto(`${basis}/vertraege/icons`);
+    await kim.getByText('Privathaftpflicht', { exact: true }).waitFor();
+    await kim.getByRole('button', { name: 'Musterlogo bearbeiten' }).click();
+    await kim.getByLabel('Bild', { exact: true }).setInputFiles(logo('#aa3355'));
+    await kim.getByLabel('Name', { exact: true }).fill('Musterversicherung');
+    await kim.getByRole('button', { name: 'Speichern' }).click();
+    await kim.getByRole('dialog').waitFor({ state: 'detached' });
+    await geladen(kim.locator('.person img.icon'), 'Das neue Icon');
+    await bild(kim, 'icons');
+    await kim.getByRole('button', { name: 'Musterversicherung löschen' }).click();
+    await kim.getByRole('button', { name: 'Löschen', exact: true }).click();
+    await kim.getByText('Noch keine Icons.').waitFor();
+    await kim.getByRole('link', { name: 'Alle Verträge' }).click();
+    await kim.getByRole('link', { name: 'Privathaftpflicht', exact: true }).click();
+
     // Kündigung von der Entscheidung bis zur Bestätigung. Das Laufzeitende liegt immer 60 Tage nach heute.
     const tag = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
     await kim.getByRole('link', { name: 'Privathaftpflicht bearbeiten' }).click();

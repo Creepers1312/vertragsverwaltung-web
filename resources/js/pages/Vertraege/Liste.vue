@@ -88,7 +88,7 @@ const treffer = computed(() => {
     <Seitenkopf titel="Verträge">
         <div class="reihe">
             <NeuerVertrag />
-            <Symbolknopf v-if="paperless || papierkorb || vertraege.length" name="mehr" label="Weitere Funktionen" aria-haspopup="dialog" @click="mehr = true" />
+            <Symbolknopf name="mehr" label="Weitere Funktionen" aria-haspopup="dialog" @click="mehr = true" />
         </div>
         <template v-if="vertraege.length" #unten>
             <div class="filterleiste">
@@ -155,6 +155,7 @@ const treffer = computed(() => {
     <Blatt v-if="mehr" titel="Verträge" @schliessen="mehr = false">
         <div class="funktionen">
             <Link v-if="paperless" href="/vertraege/dokumente"><Symbol name="vertrag" />Dokumente aus Paperless</Link>
+            <Link href="/vertraege/icons"><Symbol name="bild" />Icons verwalten</Link>
             <a v-if="vertraege.length" href="/vertraege/tabelle" download @click="mehr = false"><Symbol name="herunterladen" />Alle als Tabelle herunterladen</a>
             <Link v-if="papierkorb" href="/vertraege/papierkorb"><Symbol name="loeschen" />Papierkorb ({{ papierkorb }})</Link>
         </div>

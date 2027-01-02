@@ -35,6 +35,11 @@ class Mandant extends Model
         return $this->hasMany(Vertrag::class);
     }
 
+    public function icons(): HasMany
+    {
+        return $this->hasMany(Icon::class);
+    }
+
     public function einladungen(): HasMany
     {
         return $this->hasMany(Einladung::class);

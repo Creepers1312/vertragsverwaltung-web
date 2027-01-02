@@ -7,6 +7,7 @@ use App\Http\Controllers\EinladungController;
 use App\Http\Controllers\EntscheidungController;
 use App\Http\Controllers\ErweitertController;
 use App\Http\Controllers\HochladenController;
+use App\Http\Controllers\IconController;
 use App\Http\Controllers\KontoController;
 use App\Http\Controllers\KostenController;
 use App\Http\Controllers\MailserverController;
@@ -45,6 +46,13 @@ Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use (
     Route::post('/vertraege', [VertragController::class, 'anlegen']);
     Route::get('/vertraege/dokumente', [DokumentController::class, 'finden'])->name('dokumente');
     Route::get('/vertraege/papierkorb', [VertragController::class, 'papierkorb']);
+    Route::get('/vertraege/icons', [IconController::class, 'index']);
+    Route::post('/vertraege/icons', [IconController::class, 'anlegen']);
+    Route::prefix('/vertraege/icons/{icon}')->where(['icon' => $id])->group(function () {
+        Route::put('/', [IconController::class, 'speichern']);
+        Route::delete('/', [IconController::class, 'loeschen']);
+        Route::get('/bild', [IconController::class, 'bild']);
+    });
     Route::prefix('/vertraege/{vertrag}')->where(['vertrag' => $id])->group(function () {
         Route::get('/', [VertragController::class, 'zeigen'])->name('vertrag');
         Route::get('/bearbeiten', [VertragController::class, 'bearbeiten']);

@@ -18,6 +18,8 @@
   einer anderen Person nutzt allein die Vorschau eines verknüpften Dokuments. Neue Dateien gibt `HochladenController` direkt weiter,
   `DokumentAbholen` holt die Nummer nach. Vorhandene Dokumente nie ändern oder löschen, Schlüssel nie
   an die Oberfläche oder ins Protokoll geben. Jede Seite muss auch funktionieren, wenn Paperless-ngx fehlt oder ausfällt.
+- **Icons** gehören dem Haushalt und liegen als kleines PNG in der Datenbank. Verkleinern und umwandeln macht der Browser (`Iconformular`),
+  der Server nimmt nur PNG bis 128 px an. Wo ein Icon benutzt wird, nur über `$ich->vertraege()` zeigen.
 - **Protokoll** nur über `App\Support\Protokoll`, nie mit Angaben zu Verträgen, eingegebenen Adressen oder Meldungstexten von Fehlern, denn Verwalter lesen mit.
 - **Sicherungen:** Die Anwendung sieht den Ordner nicht. Sie stellt Aufträge in `sicherungsauftraege`, ausführen darf sie nur `docker/sichern.sh`.
   Sicherungen und Einträge ohne Mandant gehören zum Haushalt mit `$mandant->betreibt()`.

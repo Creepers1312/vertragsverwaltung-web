@@ -38,7 +38,7 @@ const angaben = computed(() =>
 <template>
     <Head :title="vertrag.name" />
     <div class="schmal">
-        <Seitenkopf :titel="vertrag.name" :hilfe="[vertrag.anbieter, vertrag.artTitel].filter(Boolean).join(' · ')" zurueck="/vertraege" zurueck-text="Alle Verträge">
+        <Seitenkopf :titel="vertrag.name" :hilfe="[vertrag.anbieter, vertrag.artTitel].filter(Boolean).join(' · ')" zurueck="/vertraege" zurueck-text="Alle Verträge" :icon="vertrag.icon ?? undefined">
             <VertragAktionen :v="vertrag" />
         </Seitenkopf>
 
