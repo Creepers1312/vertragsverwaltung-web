@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AnmeldungController;
+use App\Http\Controllers\BenachrichtigungenController;
 use App\Http\Controllers\DokumentController;
 use App\Http\Controllers\EinladungController;
 use App\Http\Controllers\EmailController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\EntscheidungController;
 use App\Http\Controllers\ErweitertController;
 use App\Http\Controllers\GeraetController;
 use App\Http\Controllers\HochladenController;
+use App\Http\Controllers\IconController;
 use App\Http\Controllers\KontoController;
 use App\Http\Controllers\KostenController;
 use App\Http\Controllers\PaperlessController;
@@ -49,6 +51,13 @@ Route::middleware(['auth', 'auth.session', 'geraet', 'haushalt'])->group(functio
     Route::post('/vertraege', [VertragController::class, 'anlegen']);
     Route::get('/vertraege/dokumente', [DokumentController::class, 'finden'])->name('dokumente');
     Route::get('/vertraege/papierkorb', [VertragController::class, 'papierkorb']);
+    Route::get('/vertraege/icons', [IconController::class, 'index']);
+    Route::post('/vertraege/icons', [IconController::class, 'anlegen']);
+    Route::prefix('/vertraege/icons/{icon}')->where(['icon' => $id])->group(function () {
+        Route::put('/', [IconController::class, 'speichern']);
+        Route::delete('/', [IconController::class, 'loeschen']);
+        Route::get('/bild', [IconController::class, 'bild']);
+    });
     Route::prefix('/vertraege/{vertrag}')->where(['vertrag' => $id])->group(function () {
         Route::get('/', [VertragController::class, 'zeigen'])->name('vertrag');
         Route::get('/bearbeiten', [VertragController::class, 'bearbeiten']);
@@ -91,7 +100,8 @@ Route::middleware(['auth', 'auth.session', 'geraet', 'haushalt'])->group(functio
         Route::post('/einstellungen/zweiter-faktor/ersatzcodes', [ZweiterFaktorController::class, 'ersatzcodes']);
         Route::delete('/einstellungen/zweiter-faktor', [ZweiterFaktorController::class, 'ausschalten']);
     });
-    Route::put('/einstellungen/erinnerungen', [KontoController::class, 'erinnerungen']);
+    Route::get('/einstellungen/benachrichtigungen', [BenachrichtigungenController::class, 'zeigen']);
+    Route::put('/einstellungen/erinnerungen', [BenachrichtigungenController::class, 'erinnerungen']);
     Route::put('/einstellungen/darstellung', [KontoController::class, 'darstellung']);
 
     Route::middleware('verwalter')->group(function () use ($id) {
@@ -100,6 +110,11 @@ Route::middleware(['auth', 'auth.session', 'geraet', 'haushalt'])->group(functio
             Route::post('/einstellungen/sicherungen', [ErweitertController::class, 'sichern']);
             Route::delete('/einstellungen/sicherungen', [ErweitertController::class, 'loeschen']);
             Route::put('/einstellungen/sicherungen/aufbewahrung', [ErweitertController::class, 'aufbewahrung']);
+        });
+        Route::middleware('throttle:mailserver')->group(function () {
+            Route::put('/einstellungen/mailserver', [BenachrichtigungenController::class, 'mailserver']);
+            Route::delete('/einstellungen/mailserver', [BenachrichtigungenController::class, 'verwerfen']);
+            Route::post('/einstellungen/mailserver/test', [BenachrichtigungenController::class, 'testen']);
         });
         Route::put('/einstellungen/paperless/adresse', [PaperlessController::class, 'adresse']);
         Route::put('/einstellungen/paperless/erkennung', [PaperlessController::class, 'erkennung']);

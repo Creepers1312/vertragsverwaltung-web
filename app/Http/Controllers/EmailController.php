@@ -6,6 +6,7 @@ use App\Enums\Bereich;
 use App\Models\User;
 use App\Notifications\EmailBestaetigen;
 use App\Notifications\EmailGeaendert;
+use App\Support\Mailversand;
 use App\Support\Protokoll;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -35,7 +36,7 @@ class EmailController extends Controller
         }
 
         // Ohne Mailserver käme der Link nie an
-        if (config('mail.default') === 'log') {
+        if (! Mailversand::aktiv()) {
             $this->uebernehmen($user, $neu);
 
             return back()->with('meldung', 'Deine neue Adresse ist gespeichert.');

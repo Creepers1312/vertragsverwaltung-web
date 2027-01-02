@@ -27,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo('/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Nach einer falschen Eingabe nicht in der Sitzung ablegen
+        $exceptions->dontFlash(['aktuell', 'passwort', 'schluessel']);
         // Zusätzlich zum Protokoll auf dem Server
         $exceptions->report(function (Throwable $e): void {
             Protokoll::fehler($e);

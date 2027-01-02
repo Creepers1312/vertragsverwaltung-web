@@ -28,7 +28,7 @@ verschlüsselte Angaben nicht mehr lesbar sind.
 | Befehl | Wirkung |
 | --- | --- |
 | `./deploy.sh` | Update: Sicherung, neuer Code, neu bauen, Datenbank anpassen, starten |
-| `./deploy.sh config` | Port, Adresse, Reverse Proxy und Mailserver ändern |
+| `./deploy.sh config` | Port, Adresse und Reverse Proxy ändern |
 | `./deploy.sh backup` | Datenbank jetzt sichern (Ordner `backups`) |
 | `./deploy.sh restore DATEI` | Sicherung zurückspielen, der aktuelle Stand wird vorher gesichert |
 | `./deploy.sh zugang E-MAIL` | Link für ein neues Passwort anzeigen, wenn keine E-Mail ankommt |
@@ -76,9 +76,13 @@ ist eine Hilfe und keine Rechtsberatung, maßgeblich ist der Vertrag. Sonderkün
 fest, wann du sie verschickt hast und ob der Anbieter sie bestätigt hat.
 
 **Erinnerungen** kommen einmal am Tag ab 7 Uhr als eine gesammelte E-Mail, voreingestellt 60, 30, 7 und 1 Tag vor einer Frist.
-Jede Person ändert das unter **Einstellungen**. Fehlt nach einer verschickten Kündigung die Bestätigung, erinnert die Anwendung
-alle zwei Wochen. War der Server aus, holt sie die Prüfung nach. Nötig ist ein Mailserver (`./deploy.sh config`, danach
-`./deploy.sh mail-test E-MAIL`).
+Fehlt nach einer verschickten Kündigung die Bestätigung, erinnert die Anwendung alle zwei Wochen. Jede Person wählt unter
+**Einstellungen → Benachrichtigungen** selbst, welche E-Mails sie bekommt und ab wie viel Uhr. War der Server aus, holt die
+Anwendung die Prüfung nach. Nötig ist ein Mailserver.
+
+**Mailserver:** Ein Verwalter trägt ihn unter **Einstellungen → Benachrichtigungen** ein und schickt sich dort eine Test-E-Mail. Die
+Angaben nennt dir dein E-Mail-Anbieter, das Passwort wird verschlüsselt gespeichert. Bei mehreren Haushalten kann das nur der zuerst
+eingerichtete. Bis dahin gilt, was bei `./deploy.sh config` angegeben wurde. Danach hat die Einstellung in der Anwendung Vorrang.
 
 **Kosten** zeigt den Monatsschnitt je Vertragsart und die voraussichtlichen Zahlungen der nächsten zwölf Monate. Den Zahlungsmonat
 schätzt die Anwendung aus dem Vertragsbeginn. Unter **Verträge** lädst du alle Verträge, die du sehen darfst, als Tabelle (CSV)
@@ -86,6 +90,10 @@ für Excel oder LibreOffice herunter.
 
 **Objekt** sagt, wofür ein Vertrag da ist, zum Beispiel „Auto“ für Versicherung, Leasing und Schutzbrief. Du trägst es beim Vertrag ein und
 filterst danach unter **Verträge**. Objekte aus privaten Verträgen sehen andere nicht.
+
+**Icons** gibst du einem Vertrag beim Bearbeiten, zum Beispiel das Logo des Anbieters. Ein Icon lässt sich bei beliebig vielen Verträgen
+verwenden. Anlegen, ändern und löschen kannst du sie unter **Verträge → drei Punkte → Icons verwalten**. Sie gelten für den ganzen Haushalt
+und sind in den Sicherungen enthalten.
 
 **Private Verträge** sieht in der Anwendung nur die Person, die sie angelegt hat. Wer den Server betreibt, kann technisch
 trotzdem auf die Datenbank zugreifen.

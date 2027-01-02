@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Support\Mailtext;
+use App\Support\Mailversand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -30,7 +31,7 @@ class Vertragserinnerung extends Notification implements ShouldBeEncrypted, Shou
     {
         $einer = count($this->vertraege) === 1;
         $erster = $this->vertraege[0];
-        $mail = (new MailMessage)
+        $mail = Mailversand::nachricht()
             ->subject($einer ? Mailtext::sicher($erster['name']).': '.$erster['titel'] : count($this->vertraege).' Verträge brauchen deine Aufmerksamkeit')
             ->greeting('Hallo '.Mailtext::sicher($this->anrede).'!');
 
@@ -40,7 +41,7 @@ class Vertragserinnerung extends Notification implements ShouldBeEncrypted, Shou
 
         return $mail
             ->action($einer ? 'Vertrag öffnen' : 'Übersicht öffnen', $einer ? route('vertrag', $erster['id']) : route('uebersicht'))
-            ->line('Wann du erinnert wirst, stellst du in der Anwendung unter Einstellungen ein.')
+            ->line('Wann du erinnert wirst, stellst du in der Anwendung unter Einstellungen → Benachrichtigungen ein.')
             ->salutation(config('app.name'));
     }
 }

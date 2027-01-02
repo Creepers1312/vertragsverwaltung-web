@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Notifications\EmailBestaetigen;
 use App\Notifications\EmailGeaendert;
 use App\Support\Geraete;
+use App\Support\Mailversand;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
@@ -126,6 +127,17 @@ class KontoTest extends TestCase
         config(['mail.default' => 'log']);
         $this->actingAs($this->kim)->put('/einstellungen/email', ['email' => 'neu@example.test', 'aktuell' => 'password'])->assertSessionHasNoErrors();
         $this->assertSame('neu@example.test', $this->kim->refresh()->email);
+    }
+
+    public function test_mailserver_aus_der_anwendung_gilt(): void
+    {
+        config(['mail.default' => 'log']);
+        Mailversand::speichern(['host' => 'mail.example.test', 'port' => 587, 'verschluesselung' => 'starttls', 'benutzer' => null, 'absender' => 'vertraege@example.test', 'absendername' => 'Muster'], null);
+        $this->actingAs($this->kim)->put('/einstellungen/email', ['email' => 'neu@example.test', 'aktuell' => 'password'])->assertSessionHasNoErrors();
+        $this->assertSame('kim@example.test', $this->kim->refresh()->email);
+        foreach ([new EmailBestaetigen('Kim', 'https://example.test'), new EmailGeaendert('Kim')] as $n) {
+            $this->assertSame(['vertraege@example.test', 'Muster'], $n->toMail(new AnonymousNotifiable)->from);
+        }
     }
 
     public function test_geraete_ansehen_und_einzeln_abmelden(): void

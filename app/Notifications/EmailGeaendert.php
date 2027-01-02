@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Support\Mailtext;
+use App\Support\Mailversand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -26,7 +27,7 @@ class EmailGeaendert extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        return Mailversand::nachricht()
             ->subject('Deine E-Mail-Adresse wurde geändert')
             ->greeting('Hallo '.Mailtext::sicher($this->name).'!')
             ->line('Für dein Konto gilt ab jetzt eine andere E-Mail-Adresse. An diese hier schreiben wir nicht mehr.')

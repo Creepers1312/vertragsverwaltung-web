@@ -4,7 +4,8 @@ import { mobil } from '../mobil';
 
 const page = usePage();
 const reiter = [
-    { ziel: '/einstellungen', text: 'Mein Konto' },
+    { ziel: '/einstellungen', text: 'Mein Konto', kurz: 'Konto' },
+    { ziel: '/einstellungen/benachrichtigungen', text: 'Benachrichtigungen', kurz: 'E-Mails' },
     { ziel: '/einstellungen/haushalt', text: 'Haushalt und Personen', kurz: 'Haushalt' },
     { ziel: '/einstellungen/paperless', text: 'Paperless' },
     // Sicherungen und Protokoll

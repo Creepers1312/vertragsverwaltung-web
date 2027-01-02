@@ -2,9 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Support\Mailversand;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Mail;
-use Throwable;
 
 class MailTest extends Command
 {
@@ -14,15 +13,14 @@ class MailTest extends Command
 
     public function handle(): int
     {
-        if (config('mail.default') === 'log') {
-            $this->error('Es ist kein Mailserver eingestellt (MAIL_HOST in der .env).');
+        if (! Mailversand::aktiv()) {
+            $this->error('Es ist kein Mailserver eingestellt (in der Anwendung unter Einstellungen → Benachrichtigungen).');
 
             return self::FAILURE;
         }
-        try {
-            Mail::raw('Der Mailversand der Vertragsverwaltung funktioniert.', fn ($m) => $m->to($this->argument('email'))->subject('Testmail'));
-        } catch (Throwable $e) {
-            $this->error('Senden fehlgeschlagen: '.$e->getMessage());
+        if ($fehler = Mailversand::testen($this->argument('email'))) {
+            $this->error($fehler['ursache']);
+            $this->line($fehler['meldung']);
 
             return self::FAILURE;
         }

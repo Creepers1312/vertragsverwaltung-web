@@ -42,6 +42,7 @@ class VertragRequest extends FormRequest
             'dokument' => 'nullable|integer|min:1',
             'privat' => 'required|boolean',
             'zustaendig_id' => ['nullable', 'integer', Rule::in(app(Mitgliedschaft::class)->mandant->mitgliedschaften()->pluck('id'))],
+            'icon_id' => ['nullable', 'integer', Rule::in(app(Mitgliedschaft::class)->mandant->icons()->pluck('id'))],
             'beginn' => $datum,
             'laufzeit_monate' => 'nullable|integer|between:0,600',
             'laufzeit_ende' => $datum,

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Support\Mailtext;
+use App\Support\Mailversand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -29,7 +30,7 @@ class EmailBestaetigen extends Notification implements ShouldBeEncrypted, Should
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        return Mailversand::nachricht()
             ->subject('Neue E-Mail-Adresse bestätigen')
             ->greeting('Hallo '.Mailtext::sicher($this->name).'!')
             ->line('Mit dieser Adresse möchtest du dich künftig anmelden. Bitte bestätige, dass sie dir gehört.')
