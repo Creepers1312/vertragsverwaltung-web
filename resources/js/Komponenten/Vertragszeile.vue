@@ -9,7 +9,7 @@ defineProps({ v: { type: Object, required: true } });
 
 <template>
     <div class="vertrag">
-        <span class="symbolfeld"><Symbol :name="v.art" /></span>
+        <span class="symbolfeld"><img v-if="v.icon" :src="v.icon" alt="" class="icon" /><Symbol v-else :name="v.art" /></span>
         <div>
             <!-- Der Link deckt die ganze Zeile ab, die Symbole liegen darüber -->
             <Link :href="`/vertraege/${v.id}`" class="ganzezeilelink">{{ v.name }}</Link> <span v-if="v.privat" class="marke">Privat</span>

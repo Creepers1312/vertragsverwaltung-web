@@ -2,12 +2,13 @@
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import Feld from '../../Komponenten/Feld.vue';
+import Iconwahl from '../../Komponenten/Iconwahl.vue';
 import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 import Symbol from '../../Komponenten/Symbol.vue';
 
-const props = defineProps({ vertrag: Object, dokument: Object, arten: Array, objekte: Array, personen: Array });
+const props = defineProps({ vertrag: Object, dokument: Object, arten: Array, icons: Array, objekte: Array, personen: Array });
 const leer = {
-    name: '', art: '', objekt: '', anbieter: '', vertragsnummer: '', kundennummer: '', notizen: '', privat: false, zustaendig_id: null,
+    name: '', art: '', objekt: '', anbieter: '', vertragsnummer: '', kundennummer: '', notizen: '', privat: false, zustaendig_id: null, icon_id: null,
     beginn: '', laufzeit_monate: '', laufzeit_ende: '', danach: '', verlaengerung_monate: '', frist_wert: '', frist_einheit: 'monate', stichtag: 'tag',
     betrag: '', zahlung_monate: 1, dokument: null,
 };
@@ -75,6 +76,7 @@ const speichern = () => form[id ? 'put' : 'post'](id ? `/vertraege/${id}` : '/ve
                             <option :value="0">einmalig</option>
                         </Feld>
                     </div>
+                    <Iconwahl v-model="form.icon_id" :icons="icons" :art="form.art" :fehler="form.errors.icon_id" />
                     <div class="paar breit">
                         <Feld v-if="objekte.length" v-model="objektwahl" label="Objekt" hilfe="Wofür der Vertrag da ist. Freiwillig." :fehler="neuesObjekt ? undefined : form.errors.objekt">
                             <option value="">Kein Objekt</option>

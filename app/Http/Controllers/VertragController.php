@@ -105,7 +105,7 @@ class VertragController extends Controller
 
     public function zeigen(Mitgliedschaft $ich, int $vertrag): Response
     {
-        $v = $ich->vertraege()->with(['zustaendig.user', 'dokumente' => fn ($q) => $q->orderByDesc('datum')->orderByDesc('id'), 'verlauf' => fn ($q) => $q->latest('id')->with('user')])->findOrFail($vertrag);
+        $v = $ich->vertraege()->with(['zustaendig.user', 'icon', 'dokumente' => fn ($q) => $q->orderByDesc('datum')->orderByDesc('id'), 'verlauf' => fn ($q) => $q->latest('id')->with('user')])->findOrFail($vertrag);
 
         return Inertia::render('Vertraege/Zeigen', [
             'vertrag' => $this->zeile($v) + [
@@ -131,7 +131,7 @@ class VertragController extends Controller
 
         return Inertia::render('Vertraege/Formular', $this->auswahl($ich) + [
             'vertrag' => [
-                ...$v->only('id', 'name', 'art', 'objekt', 'anbieter', 'vertragsnummer', 'kundennummer', 'notizen', 'privat', 'zustaendig_id',
+                ...$v->only('id', 'name', 'art', 'objekt', 'anbieter', 'vertragsnummer', 'kundennummer', 'notizen', 'privat', 'zustaendig_id', 'icon_id',
                     'laufzeit_monate', 'danach', 'verlaengerung_monate', 'frist_wert', 'frist_einheit', 'stichtag', 'zahlung_monate'),
                 'beginn' => $v->beginn?->toDateString(),
                 'laufzeit_ende' => $v->laufzeit_ende?->toDateString(),
@@ -219,7 +219,7 @@ class VertragController extends Controller
     /** Alle sichtbaren Verträge, dringendste zuerst, ohne Datum am Ende */
     private function liste(Mitgliedschaft $ich): Collection
     {
-        return $ich->vertraege()->with('zustaendig.user')->withExists('dokumente')->orderBy('name')->get()
+        return $ich->vertraege()->with(['zustaendig.user', 'icon'])->withExists('dokumente')->orderBy('name')->get()
             ->map(fn (Vertrag $v) => $this->zeile($v) + ['ohneDokument' => ! $v->dokumente_exists, 'ohneBetrag' => $v->betrag_cent === null])
             ->sortBy(fn ($v) => $v['tage'] ?? PHP_INT_MAX)->values()->toBase();
     }
@@ -231,7 +231,7 @@ class VertragController extends Controller
 
         return [
             'id' => $v->id, 'name' => $v->name, 'anbieter' => $v->anbieter, 'art' => $v->art->value, 'artTitel' => $v->art->titel(), 'objekt' => $v->objekt,
-            'privat' => $v->privat, 'zustaendig' => $v->zustaendig?->user->name,
+            'icon' => $v->icon?->adresse(), 'privat' => $v->privat, 'zustaendig' => $v->zustaendig?->user->name,
             'monat' => $monat === null ? null : Anzeige::euro((int) round($monat)), 'monatCent' => $monat ?? 0,
             'stand' => $v->stand->value, 'unvollstaendig' => $v->frist()->art === Frist::FEHLT,
             'titel' => $lage->titel, 'folge' => $lage->folge, 'status' => $lage->status, 'farbe' => $lage->farbe,
@@ -246,7 +246,7 @@ class VertragController extends Controller
     {
         $namen = [
             'name' => 'Name', 'art' => 'Vertragsart', 'objekt' => 'Objekt', 'anbieter' => 'Anbieter', 'vertragsnummer' => 'Vertragsnummer', 'kundennummer' => 'Kundennummer',
-            'notizen' => 'Notizen', 'privat' => 'Sichtbarkeit', 'zustaendig_id' => 'Zuständigkeit', 'beginn' => 'Vertragsbeginn',
+            'notizen' => 'Notizen', 'privat' => 'Sichtbarkeit', 'zustaendig_id' => 'Zuständigkeit', 'icon_id' => 'Icon', 'beginn' => 'Vertragsbeginn',
             'laufzeit_monate' => 'Mindestlaufzeit', 'laufzeit_ende' => 'Laufzeitende', 'danach' => 'Verhalten nach der Laufzeit',
             'verlaengerung_monate' => 'Verlängerung', 'frist_wert' => 'Kündigungsfrist', 'frist_einheit' => 'Kündigungsfrist', 'stichtag' => 'Kündigungstermin',
         ];
@@ -297,6 +297,7 @@ class VertragController extends Controller
     {
         return [
             'arten' => $this->arten(),
+            'icons' => IconController::liste($ich),
             'objekte' => $this->objekte($ich)->sort(SORT_NATURAL | SORT_FLAG_CASE)->values(),
             'personen' => $ich->mandant->mitgliedschaften()->with('user')->get()
                 ->map(fn ($m) => ['id' => $m->id, 'name' => $m->user->name])->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values(),

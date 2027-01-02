@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * Zugriff immer über Mitgliedschaft::vertraege(). Dieselbe Grenze zieht PostgreSQL mit Zeilenregeln.
  */
 #[Fillable([
-    'name', 'art', 'objekt', 'anbieter', 'vertragsnummer', 'kundennummer', 'notizen', 'zustaendig_id', 'privat',
+    'name', 'art', 'objekt', 'anbieter', 'vertragsnummer', 'kundennummer', 'notizen', 'zustaendig_id', 'privat', 'icon_id',
     'beginn', 'laufzeit_monate', 'laufzeit_ende', 'danach', 'verlaengerung_monate', 'frist_wert', 'frist_einheit', 'stichtag',
     'betrag_cent', 'zahlung_monate',
 ])]
@@ -52,6 +52,11 @@ class Vertrag extends Model
     public function zustaendig(): BelongsTo
     {
         return $this->belongsTo(Mitgliedschaft::class, 'zustaendig_id');
+    }
+
+    public function icon(): BelongsTo
+    {
+        return $this->belongsTo(Icon::class)->select(Icon::KURZ);
     }
 
     public function frist(): Frist
