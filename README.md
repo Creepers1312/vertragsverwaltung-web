@@ -73,6 +73,9 @@ Rechner, wähle `port` und gib dessen IP-Adresse an.
 
 ## So rechnet die Anwendung
 
+Ein neuer Vertrag entsteht in fünf Schritten: Vertragsart, Vertrag, Laufzeit, Weiteres und Prüfen. Ein Balken oben zeigt, wie weit du bist, und
+führt auch direkt zu einem Schritt. Pflicht sind nur Vertragsart und Name. Zum Bearbeiten steht weiterhin alles auf einer Seite.
+
 Aus Beginn, Mindestlaufzeit, Verlängerung und Kündigungsfrist entsteht der letzte Tag, an dem die Kündigung beim Anbieter sein
 muss. Beispiel: Beginn 01.04.2019, 12 Monate, Verlängerung um 12 Monate, Frist 3 Monate. Die Laufzeit endet am 31.03., die
 Kündigung muss am 31.12. da sein. Fällt ein Monatsende auf einen kürzeren Monat, gilt der frühere, sichere Tag. Die Berechnung
