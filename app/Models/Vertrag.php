@@ -9,6 +9,7 @@ use App\Enums\Stichtag;
 use App\Enums\Vertragsart;
 use App\Support\Frist;
 use App\Support\Lage;
+use App\Support\Satz;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -79,9 +80,11 @@ class Vertrag extends Model
         return $this->hasMany(Dokument::class);
     }
 
-    public function festhalten(string $text): void
+    /** Der Text ist deutsch mit Platzhaltern wie bei Satz::satz(), jede Person liest ihn in ihrer Sprache */
+    public function festhalten(string $text, array $werte = []): void
     {
-        $this->verlauf()->create(['user_id' => auth()->id(), 'text' => $text]);
+        $satz = Satz::satz($text, $werte);
+        $this->verlauf()->create(['user_id' => auth()->id(), 'text' => Satz::deutsch($satz), 'vorlage' => $satz]);
     }
 
     /** Kündigung vormerken, mit dem Kündigungstag nach den aktuellen Angaben */

@@ -50,15 +50,15 @@ class ZweiterFaktorController extends Controller
         $code = $request->validate(['code' => 'required|string|max:20'])['code'];
         $geheimnis = $this->neues($request);
         if (! $geheimnis || $request->user()->faktorAktiv()) {
-            return redirect()->route('einstellungen')->withErrors(['allgemein' => 'Das Einrichten hat zu lange gedauert. Bitte beginne noch einmal.']);
+            return redirect()->route('einstellungen')->withErrors(['allgemein' => __('Das Einrichten hat zu lange gedauert. Bitte beginne noch einmal.')]);
         }
         if (! $fenster = ZweiterFaktor::fenster($geheimnis, $code)) {
-            throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht. Prüfe auch, ob die Uhrzeit auf deinem Gerät und auf dem Server richtig ist.']);
+            throw ValidationException::withMessages(['code' => __('Der Code stimmt nicht. Prüfe auch, ob die Uhrzeit auf deinem Gerät und auf dem Server richtig ist.')]);
         }
         $codes = ZweiterFaktor::einschalten($request->user(), $geheimnis, $fenster);
         $request->session()->forget(self::SCHLUESSEL);
 
-        return redirect()->route('faktor')->with('ersatzcodes', $codes)->with('meldung', 'Der zweite Faktor ist eingeschaltet. Andere Geräte sind abgemeldet.');
+        return redirect()->route('faktor')->with('ersatzcodes', $codes)->with('meldung', __('Der zweite Faktor ist eingeschaltet. Andere Geräte sind abgemeldet.'));
     }
 
     public function ersatzcodes(Request $request): RedirectResponse
@@ -69,10 +69,10 @@ class ZweiterFaktorController extends Controller
         }
 
         $codes = ZweiterFaktor::neueErsatzcodes($request->user());
-        Protokoll::konto($request->user(), Bereich::Anmeldung, "{$request->user()->name} hat neue Ersatzcodes erzeugt.");
+        Protokoll::konto($request->user(), Bereich::Anmeldung, ':name hat neue Ersatzcodes erzeugt.', werte: ['name' => $request->user()->name]);
 
         return redirect()->route('faktor')->with('ersatzcodes', $codes)
-            ->with('meldung', 'Hier sind deine neuen Ersatzcodes. Die alten gelten nicht mehr.');
+            ->with('meldung', __('Hier sind deine neuen Ersatzcodes. Die alten gelten nicht mehr.'));
     }
 
     public function ausschalten(Request $request): RedirectResponse
@@ -80,12 +80,12 @@ class ZweiterFaktorController extends Controller
         $this->passwort($request);
         ZweiterFaktor::ausschalten($request->user());
 
-        return redirect()->route('einstellungen')->with('meldung', 'Der zweite Faktor ist ausgeschaltet.');
+        return redirect()->route('einstellungen')->with('meldung', __('Der zweite Faktor ist ausgeschaltet.'));
     }
 
     private function passwort(Request $request): void
     {
-        $request->validate(['aktuell' => 'required|string|max:1000|current_password'], ['aktuell.current_password' => 'Das Passwort stimmt nicht.']);
+        $request->validate(['aktuell' => 'required|string|max:1000|current_password'], ['aktuell.current_password' => __('Das Passwort stimmt nicht.')]);
     }
 
     /** Das Geheimnis liegt bis zur Bestätigung nur in der verschlüsselten Sitzung */

@@ -18,32 +18,32 @@ const verbinden = (schliessen) => zugang.put('/einstellungen/paperless/zugang', 
 </script>
 
 <template>
-    <Head title="Paperless-Zugang" />
+    <Head :title="$t('Paperless-Zugang')" />
     <div class="schmal">
         <Einstellungskopf />
         <template v-if="page.props.haushalt.paperless">
-            <p class="gedaempft">Mit deinem Zugang zu Paperless-ngx verknüpfst du Verträge mit eingescannten Dokumenten und legst neue dort ab.</p>
+            <p class="gedaempft">{{ $t('Mit deinem Zugang zu Paperless-ngx verknüpfst du Verträge mit eingescannten Dokumenten und legst neue dort ab.') }}</p>
             <p v-if="fehler" class="fehler" role="alert">{{ fehler }}</p>
             <section class="karte liste">
-                <Zeile titel="Dein Zugang" hilfe="Du siehst nur Dokumente, die du auch in Paperless sehen darfst." :aendern="verbunden ? 'Ändern' : 'Verbinden'">
-                    {{ verbunden ? (fehler ? 'Gestört' : 'Verbunden') : 'Nicht verbunden' }}
+                <Zeile :titel="$t('Dein Zugang')" :hilfe="$t('Du siehst nur Dokumente, die du auch in Paperless sehen darfst.')" :aendern="verbunden ? $t('Ändern') : $t('Verbinden')">
+                    {{ verbunden ? (fehler ? $t('Gestört') : $t('Verbunden')) : $t('Nicht verbunden') }}
                     <template #formular="{ schliessen }">
                         <form class="stapel" @submit.prevent="verbinden(schliessen)">
-                            <Feld v-model="zugang.schluessel" label="Dein Schlüssel" type="password" autocomplete="off" required maxlength="200" hilfe="In Paperless oben rechts auf dein Konto, dann „Mein Profil“, dort „API-Authentifizierungstoken“ kopieren." :fehler="zugang.errors.schluessel" />
+                            <Feld v-model="zugang.schluessel" :label="$t('Dein Schlüssel')" type="password" autocomplete="off" required maxlength="200" :hilfe="$t('In Paperless oben rechts auf dein Konto, dann „Mein Profil“, dort „API-Authentifizierungstoken“ kopieren.')" :fehler="zugang.errors.schluessel" />
                             <div class="reihe">
-                                <button class="knopf haupt" :disabled="zugang.processing">Verbinden</button>
-                                <button v-if="verbunden" type="button" class="knopf gefahr" @click="router.delete('/einstellungen/paperless/zugang', { ...behalten, onSuccess: () => abbrechen(zugang, schliessen) })">Zugang trennen</button>
-                                <button type="button" class="knopf" @click="abbrechen(zugang, schliessen)">Abbrechen</button>
+                                <button class="knopf haupt" :disabled="zugang.processing">{{ $t('Verbinden') }}</button>
+                                <button v-if="verbunden" type="button" class="knopf gefahr" @click="router.delete('/einstellungen/paperless/zugang', { ...behalten, onSuccess: () => abbrechen(zugang, schliessen) })">{{ $t('Zugang trennen') }}</button>
+                                <button type="button" class="knopf" @click="abbrechen(zugang, schliessen)">{{ $t('Abbrechen') }}</button>
                             </div>
-                            <p v-if="verbunden" class="klein gedaempft">Nach dem Trennen sehen die anderen die von dir verknüpften Dokumente nur noch, wenn sie in Paperless selbst Zugriff haben.</p>
+                            <p v-if="verbunden" class="klein gedaempft">{{ $t('Nach dem Trennen sehen die anderen die von dir verknüpften Dokumente nur noch, wenn sie in Paperless selbst Zugriff haben.') }}</p>
                         </form>
                     </template>
                 </Zeile>
             </section>
         </template>
         <section v-else class="karte">
-            <p>Paperless ist für euren Haushalt nicht eingerichtet.{{ page.props.haushalt.verwalter ? '' : ' Das kann nur ein Verwalter tun.' }}</p>
-            <div v-if="page.props.haushalt.verwalter"><Link href="/einstellungen/paperless/anbindung" class="knopf haupt">Paperless einrichten</Link></div>
+            <p>{{ page.props.haushalt.verwalter ? $t('Paperless ist für euren Haushalt nicht eingerichtet.') : $t('Paperless ist für euren Haushalt nicht eingerichtet. Das kann nur ein Verwalter tun.') }}</p>
+            <div v-if="page.props.haushalt.verwalter"><Link href="/einstellungen/paperless/anbindung" class="knopf haupt">{{ $t('Paperless einrichten') }}</Link></div>
         </section>
     </div>
 </template>

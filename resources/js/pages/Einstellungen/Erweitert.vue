@@ -6,6 +6,8 @@ import Einstellungskopf from '../../Komponenten/Einstellungskopf.vue';
 import Feld from '../../Komponenten/Feld.vue';
 import Symbolknopf from '../../Komponenten/Symbolknopf.vue';
 import Zeile from '../../Komponenten/Zeile.vue';
+import { t } from '../../sprache';
+import Satz from '../../Komponenten/Satz.vue';
 
 const props = defineProps({ sicherung: Object, protokoll: Object, filter: String, bereiche: Array, protokollTage: Number });
 const page = usePage();
@@ -19,7 +21,7 @@ watchEffect(() => (offen.value ? start() : stop()), { flush: 'post' });
 const KURZ = 5;
 const alle = ref(false);
 const dateien = computed(() => (alle.value ? props.sicherung.dateien : props.sicherung.dateien.slice(0, KURZ)));
-const tageText = (n) => (n ? `Die letzten ${n} behalten` : 'Ausgeschaltet');
+const tageText = (n) => (n ? t('Die letzten :n behalten', { n }) : t('Ausgeschaltet'));
 
 const sichern = useForm({});
 const aufbewahrung = useForm({ tage: props.sicherung?.tage ?? 0, aktuell: '' });
@@ -48,74 +50,74 @@ const adresse = (seite) => {
     return `/einstellungen/erweitert${teile.size ? `?${teile}` : ''}`;
 };
 const filtern = (ereignis) => router.get('/einstellungen/erweitert', ereignis.target.value ? { bereich: ereignis.target.value } : {}, { ...behalten, only: ['protokoll', 'filter'] });
-const stufen = { warnung: 'Auffällig', fehler: 'Fehler' };
+const stufen = { warnung: t('Auffällig'), fehler: t('Fehler') };
 </script>
 
 <template>
-    <Head title="Erweitert" />
+    <Head :title="$t('Erweitert')" />
     <div class="schmal">
         <Einstellungskopf />
 
         <section v-if="sicherung" class="karte liste">
             <div class="listenkopf">
                 <div>
-                    <h2>Sicherungen</h2>
-                    <p class="klein gedaempft">Alle Daten der Anwendung, auch private Verträge. Deshalb gibt es sie nur auf dem Server und nicht zum Herunterladen.</p>
+                    <h2>{{ $t('Sicherungen') }}</h2>
+                    <p class="klein gedaempft">{{ $t('Alle Daten der Anwendung, auch private Verträge. Deshalb gibt es sie nur auf dem Server und nicht zum Herunterladen.') }}</p>
                 </div>
-                <button type="button" class="knopf haupt" :disabled="sicherung.auftraege.sichert || sichern.processing" @click="sichern.post('/einstellungen/sicherungen', behalten)">{{ sicherung.auftraege.sichert ? 'Wird gesichert …' : 'Jetzt sichern' }}</button>
+                <button type="button" class="knopf haupt" :disabled="sicherung.auftraege.sichert || sichern.processing" @click="sichern.post('/einstellungen/sicherungen', behalten)">{{ sicherung.auftraege.sichert ? $t('Wird gesichert …') : $t('Jetzt sichern') }}</button>
             </div>
-            <p v-if="sicherung.auftraege.langsam" class="fehler listenteil" role="alert">Das dauert länger als üblich. Auf dem Server zeigt <code>./deploy.sh status</code>, ob der Dienst für Sicherungen läuft.</p>
-            <p v-else-if="sicherung.auftraege.fehler && !offen" class="fehler listenteil" role="alert">{{ sicherung.auftraege.fehler }} Auf dem Server zeigt <code>./deploy.sh logs sicherung</code> den Grund.</p>
-            <Zeile titel="Letzte Sicherung">
+            <p v-if="sicherung.auftraege.langsam" class="fehler listenteil" role="alert"><Satz :text="$t('Das dauert länger als üblich. Auf dem Server zeigt :befehl, ob der Dienst für Sicherungen läuft.')"><template #befehl><code>./deploy.sh status</code></template></Satz></p>
+            <p v-else-if="sicherung.auftraege.fehler && !offen" class="fehler listenteil" role="alert">{{ sicherung.auftraege.fehler }} <Satz :text="$t('Auf dem Server zeigt :befehl den Grund.')"><template #befehl><code>./deploy.sh logs sicherung</code></template></Satz></p>
+            <Zeile :titel="$t('Letzte Sicherung')">
                 {{ sicherung.zuletzt }}
-                <div v-if="sicherung.fehlt" class="klein fehler">Seit mehr als zwei Tagen gab es keine Sicherung.</div>
+                <div v-if="sicherung.fehlt" class="klein fehler">{{ $t('Seit mehr als zwei Tagen gab es keine Sicherung.') }}</div>
             </Zeile>
-            <Zeile titel="Tägliche Sicherung" hilfe="Jeden Tag ab 3 Uhr.">
+            <Zeile :titel="$t('Tägliche Sicherung')" :hilfe="$t('Jeden Tag ab 3 Uhr.')">
                 {{ tageText(sicherung.tage) }}
                 <template #formular="{ schliessen }">
                     <form class="stapel" @submit.prevent="aufbewahrung.put('/einstellungen/sicherungen/aufbewahrung', { ...behalten, onSuccess: () => aufbewahrungSchliessen(schliessen) })">
                         <input type="email" autocomplete="username" :value="page.props.ich.email" hidden />
-                        <Feld v-model="aufbewahrung.tage" label="Tägliche Sicherungen" :fehler="aufbewahrung.errors.tage"><option v-for="n in sicherung.stufen" :key="n" :value="n">{{ tageText(n) }}</option></Feld>
-                        <p v-if="aufbewahrung.tage && aufbewahrung.tage < sicherung.tage" class="klein gedaempft">Ältere tägliche Sicherungen werden nach der nächsten Sicherung gelöscht.</p>
-                        <Feld v-model="aufbewahrung.aktuell" label="Dein Passwort" type="password" autocomplete="current-password" required :fehler="aufbewahrung.errors.aktuell" />
+                        <Feld v-model="aufbewahrung.tage" :label="$t('Tägliche Sicherungen')" :fehler="aufbewahrung.errors.tage"><option v-for="n in sicherung.stufen" :key="n" :value="n">{{ tageText(n) }}</option></Feld>
+                        <p v-if="aufbewahrung.tage && aufbewahrung.tage < sicherung.tage" class="klein gedaempft">{{ $t('Ältere tägliche Sicherungen werden nach der nächsten Sicherung gelöscht.') }}</p>
+                        <Feld v-model="aufbewahrung.aktuell" :label="$t('Dein Passwort')" type="password" autocomplete="current-password" required :fehler="aufbewahrung.errors.aktuell" />
                         <div class="reihe">
-                            <button class="knopf haupt" :disabled="aufbewahrung.processing">Speichern</button>
-                            <button type="button" class="knopf" @click="aufbewahrungSchliessen(schliessen)">Abbrechen</button>
+                            <button class="knopf haupt" :disabled="aufbewahrung.processing">{{ $t('Speichern') }}</button>
+                            <button type="button" class="knopf" @click="aufbewahrungSchliessen(schliessen)">{{ $t('Abbrechen') }}</button>
                         </div>
                     </form>
                 </template>
             </Zeile>
 
-            <p v-if="!sicherung.dateien.length" class="listenteil gedaempft">Noch keine Sicherung in der Liste. Neue Dateien erscheinen nach höchstens zehn Minuten.</p>
+            <p v-if="!sicherung.dateien.length" class="listenteil gedaempft">{{ $t('Noch keine Sicherung in der Liste. Neue Dateien erscheinen nach höchstens zehn Minuten.') }}</p>
             <div v-for="d in dateien" :key="d.datei" class="person sicherung">
                 <div class="wer">
                     <div>{{ d.zeit }}</div>
                     <div class="klein gedaempft">{{ d.anlass }}, {{ d.groesse }}</div>
                 </div>
-                <span v-if="sicherung.auftraege.loescht.includes(d.datei)" class="marke">Wird gelöscht …</span>
+                <span v-if="sicherung.auftraege.loescht.includes(d.datei)" class="marke">{{ $t('Wird gelöscht …') }}</span>
                 <div v-else class="symbole">
-                    <Symbolknopf v-if="!d.neueste" name="loeschen" :label="`Sicherung vom ${d.zeit} löschen`" aria-haspopup="dialog" @click="oeffnen('weg', d)" />
-                    <Symbolknopf name="mehr" :label="`Sicherung vom ${d.zeit}: weitere Funktionen`" aria-haspopup="dialog" @click="oeffnen('mehr', d)" />
+                    <Symbolknopf v-if="!d.neueste" name="loeschen" :label="$t('Sicherung vom :zeit löschen', { zeit: d.zeit })" aria-haspopup="dialog" @click="oeffnen('weg', d)" />
+                    <Symbolknopf name="mehr" :label="$t('Sicherung vom :zeit: weitere Funktionen', { zeit: d.zeit })" aria-haspopup="dialog" @click="oeffnen('mehr', d)" />
                 </div>
             </div>
             <div v-if="sicherung.dateien.length > KURZ" class="listenteil">
-                <button type="button" class="knopf" @click="alle = !alle">{{ alle ? 'Weniger anzeigen' : `Alle ${sicherung.dateien.length} anzeigen` }}</button>
+                <button type="button" class="knopf" @click="alle = !alle">{{ alle ? $t('Weniger anzeigen') : $t('Alle :anzahl anzeigen', { anzahl: sicherung.dateien.length }) }}</button>
             </div>
         </section>
 
         <section class="karte liste">
             <div class="listenkopf">
                 <div>
-                    <h2>Protokoll</h2>
-                    <p class="klein gedaempft">Anmeldungen, Änderungen und Fehler der letzten {{ protokollTage }} Tage. Verträge kommen hier nicht vor.</p>
+                    <h2>{{ $t('Protokoll') }}</h2>
+                    <p class="klein gedaempft">{{ $t('Anmeldungen, Änderungen und Fehler der letzten :protokolltage Tage. Verträge kommen hier nicht vor.', { protokolltage: protokollTage }) }}</p>
                 </div>
-                <select class="knopf" aria-label="Protokoll filtern" :value="filter" @change="filtern">
-                    <option value="">Alles</option>
-                    <option value="probleme">Nur Auffälliges und Fehler</option>
+                <select class="knopf" :aria-label="$t('Protokoll filtern')" :value="filter" @change="filtern">
+                    <option value="">{{ $t('Alles') }}</option>
+                    <option value="probleme">{{ $t('Nur Auffälliges und Fehler') }}</option>
                     <option v-for="b in bereiche" :key="b.wert" :value="b.wert">{{ b.titel }}</option>
                 </select>
             </div>
-            <p v-if="!protokoll.eintraege.length" class="listenteil gedaempft">Hier gibt es keine Einträge.</p>
+            <p v-if="!protokoll.eintraege.length" class="listenteil gedaempft">{{ $t('Hier gibt es keine Einträge.') }}</p>
             <div v-for="e in protokoll.eintraege" :key="e.id" class="eintrag">
                 <div class="klein gedaempft"><span>{{ e.zeit }}</span><span>{{ e.bereich }}</span></div>
                 <div>
@@ -125,25 +127,25 @@ const stufen = { warnung: 'Auffällig', fehler: 'Fehler' };
                 <span v-if="stufen[e.stufe]" class="stand" :class="e.stufe === 'fehler' ? 'dringend' : 'warnung'">{{ stufen[e.stufe] }}</span>
             </div>
             <div v-if="protokoll.seite > 1 || protokoll.mehr" class="listenteil reihe">
-                <Link v-if="protokoll.seite > 1" class="knopf" :href="adresse(protokoll.seite - 1)" :only="['protokoll']" preserve-scroll preserve-state>Neuere</Link>
-                <Link v-if="protokoll.mehr" class="knopf" :href="adresse(protokoll.seite + 1)" :only="['protokoll']" preserve-scroll preserve-state>Ältere</Link>
+                <Link v-if="protokoll.seite > 1" class="knopf" :href="adresse(protokoll.seite - 1)" :only="['protokoll']" preserve-scroll preserve-state>{{ $t('Neuere') }}</Link>
+                <Link v-if="protokoll.mehr" class="knopf" :href="adresse(protokoll.seite + 1)" :only="['protokoll']" preserve-scroll preserve-state>{{ $t('Ältere') }}</Link>
             </div>
-            <p v-if="sicherung" class="listenteil klein gedaempft">Ausführliche technische Meldungen zeigt auf dem Server <code>./deploy.sh logs</code>.</p>
+            <p v-if="sicherung" class="listenteil klein gedaempft"><Satz :text="$t('Ausführliche technische Meldungen zeigt auf dem Server :befehl.')"><template #befehl><code>./deploy.sh logs</code></template></Satz></p>
         </section>
 
-        <Blatt v-if="aktion" :titel="`Sicherung vom ${aktion.zeit}`" @schliessen="aktion = null">
+        <Blatt v-if="aktion" :titel="$t('Sicherung vom :zeit', { zeit: aktion.zeit })" @schliessen="aktion = null">
             <template v-if="aktion.art === 'mehr'">
-                <h3>Zurückspielen</h3>
-                <p class="klein gedaempft">Das ersetzt alle heutigen Daten und geht deshalb nur auf dem Server, im Ordner der Anwendung. Der jetzige Stand wird vorher gesichert.</p>
+                <h3>{{ $t('Zurückspielen') }}</h3>
+                <p class="klein gedaempft">{{ $t('Das ersetzt alle heutigen Daten und geht deshalb nur auf dem Server, im Ordner der Anwendung. Der jetzige Stand wird vorher gesichert.') }}</p>
                 <code class="befehl">./deploy.sh restore {{ sicherung.ordner }}/{{ aktion.datei }}</code>
             </template>
             <form v-else class="stapel" @submit.prevent="loeschenSenden">
                 <input type="email" autocomplete="username" :value="page.props.ich.email" hidden />
-                <p class="gedaempft">Diese Sicherung lässt sich danach nicht wiederherstellen.</p>
-                <Feld v-model="loeschen.aktuell" label="Dein Passwort" type="password" autocomplete="current-password" required :fehler="loeschen.errors.aktuell ?? loeschen.errors.datei" />
+                <p class="gedaempft">{{ $t('Diese Sicherung lässt sich danach nicht wiederherstellen.') }}</p>
+                <Feld v-model="loeschen.aktuell" :label="$t('Dein Passwort')" type="password" autocomplete="current-password" required :fehler="loeschen.errors.aktuell ?? loeschen.errors.datei" />
                 <div class="reihe blattfuss">
-                    <button type="button" class="knopf" @click="aktion = null">Abbrechen</button>
-                    <button class="knopf gefahr" :disabled="loeschen.processing">Endgültig löschen</button>
+                    <button type="button" class="knopf" @click="aktion = null">{{ $t('Abbrechen') }}</button>
+                    <button class="knopf gefahr" :disabled="loeschen.processing">{{ $t('Endgültig löschen') }}</button>
                 </div>
             </form>
         </Blatt>

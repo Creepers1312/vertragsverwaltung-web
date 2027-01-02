@@ -8,6 +8,7 @@ use App\Notifications\Vertragserinnerung;
 use App\Support\Anzeige;
 use App\Support\Erinnerung;
 use App\Support\Mailversand;
+use App\Support\Sprache;
 use App\Support\Zugriff;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
@@ -80,7 +81,7 @@ class Erinnern extends Command
                 $neu += DB::table('erinnerungen')->insertOrIgnore(['vertrag_id' => $v->id, 'user_id' => $m->user_id, 'anlass' => $anlass, 'created_at' => now()]);
             }
             if ($neu) {
-                $lage = $v->lage();
+                $lage = Sprache::als($m->user->sprache, fn () => $v->lage());
                 $faellig[] = ['id' => $v->id, 'name' => $v->name, 'titel' => $lage->titel, 'folge' => $lage->folge, 'tage' => $lage->tage ?? PHP_INT_MAX];
             }
         }

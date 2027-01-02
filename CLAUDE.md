@@ -28,6 +28,11 @@
 - **Anmeldung:** Nach einem richtigen Passwort immer `App\Support\Anmeldung::nachPasswort()`, nie `Auth::login()` direkt, sonst entfällt der zweite
   Faktor. Codes prüft nur `App\Support\ZweiterFaktor`. Jede Anmeldung hat einen Eintrag in `geraete`, geführt nur von `App\Support\Geraete`. Auch
   „Angemeldet bleiben“ hängt daran, die Spalte `users.remember_token` ist ohne Bedeutung.
+- **Sprachen:** Der deutsche Text ist der Schlüssel: `__('Text :name', ['name' => …])` in PHP, `$t('Text :name', { name })` in Vorlagen, `t()` aus
+  `sprache.js` im Skript. Immer ganze Sätze, nie zusammengesetzte, für Auszeichnung im Satz gibt es `Satz.vue`. Jeder Text braucht seine
+  Übersetzung in `lang/en.json`, `SpracheTest` meldet fehlende und überflüssige. Eine weitere Sprache steht in `App\Support\Sprache::ALLE`.
+  Verlauf und Protokoll bekommen den deutschen Text mit Platzhaltern (`$vertrag->festhalten('Dokument gelöst: :titel', [...])`), angezeigt wird mit
+  `Satz::gespeichert()`. Datum, Uhrzeit und Beträge nur über `App\Support\Anzeige`. Befehle auf dem Server bleiben deutsch.
 - **Content-Security-Policy** ohne `unsafe-inline`: keine Inline-Skripte, keine `style`-Attribute in Blade, nichts von fremden Servern.
 - **Oberfläche:** Jede Seite beginnt mit `Seitenkopf` (bleibt beim Scrollen stehen), kurze Meldungen zeigt nur `Meldungen.vue` unten im Bild.
   Bis 760 px gilt die Ansicht fürs Smartphone: zuerst per CSS, `mobil` aus `mobil.js` nur, wenn andere Bausteine nötig sind.

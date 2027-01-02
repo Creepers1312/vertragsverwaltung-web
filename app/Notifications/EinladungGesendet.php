@@ -32,11 +32,11 @@ class EinladungGesendet extends Notification implements ShouldBeEncrypted, Shoul
         [$haushalt, $von] = [Mailtext::sicher($this->haushalt), Mailtext::sicher($this->von)];
 
         return Mailversand::nachricht()
-            ->subject("Einladung: {$haushalt}")
-            ->greeting('Hallo!')
-            ->line("{$von} lädt dich ein, die Verträge von „{$haushalt}“ gemeinsam im Blick zu behalten.")
-            ->action('Einladung annehmen', $this->link)
-            ->line('Der Link gilt '.Einladung::GUELTIG_TAGE.' Tage. Wenn du damit nichts anfangen kannst, ignoriere diese E-Mail einfach.')
+            ->subject(__('Einladung: :haushalt', ['haushalt' => $haushalt]))
+            ->greeting(__('Hallo!'))
+            ->line(__(':von lädt dich ein, die Verträge von „:haushalt“ gemeinsam im Blick zu behalten.', ['von' => $von, 'haushalt' => $haushalt]))
+            ->action(__('Einladung annehmen'), $this->link)
+            ->line(__('Der Link gilt :tage Tage. Wenn du damit nichts anfangen kannst, ignoriere diese E-Mail einfach.', ['tage' => Einladung::GUELTIG_TAGE]))
             ->salutation(config('app.name'));
     }
 }

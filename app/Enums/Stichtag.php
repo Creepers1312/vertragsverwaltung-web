@@ -26,10 +26,10 @@ enum Stichtag: string
     public function titel(): string
     {
         return match ($this) {
-            self::Tag => 'zu jedem Tag',
-            self::Monat => 'nur zum Monatsende',
-            self::Quartal => 'nur zum Quartalsende',
-            self::Jahr => 'nur zum Jahresende',
+            self::Tag => __('zu jedem Tag'),
+            self::Monat => __('nur zum Monatsende'),
+            self::Quartal => __('nur zum Quartalsende'),
+            self::Jahr => __('nur zum Jahresende'),
         };
     }
 }

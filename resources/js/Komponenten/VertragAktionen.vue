@@ -15,10 +15,10 @@ const loeschen = () => router.delete(pfad.value, { preserveScroll: true, onStart
 
 <template>
     <div class="symbole">
-        <Symbolknopf name="bearbeiten" :label="`${v.name} bearbeiten`" :href="`${pfad}/bearbeiten`" />
-        <Symbolknopf name="loeschen" :label="`${v.name} löschen`" aria-haspopup="dialog" @click="offen = 'loeschen'" />
-        <Symbolknopf name="mehr" :label="`${v.name}: weitere Funktionen`" aria-haspopup="dialog" @click="offen = 'mehr'" />
+        <Symbolknopf name="bearbeiten" :label="$t(':name bearbeiten', { name: v.name })" :href="`${pfad}/bearbeiten`" />
+        <Symbolknopf name="loeschen" :label="$t(':name löschen', { name: v.name })" aria-haspopup="dialog" @click="offen = 'loeschen'" />
+        <Symbolknopf name="mehr" :label="$t(':name: weitere Funktionen', { name: v.name })" aria-haspopup="dialog" @click="offen = 'mehr'" />
         <VertragMehr v-if="offen === 'mehr'" :v="v" @schliessen="offen = null" />
-        <Rueckfrage v-if="offen === 'loeschen'" titel="Vertrag löschen?" knopf="In den Papierkorb" :laeuft="laeuft" @ja="loeschen" @schliessen="offen = null">„{{ v.name }}“ kommt in den Papierkorb. Dort kannst du den Vertrag wiederherstellen.</Rueckfrage>
+        <Rueckfrage v-if="offen === 'loeschen'" :titel="$t('Vertrag löschen?')" :knopf="$t('In den Papierkorb')" :laeuft="laeuft" @ja="loeschen" @schliessen="offen = null">{{ $t('„:name“ kommt in den Papierkorb. Dort kannst du den Vertrag wiederherstellen.', { name: v.name }) }}</Rueckfrage>
     </div>
 </template>

@@ -6,6 +6,7 @@ use App\Exceptions\PaperlessFehler;
 use App\Models\Dokument;
 use App\Models\Mitgliedschaft;
 use App\Support\Paperless;
+use App\Support\Satz;
 use App\Support\Zugriff;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -49,7 +50,7 @@ class DokumentAbholen implements ShouldQueue
     {
         $zugang = Paperless::fuer($ich);
         if (! $zugang) {
-            $dokument->update(['fehler' => 'Dein Paperless-Zugang wurde getrennt. Verknüpfe das Dokument von Hand.']);
+            $dokument->update(['fehler' => Satz::text('Dein Paperless-Zugang wurde getrennt. Verknüpfe das Dokument von Hand.')]);
 
             return;
         }
@@ -61,7 +62,7 @@ class DokumentAbholen implements ShouldQueue
                 return;
             }
             if ($ergebnis === 0) {
-                $dokument->update(['fehler' => 'Paperless konnte die Datei nicht verarbeiten. Den Grund findest du dort unter „Dateiaufgaben“.']);
+                $dokument->update(['fehler' => Satz::text('Paperless konnte die Datei nicht verarbeiten. Den Grund findest du dort unter „Dateiaufgaben“.')]);
 
                 return;
             }
@@ -69,7 +70,7 @@ class DokumentAbholen implements ShouldQueue
             $rolle = $zugang->rolle($d);
         } catch (PaperlessFehler $e) {
             if ($e->gibtEsNicht) {
-                $dokument->update(['fehler' => 'Das Dokument liegt in Paperless, aber du darfst es dort nicht sehen.']);
+                $dokument->update(['fehler' => Satz::text('Das Dokument liegt in Paperless, aber du darfst es dort nicht sehen.')]);
             } else {
                 $this->spaeter();
             }

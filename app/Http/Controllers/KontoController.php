@@ -3,14 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Bereich;
+use App\Support\Anzeige;
 use App\Support\Geraete;
 use App\Support\Mailversand;
 use App\Support\Protokoll;
+use App\Support\Sprache;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as Antwort;
 
 class KontoController extends Controller
 {
@@ -18,14 +22,15 @@ class KontoController extends Controller
     {
         return Inertia::render('Einstellungen/Konto', [
             'faktor' => $request->user()->faktorAktiv() ? [
-                'seit' => $request->user()->faktor_seit->timezone(config('app.anzeige_zeitzone'))->format('d.m.Y'),
+                'seit' => $request->user()->faktor_seit->timezone(config('app.anzeige_zeitzone'))->format(Sprache::angabe('datum')),
                 'ersatzcodes' => count($request->user()->faktor_ersatz),
             ] : null,
             'emailNeu' => $request->user()->email_neu_bis?->isFuture() ? [
                 'email' => $request->user()->email_neu,
-                'bis' => $request->user()->email_neu_bis->timezone(config('app.anzeige_zeitzone'))->format('d.m.Y, H:i'),
+                'bis' => Anzeige::zeitpunkt($request->user()->email_neu_bis),
             ] : null,
             'geraete' => Geraete::liste($request->user()),
+            'sprachen' => Sprache::namen(),
             'mailAktiv' => Mailversand::aktiv(),
         ]);
     }
@@ -34,7 +39,7 @@ class KontoController extends Controller
     {
         $request->user()->update($request->validate(['name' => 'required|string|max:100']));
 
-        return back()->with('meldung', 'Dein Name ist gespeichert.');
+        return back()->with('meldung', __('Dein Name ist gespeichert.'));
     }
 
     public function passwort(Request $request): RedirectResponse
@@ -45,9 +50,17 @@ class KontoController extends Controller
         ]);
         $request->user()->emailWechselVerwerfen()->forceFill(['password' => $daten['password']])->save();
         Geraete::erneuern($request->user());
-        Protokoll::konto($request->user(), Bereich::Anmeldung, "{$request->user()->name} hat das eigene Passwort geändert.");
+        Protokoll::konto($request->user(), Bereich::Anmeldung, ':name hat das eigene Passwort geändert.', werte: ['name' => $request->user()->name]);
 
-        return back()->with('meldung', 'Dein neues Passwort ist gespeichert. Andere Geräte sind abgemeldet.');
+        return back()->with('meldung', __('Dein neues Passwort ist gespeichert. Andere Geräte sind abgemeldet.'));
+    }
+
+    public function sprache(Request $request): Antwort
+    {
+        $request->user()->update($request->validate(['sprache' => ['required', Rule::in(array_keys(Sprache::ALLE))]]));
+
+        // Seite ganz neu laden, damit auch das Menü die Sprache wechselt
+        return Inertia::location(route('einstellungen'));
     }
 
     public function darstellung(Request $request): RedirectResponse

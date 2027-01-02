@@ -5,7 +5,9 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HaushaltSetzen;
 use App\Http\Middleware\NurVerwalter;
 use App\Http\Middleware\Sicherheitskopf;
+use App\Http\Middleware\SpracheSetzen;
 use App\Support\Protokoll;
+use App\Support\Sprache;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,7 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(Sicherheitskopf::class);
-        $middleware->web(append: [HandleInertiaRequests::class]);
+        $middleware->web(append: [SpracheSetzen::class, HandleInertiaRequests::class]);
         $middleware->alias(['geraet' => GeraetPruefen::class, 'haushalt' => HaushaltSetzen::class, 'verwalter' => NurVerwalter::class]);
         $middleware->redirectGuestsTo('/anmelden');
         $middleware->redirectUsersTo('/');
@@ -35,12 +37,14 @@ return Application::configure(basePath: dirname(__DIR__))
         });
         $exceptions->respond(function (Response $antwort, Throwable $e, Request $request) {
             $code = $antwort->getStatusCode();
+            // Nicht jeder Fehler entsteht erst hinter SpracheSetzen
+            app()->setLocale(Sprache::fuer($request));
 
             if ($code === 419) {
-                return back()->withErrors(['allgemein' => 'Die Seite war zu lange offen. Bitte noch einmal versuchen.']);
+                return back()->withErrors(['allgemein' => __('Die Seite war zu lange offen. Bitte noch einmal versuchen.')]);
             }
             if (in_array($code, [403, 404, 429, 500, 503]) && ! config('app.debug') && ! $request->is('up')) {
-                return Inertia::render('Fehler', ['code' => $code])->toResponse($request)->setStatusCode($code);
+                return Inertia::render('Fehler', ['code' => $code, 'sprache' => app()->getLocale()])->toResponse($request)->setStatusCode($code);
             }
 
             return $antwort;

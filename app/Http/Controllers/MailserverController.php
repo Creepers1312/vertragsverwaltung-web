@@ -6,6 +6,7 @@ use App\Enums\Bereich;
 use App\Models\Mitgliedschaft;
 use App\Support\Mailversand;
 use App\Support\Protokoll;
+use App\Support\Satz;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -39,24 +40,25 @@ class MailserverController extends Controller
             'passwort' => 'nullable|string|max:1000',
             'absender' => 'required_with:host|nullable|email|max:255',
             'absendername' => 'nullable|string|max:100',
-        ], ['host.regex' => 'Bitte nur den Namen angeben, zum Beispiel smtp.example.com. Der Port hat ein eigenes Feld.']);
+        ], ['host.regex' => __('Bitte nur den Namen angeben, zum Beispiel smtp.example.com. Der Port hat ein eigenes Feld.')]);
         $host = $daten['host'] ?? null;
 
         if (in_array(strtolower((string) $host), ['localhost', '127.0.0.1'], true)) {
-            throw ValidationException::withMessages(['host' => 'Die Anwendung läuft in Docker und erreicht den Mailserver so nicht. Nimm statt localhost die Adresse des Servers im Heimnetz.']);
+            throw ValidationException::withMessages(['host' => __('Die Anwendung läuft in Docker und erreicht den Mailserver so nicht. Nimm statt localhost die Adresse des Servers im Heimnetz.')]);
         }
         $benutzer = $daten['benutzer'] ?? null;
         if ($host && ($daten['passwort'] ?? '') === '' && Mailversand::passwortNoetig($host, $benutzer, $daten['verschluesselung'])) {
-            throw ValidationException::withMessages(['passwort' => 'Bitte das Passwort für diesen Mailserver angeben.']);
+            throw ValidationException::withMessages(['passwort' => __('Bitte das Passwort für diesen Mailserver angeben.')]);
         }
 
         Mailversand::speichern([
             'host' => $host, 'port' => (int) ($daten['port'] ?? 587), 'verschluesselung' => $daten['verschluesselung'] ?? 'starttls', 'benutzer' => $benutzer,
             'absender' => $daten['absender'] ?? null, 'absendername' => $daten['absendername'] ?? config('mail.from.name'),
         ], $daten['passwort'] ?? null);
-        Protokoll::schreiben(Bereich::EMail, $request->user()->name.($host ? ' hat den Mailserver geändert.' : ' hat den Versand von E-Mails ausgeschaltet.'), stufe: $host ? 'info' : 'warnung');
+        Protokoll::schreiben(Bereich::EMail, $host ? ':name hat den Mailserver geändert.' : ':name hat den Versand von E-Mails ausgeschaltet.',
+            stufe: $host ? 'info' : 'warnung', werte: ['name' => $request->user()->name]);
 
-        return back()->with('meldung', $host ? 'Der Mailserver ist gespeichert. Schick dir jetzt eine Test-E-Mail.' : 'Der Versand von E-Mails ist ausgeschaltet.');
+        return back()->with('meldung', $host ? __('Der Mailserver ist gespeichert. Schick dir jetzt eine Test-E-Mail.') : __('Der Versand von E-Mails ist ausgeschaltet.'));
     }
 
     public function verwerfen(Request $request, Mitgliedschaft $ich): RedirectResponse
@@ -64,25 +66,25 @@ class MailserverController extends Controller
         $this->nurBetreiber($ich);
         $this->passwort($request);
         Mailversand::verwerfen();
-        Protokoll::schreiben(Bereich::EMail, "{$request->user()->name} nutzt wieder den Mailserver aus der Einrichtung auf dem Server.");
+        Protokoll::schreiben(Bereich::EMail, ':name nutzt wieder den Mailserver aus der Einrichtung auf dem Server.', werte: ['name' => $request->user()->name]);
 
-        return back()->with('meldung', 'Es gelten wieder die Angaben vom Server.');
+        return back()->with('meldung', __('Es gelten wieder die Angaben vom Server.'));
     }
 
     public function testen(Request $request, Mitgliedschaft $ich): RedirectResponse
     {
         $this->nurBetreiber($ich);
         if (! Mailversand::aktiv()) {
-            throw ValidationException::withMessages(['test' => 'Trage zuerst einen Mailserver ein.']);
+            throw ValidationException::withMessages(['test' => __('Trage zuerst einen Mailserver ein.')]);
         }
         // Immer nur an die eigene Adresse
         if ($fehler = Mailversand::testen($request->user()->email)) {
-            Protokoll::schreiben(Bereich::EMail, 'E-Mail nicht verschickt: Test-E-Mail.', stufe: 'fehler');
+            Protokoll::schreiben(Bereich::EMail, 'E-Mail nicht verschickt: :art.', stufe: 'fehler', werte: ['art' => Satz::satz('Test-E-Mail')]);
             throw ValidationException::withMessages(['test' => $fehler['ursache'], 'meldung' => $fehler['meldung']]);
         }
-        Protokoll::schreiben(Bereich::EMail, 'E-Mail verschickt: Test-E-Mail.');
+        Protokoll::schreiben(Bereich::EMail, 'E-Mail verschickt: :art.', werte: ['art' => Satz::satz('Test-E-Mail')]);
 
-        return back()->with('meldung', 'Die Test-E-Mail ist unterwegs. Sieh auch im Spam-Ordner nach.');
+        return back()->with('meldung', __('Die Test-E-Mail ist unterwegs. Sieh auch im Spam-Ordner nach.'));
     }
 
     private function nurBetreiber(Mitgliedschaft $ich): void
@@ -92,6 +94,6 @@ class MailserverController extends Controller
 
     private function passwort(Request $request): void
     {
-        $request->validate(['aktuell' => 'required|string|max:1000|current_password'], ['aktuell.current_password' => 'Das Passwort stimmt nicht.']);
+        $request->validate(['aktuell' => 'required|string|max:1000|current_password'], ['aktuell.current_password' => __('Das Passwort stimmt nicht.')]);
     }
 }

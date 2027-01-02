@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Enums\Bereich;
 use App\Models\Mitgliedschaft;
+use App\Support\Anzeige;
 use App\Support\Protokoll;
+use App\Support\Satz;
 use App\Support\Sicherung;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -49,9 +51,9 @@ class ErweitertController extends Controller
     {
         $this->nurBetreiber($ich);
         Sicherung::beauftragen('sichern');
-        Protokoll::schreiben(Bereich::Sicherung, "{$request->user()->name} hat eine Sicherung angefordert.");
+        Protokoll::schreiben(Bereich::Sicherung, ':name hat eine Sicherung angefordert.', werte: ['name' => $request->user()->name]);
 
-        return back()->with('meldung', 'Die Sicherung startet gleich und erscheint dann in der Liste.');
+        return back()->with('meldung', __('Die Sicherung startet gleich und erscheint dann in der Liste.'));
     }
 
     public function loeschen(Request $request, Mitgliedschaft $ich): RedirectResponse
@@ -61,12 +63,12 @@ class ErweitertController extends Controller
         $datei = $request->validate(['datei' => 'required|string|max:200'])['datei'];
         $gefunden = collect(Sicherung::liste())->firstWhere('datei', $datei) ?? abort(404);
         if ($gefunden['neueste']) {
-            throw ValidationException::withMessages(['aktuell' => 'Die neueste Sicherung bleibt immer erhalten.']);
+            throw ValidationException::withMessages(['aktuell' => __('Die neueste Sicherung bleibt immer erhalten.')]);
         }
         Sicherung::beauftragen('loeschen', $datei);
-        Protokoll::schreiben(Bereich::Sicherung, "{$request->user()->name} löscht eine Sicherung.", stufe: 'warnung', details: $datei);
+        Protokoll::schreiben(Bereich::Sicherung, ':name löscht eine Sicherung.', stufe: 'warnung', details: $datei, werte: ['name' => $request->user()->name]);
 
-        return back()->with('meldung', 'Die Sicherung wird gleich gelöscht.');
+        return back()->with('meldung', __('Die Sicherung wird gleich gelöscht.'));
     }
 
     public function aufbewahrung(Request $request, Mitgliedschaft $ich): RedirectResponse
@@ -76,9 +78,10 @@ class ErweitertController extends Controller
         $this->passwort($request);
         $tage = (int) $request->validate(['tage' => ['required', 'integer', Rule::in([...Sicherung::STUFEN, Sicherung::tage()])]])['tage'];
         Sicherung::behalten($tage);
-        Protokoll::schreiben(Bereich::Sicherung, $request->user()->name.($tage ? " hat eingestellt: {$tage} tägliche Sicherungen behalten." : ' hat die tägliche Sicherung ausgeschaltet.'), stufe: $tage ? 'info' : 'warnung');
+        Protokoll::schreiben(Bereich::Sicherung, $tage ? ':name hat eingestellt: :tage tägliche Sicherungen behalten.' : ':name hat die tägliche Sicherung ausgeschaltet.',
+            stufe: $tage ? 'info' : 'warnung', werte: ['name' => $request->user()->name, 'tage' => $tage]);
 
-        return back()->with('meldung', $tage ? 'Die Einstellung ist gespeichert.' : 'Die tägliche Sicherung ist ausgeschaltet. Vorhandene Sicherungen bleiben.');
+        return back()->with('meldung', $tage ? __('Die Einstellung ist gespeichert.') : __('Die tägliche Sicherung ist ausgeschaltet. Vorhandene Sicherungen bleiben.'));
     }
 
     private function protokoll(Mitgliedschaft $ich, string $filter): array
@@ -90,9 +93,10 @@ class ErweitertController extends Controller
 
         return [
             'eintraege' => array_map(fn ($e) => [
-                'id' => $e->id, 'stufe' => $e->stufe, 'text' => $e->text, 'details' => $e->details,
+                'id' => $e->id, 'stufe' => $e->stufe, 'text' => Satz::gespeichert($e->text, json_decode($e->vorlage ?? '', true)),
+                'details' => Satz::gespeichert($e->details, json_decode($e->vorlage_details ?? '', true)),
                 'bereich' => Bereich::tryFrom($e->bereich)?->titel() ?? $e->bereich,
-                'zeit' => CarbonImmutable::parse($e->zeitpunkt, 'UTC')->timezone(config('app.anzeige_zeitzone'))->format('d.m.Y, H:i').' Uhr',
+                'zeit' => Anzeige::zeitpunkt(CarbonImmutable::parse($e->zeitpunkt, 'UTC')),
             ], $seite->items()),
             'seite' => $seite->currentPage(),
             'mehr' => $seite->hasMorePages(),
@@ -106,6 +110,6 @@ class ErweitertController extends Controller
 
     private function passwort(Request $request): void
     {
-        $request->validate(['aktuell' => 'required|string|max:1000|current_password'], ['aktuell.current_password' => 'Das Passwort stimmt nicht.']);
+        $request->validate(['aktuell' => 'required|string|max:1000|current_password'], ['aktuell.current_password' => __('Das Passwort stimmt nicht.')]);
     }
 }

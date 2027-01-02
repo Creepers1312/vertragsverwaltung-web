@@ -41,7 +41,7 @@ class Sicherung
     {
         $letzte = self::letzte();
 
-        return $letzte ? $letzte->timezone(config('app.anzeige_zeitzone'))->format('d.m.Y, H:i').' Uhr' : 'Noch keine';
+        return $letzte ? Anzeige::zeitpunkt($letzte) : __('Noch keine');
     }
 
     /** @return list<array{datei: string, zeit: string, anlass: string, groesse: string, neueste: bool}> Die neueste zuerst */
@@ -54,13 +54,13 @@ class Sicherung
 
                 return [
                     'datei' => $d->datei,
-                    'zeit' => $passt ? "{$t[3]}.{$t[2]}.{$t[1]}, {$t[4]}:{$t[5]} Uhr" : $d->datei,
+                    'zeit' => $passt ? Anzeige::zeitpunkt(CarbonImmutable::create((int) $t[1], (int) $t[2], (int) $t[3], (int) $t[4], (int) $t[5], 0, config('app.anzeige_zeitzone'))) : $d->datei,
                     'anlass' => match ($passt ? $t[6] : '') {
-                        'taeglich' => 'Täglich',
-                        'vor-Update' => 'Vor einem Update',
-                        'vor-Wiederherstellung' => 'Vor dem Zurückspielen',
-                        'manuell', '' => 'Von Hand',
-                        default => 'Von Hand: '.$t[6],
+                        'taeglich' => __('Täglich'),
+                        'vor-Update' => __('Vor einem Update'),
+                        'vor-Wiederherstellung' => __('Vor dem Zurückspielen'),
+                        'manuell', '' => __('Von Hand'),
+                        default => __('Von Hand: :name', ['name' => $t[6]]),
                     },
                     'groesse' => self::groesse((int) $d->groesse),
                 ];
@@ -86,13 +86,13 @@ class Sicherung
             'sichert' => $offen->contains('art', 'sichern'),
             'loescht' => $offen->where('art', 'loeschen')->pluck('datei')->all(),
             'langsam' => $offen->contains(fn ($a) => CarbonImmutable::parse($a->angelegt_am, 'UTC')->isBefore(now()->subMinutes(2))),
-            'fehler' => $letzter && CarbonImmutable::parse($letzter->erledigt_am, 'UTC')->isAfter(now()->subDay()) ? $letzter->fehler : null,
+            'fehler' => $letzter && CarbonImmutable::parse($letzter->erledigt_am, 'UTC')->isAfter(now()->subDay()) ? Satz::gespeichert($letzter->fehler) : null,
         ];
     }
 
     private static function groesse(int $bytes): string
     {
-        return $bytes < 1_000_000 ? max(1, (int) round($bytes / 1000))."\u{a0}KB" : number_format($bytes / 1_000_000, 1, ',', '.')."\u{a0}MB";
+        return $bytes < 1_000_000 ? max(1, (int) round($bytes / 1000))."\u{a0}KB" : Anzeige::zahl($bytes / 1_000_000, 1)."\u{a0}MB";
     }
 
     private static function letzte(): ?CarbonImmutable

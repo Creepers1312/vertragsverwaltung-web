@@ -5,5 +5,5 @@ import Symbol from './Symbol.vue';
 
 <template>
     <!-- Am Smartphone zeigt der Seitenkopf nur das Plus -->
-    <Link href="/vertraege/neu" class="knopf haupt neu"><Symbol name="neu" /><span>Neuer Vertrag</span></Link>
+    <Link href="/vertraege/neu" class="knopf haupt neu"><Symbol name="neu" /><span>{{ $t('Neuer Vertrag') }}</span></Link>
 </template>

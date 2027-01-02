@@ -18,22 +18,22 @@ const angelegt = () => waehlen(Math.max(...props.icons.map((i) => i.id)));
 </script>
 
 <template>
-    <div class="feld" role="group" aria-label="Icon">
-        <span>Icon</span>
+    <div class="feld" role="group" :aria-label="$t('Icon')">
+        <span>{{ $t('Icon') }}</span>
         <div class="iconwahl">
             <img v-if="gewaehlt" :src="gewaehlt.bild" alt="" class="icon" />
             <Symbol v-else :name="art || 'vertrag'" />
-            <span class="name">{{ gewaehlt?.name ?? 'Symbol der Vertragsart' }}</span>
-            <button type="button" class="knopf" aria-haspopup="dialog" @click="offen = 'wahl'">Icon ändern</button>
+            <span class="name">{{ gewaehlt?.name ?? $t('Symbol der Vertragsart') }}</span>
+            <button type="button" class="knopf" aria-haspopup="dialog" @click="offen = 'wahl'">{{ $t('Icon ändern') }}</button>
         </div>
         <span v-if="fehler" class="fehler">{{ fehler }}</span>
         <!-- Außerhalb des Vertragsformulars, denn Formulare dürfen nicht ineinander stehen -->
         <Teleport to="body">
-            <Blatt v-if="offen" :key="offen" :titel="offen === 'neu' ? 'Neues Icon' : 'Icon auswählen'" @schliessen="offen = null">
+            <Blatt v-if="offen" :key="offen" :titel="offen === 'neu' ? $t('Neues Icon') : $t('Icon auswählen')" @schliessen="offen = null">
                 <Iconformular v-if="offen === 'neu'" @gespeichert="angelegt" @abbrechen="offen = 'wahl'" />
                 <div v-else class="funktionen">
-                    <button type="button" @click="offen = 'neu'"><Symbol name="neu" />Neues Icon</button>
-                    <button type="button" :aria-pressed="!gewaehlt" @click="waehlen(null)"><Symbol :name="art || 'vertrag'" /><span class="text">Symbol der Vertragsart</span><Symbol v-if="!gewaehlt" name="ok" /></button>
+                    <button type="button" @click="offen = 'neu'"><Symbol name="neu" />{{ $t('Neues Icon') }}</button>
+                    <button type="button" :aria-pressed="!gewaehlt" @click="waehlen(null)"><Symbol :name="art || 'vertrag'" /><span class="text">{{ $t('Symbol der Vertragsart') }}</span><Symbol v-if="!gewaehlt" name="ok" /></button>
                     <button v-for="i in icons" :key="i.id" type="button" :aria-pressed="i.id === wert" @click="waehlen(i.id)"><img :src="i.bild" alt="" class="icon" /><span class="text">{{ i.name }}</span><Symbol v-if="i.id === wert" name="ok" /></button>
                 </div>
             </Blatt>

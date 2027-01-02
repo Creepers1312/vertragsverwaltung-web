@@ -16,9 +16,9 @@ enum Dokumentrolle: string
     public function titel(): string
     {
         return match ($this) {
-            self::Kuendigung => 'Kündigung',
-            self::Bestaetigung => 'Bestätigung',
-            default => ucfirst($this->value),
+            self::Kuendigung => __('Kündigung'),
+            self::Bestaetigung => __('Bestätigung'),
+            default => __(ucfirst($this->value)),
         };
     }
 

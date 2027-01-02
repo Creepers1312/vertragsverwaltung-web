@@ -15,6 +15,8 @@ use Illuminate\Support\Str;
  */
 final class Geraete
 {
+    private const UNBEKANNT = 'Unbekanntes Gerät';
+
     private const SCHLUESSEL = 'geraet';
 
     /** So lange gilt „Angemeldet bleiben“, wie das Cookie von Laravel */
@@ -91,8 +93,8 @@ final class Geraete
         return self::gueltig($user->geraete()->getQuery())->orderByDesc('zuletzt_am')->get()
             ->sortByDesc(fn (Geraet $g) => $g->id === self::nummer())
             ->map(fn (Geraet $g) => [
-                'id' => $g->id, 'name' => $g->name, 'dieses' => $g->id === self::nummer(), 'gemerkt' => $g->merker !== null,
-                'zuletzt' => $g->zuletzt_am->timezone(config('app.anzeige_zeitzone'))->format('d.m.Y, H:i'),
+                'id' => $g->id, 'name' => Satz::zeigen(self::satz($g->name)), 'dieses' => $g->id === self::nummer(), 'gemerkt' => $g->merker !== null,
+                'zuletzt' => Anzeige::zeitpunkt($g->zuletzt_am),
             ])->values()->all();
     }
 
@@ -135,6 +137,18 @@ final class Geraete
         return hash('sha256', $token);
     }
 
+    /** Der gespeicherte Name zum Übersetzen, zum Beispiel „Firefox auf Windows“ */
+    public static function satz(string $name): array
+    {
+        [$browser, $system] = [...explode(' auf ', $name, 2), null];
+
+        return match (true) {
+            $system !== null => Satz::satz(':browser auf :system', ['browser' => $browser, 'system' => $system]),
+            $name === self::UNBEKANNT => Satz::satz('Unbekanntes Gerät'),
+            default => Satz::satz($name),
+        };
+    }
+
     private static function name(): string
     {
         $kennung = (string) request()->userAgent();
@@ -155,7 +169,7 @@ final class Geraete
 
         return match (true) {
             $browser && $system => "{$browser} auf {$system}",
-            default => $browser ?? $system ?? 'Unbekanntes Gerät',
+            default => $browser ?? $system ?? self::UNBEKANNT,
         };
     }
 }

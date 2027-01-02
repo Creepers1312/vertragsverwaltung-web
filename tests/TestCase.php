@@ -17,6 +17,8 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
         $this->withoutVite();
+        // Symfony gibt sonst einen englischen Browser vor
+        $this->withHeader('Accept-Language', 'de');
     }
 
     /** Jede Person sitzt an ihrem eigenen Gerät, auch wenn ein Test mitten in der Sitzung wechselt */

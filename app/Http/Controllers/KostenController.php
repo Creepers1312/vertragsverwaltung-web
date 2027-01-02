@@ -7,6 +7,7 @@ use App\Models\Vertrag;
 use App\Support\Anzeige;
 use App\Support\Frist;
 use App\Support\Kosten;
+use App\Support\Sprache;
 use Illuminate\Http\Response as Antwort;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,27 +29,27 @@ class KostenController extends Controller
         ]);
     }
 
-    /** Alle sichtbaren Verträge als Tabelle, so dass Excel und LibreOffice sie auf Deutsch direkt öffnen */
+    /** Alle sichtbaren Verträge als Tabelle, so dass Excel und LibreOffice sie in der Sprache der Person direkt öffnen */
     public function tabelle(Mitgliedschaft $ich): Antwort
     {
         $ausgabe = fopen('php://temp', 'r+');
-        $zeile = fn (array $felder) => fputcsv($ausgabe, array_map($this->zelle(...), $felder), ';', '"', '', "\r\n");
-        $zeile(['Name', 'Art', 'Objekt', 'Anbieter', 'Vertragsnummer', 'Kundennummer', 'Betrag in Euro', 'Zahlung alle … Monate', 'Im Monatsschnitt in Euro', 'Beginn', 'Mindestlaufzeit in Monaten',
-            'Eingetragenes Laufzeitende', 'Danach', 'Verlängerung in Monaten', 'Kündigungsfrist', 'Kündigen bis', 'Status', 'Zuständig', 'Sichtbar für', 'Notizen']);
-        $euro = fn (?float $cent) => $cent === null ? '' : number_format($cent / 100, 2, ',', '');
+        $zeile = fn (array $felder) => fputcsv($ausgabe, array_map($this->zelle(...), $felder), Sprache::angabe('trenner'), '"', '', "\r\n");
+        $zeile([__('Name'), __('Art'), __('Objekt'), __('Anbieter'), __('Vertragsnummer'), __('Kundennummer'), __('Betrag in Euro'), __('Zahlung alle … Monate'), __('Im Monatsschnitt in Euro'), __('Beginn'), __('Mindestlaufzeit in Monaten'),
+            __('Eingetragenes Laufzeitende'), __('Danach'), __('Verlängerung in Monaten'), __('Kündigungsfrist'), __('Kündigen bis'), __('Status'), __('Zuständig'), __('Sichtbar für'), __('Notizen')]);
+        $euro = fn (?float $cent) => $cent === null ? '' : Anzeige::zahl($cent / 100, 2, false);
         foreach ($ich->vertraege()->with('zustaendig.user')->orderBy('name')->get() as $v) {
             $zeile([
-                $v->name, $v->art->titel(), $v->objekt, $v->anbieter, $v->vertragsnummer, $v->kundennummer, $euro($v->betrag_cent), $v->zahlung_monate ?: 'einmalig', $euro($v->monatspreis()),
+                $v->name, $v->art->titel(), $v->objekt, $v->anbieter, $v->vertragsnummer, $v->kundennummer, $euro($v->betrag_cent), $v->zahlung_monate ?: __('einmalig'), $euro($v->monatspreis()),
                 Anzeige::datum($v->beginn), $v->laufzeit_monate, Anzeige::datum($v->laufzeit_ende), $v->danach?->titel(), $v->verlaengerung_monate,
                 $v->frist_wert === null || ! $v->frist_einheit ? '' : Frist::dauer($v->frist_wert, $v->frist_einheit), Anzeige::datum($v->lage()->archiv ? null : ($v->kuendigung_frist ?? $v->frist()->kuendigenBis)),
-                $v->lage()->status, $v->zustaendig?->user->name, $v->privat ? 'nur mich' : 'Haushalt', $v->notizen,
+                $v->lage()->status, $v->zustaendig?->user->name, $v->privat ? __('nur mich') : __('Haushalt'), $v->notizen,
             ]);
         }
         rewind($ausgabe);
 
         return response("\u{FEFF}".stream_get_contents($ausgabe), 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="vertraege-'.Anzeige::heute()->toDateString().'.csv"',
+            'Content-Disposition' => 'attachment; filename="'.__('vertraege').'-'.Anzeige::heute()->toDateString().'.csv"',
             'Cache-Control' => 'private, no-store',
         ]);
     }

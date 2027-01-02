@@ -28,33 +28,34 @@ final class Protokoll
 
     private const HOECHSTENS = 20000;
 
-    private const MAILS = [
-        EinladungGesendet::class => 'Einladung',
-        EmailBestaetigen::class => 'Link für eine neue E-Mail-Adresse',
-        EmailGeaendert::class => 'Hinweis auf eine geänderte E-Mail-Adresse',
-        PasswortZuruecksetzen::class => 'Link für ein neues Passwort',
-        Vertragserinnerung::class => 'Erinnerung an Fristen',
-    ];
-
-    /** Ohne Mandant betrifft der Eintrag die ganze Installation. Ein Fehler beim Schreiben stört den eigentlichen Vorgang nie. */
-    public static function schreiben(Bereich $bereich, string $text, ?int $mandant = null, string $stufe = 'info', ?string $details = null): void
+    /**
+     * Der Text ist deutsch mit Platzhaltern wie bei Satz::satz(), jede Person liest ihn in ihrer Sprache.
+     *
+     * Ohne Mandant betrifft der Eintrag die ganze Installation. Ein Fehler beim Schreiben stört den eigentlichen Vorgang nie.
+     *
+     * @param  string|array|null  $details  Text, der unverändert bleibt, oder ein Satz
+     */
+    public static function schreiben(Bereich $bereich, string $text, ?int $mandant = null, string $stufe = 'info', string|array|null $details = null, array $werte = []): void
     {
         try {
+            $satz = Satz::satz($text, $werte);
             // Eigener Sicherungspunkt, falls gerade eine Transaktion läuft
             DB::transaction(fn () => DB::table('protokoll')->insert([
                 'zeitpunkt' => now(), 'mandant_id' => $mandant, 'stufe' => $stufe, 'bereich' => $bereich->value,
-                'text' => Str::limit($text, 290), 'details' => $details === null ? null : Str::limit($details, 490),
+                'text' => Str::limit(Satz::deutsch($satz), 290), 'vorlage' => json_encode($satz, JSON_THROW_ON_ERROR),
+                'details' => $details === null ? null : Str::limit(is_array($details) ? Satz::deutsch($details) : $details, 490),
+                'vorlage_details' => is_array($details) ? json_encode($details, JSON_THROW_ON_ERROR) : null,
             ]));
         } catch (Throwable) {
         }
     }
 
     /** Ereignis rund um ein Konto, sichtbar im Haushalt dieser Person */
-    public static function konto(?User $user, Bereich $bereich, string $text, string $stufe = 'info', ?string $details = null): void
+    public static function konto(?User $user, Bereich $bereich, string $text, string $stufe = 'info', string|array|null $details = null, array $werte = []): void
     {
         // Auch ohne Konto nachschlagen, damit die Antwortzeit nicht verrät, ob es eine Adresse gibt
         $mandant = Mitgliedschaft::where('user_id', $user->id ?? 0)->oldest('id')->value('mandant_id');
-        self::schreiben($bereich, $text, $mandant, $stufe, $details);
+        self::schreiben($bereich, $text, $mandant, $stufe, $details, $werte);
     }
 
     /** Nur Art und Ort des Fehlers. Die ganze Meldung steht im Protokoll auf dem Server. */
@@ -75,18 +76,30 @@ final class Protokoll
         }
     }
 
+    private static function mail(string $klasse): ?array
+    {
+        return match ($klasse) {
+            EinladungGesendet::class => Satz::satz('Einladung'),
+            EmailBestaetigen::class => Satz::satz('Link für eine neue E-Mail-Adresse'),
+            EmailGeaendert::class => Satz::satz('Hinweis auf eine geänderte E-Mail-Adresse'),
+            PasswortZuruecksetzen::class => Satz::satz('Link für ein neues Passwort'),
+            Vertragserinnerung::class => Satz::satz('Erinnerung an Fristen'),
+            default => null,
+        };
+    }
+
     public static function mailVerschickt(string $klasse): void
     {
-        if (isset(self::MAILS[$klasse]) && Mailversand::aktiv()) {
-            self::schreiben(Bereich::EMail, 'E-Mail verschickt: '.self::MAILS[$klasse].'.');
+        if (($art = self::mail($klasse)) && Mailversand::aktiv()) {
+            self::schreiben(Bereich::EMail, 'E-Mail verschickt: :art.', werte: ['art' => $art]);
         }
     }
 
     /** Alle Versuche sind gescheitert */
     public static function aufgabeGescheitert(string $klasse): void
     {
-        if (isset(self::MAILS[$klasse])) {
-            self::schreiben(Bereich::EMail, 'E-Mail nicht verschickt: '.self::MAILS[$klasse].'.', stufe: 'fehler', details: 'Den Mailserver prüfst du unter Einstellungen → Benachrichtigungen.');
+        if ($art = self::mail($klasse)) {
+            self::schreiben(Bereich::EMail, 'E-Mail nicht verschickt: :art.', stufe: 'fehler', details: Satz::satz('Den Mailserver prüfst du unter Einstellungen → Benachrichtigungen.'), werte: ['art' => $art]);
         } elseif ($klasse === DokumentAbholen::class) {
             self::schreiben(Bereich::Fehler, 'Ein hochgeladenes Dokument ließ sich nicht aus Paperless abholen.', stufe: 'fehler');
         }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Bereich;
 use App\Support\Anmeldung;
 use App\Support\Protokoll;
+use App\Support\Satz;
 use App\Support\ZweiterFaktor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,8 +42,9 @@ class AnmeldungController extends Controller
         if (! Auth::validate($angaben)) {
             // Die eingegebene Adresse nicht festhalten, dort landet aus Versehen auch einmal ein Passwort
             $konto = Auth::getLastAttempted();
-            Protokoll::konto($konto, Bereich::Anmeldung, $konto ? "Anmeldung mit falschem Passwort bei {$konto->name}." : 'Anmeldung mit unbekannter E-Mail-Adresse.', 'warnung', 'Von '.$request->ip());
-            throw ValidationException::withMessages(['email' => 'E-Mail-Adresse oder Passwort stimmt nicht.']);
+            Protokoll::konto($konto, Bereich::Anmeldung, $konto ? 'Anmeldung mit falschem Passwort bei :name.' : 'Anmeldung mit unbekannter E-Mail-Adresse.',
+                'warnung', Satz::satz('Von :adresse', ['adresse' => $request->ip()]), ['name' => $konto?->name]);
+            throw ValidationException::withMessages(['email' => __('E-Mail-Adresse oder Passwort stimmt nicht.')]);
         }
 
         // Nur Fehlversuche zählen
@@ -63,7 +65,7 @@ class AnmeldungController extends Controller
     {
         $code = $request->validate(['code' => 'required|string|max:20'])['code'];
         if (! $user = Anmeldung::offen($request)) {
-            return redirect()->route('login')->withErrors(['allgemein' => 'Das hat zu lange gedauert. Bitte melde dich noch einmal an.']);
+            return redirect()->route('login')->withErrors(['allgemein' => __('Das hat zu lange gedauert. Bitte melde dich noch einmal an.')]);
         }
 
         // Je Konto, egal von welcher Adresse: ein sechsstelliger Code ist sonst zu erraten. Wer das Passwort nicht kennt,
@@ -73,8 +75,9 @@ class AnmeldungController extends Controller
         $this->bremsen($bremsen, 'code');
 
         if (! ZweiterFaktor::einloesen($user, $code)) {
-            Protokoll::konto($user, Bereich::Anmeldung, "Richtiges Passwort, aber falscher Code bei {$user->name}.", 'warnung', 'Von '.$request->ip());
-            throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht oder wurde schon benutzt.']);
+            Protokoll::konto($user, Bereich::Anmeldung, 'Richtiges Passwort, aber falscher Code bei :name.', 'warnung',
+                Satz::satz('Von :adresse', ['adresse' => $request->ip()]), ['name' => $user->name]);
+            throw ValidationException::withMessages(['code' => __('Der Code stimmt nicht oder wurde schon benutzt.')]);
         }
         array_map(RateLimiter::clear(...), array_keys($bremsen));
 
@@ -91,7 +94,7 @@ class AnmeldungController extends Controller
         foreach ($bremsen as $schluessel => [$anzahl, $sekunden]) {
             if (RateLimiter::hit($schluessel, $sekunden) > $anzahl) {
                 $minuten = (int) ceil(RateLimiter::availableIn($schluessel) / 60);
-                throw ValidationException::withMessages([$feld => "Zu viele Versuche. Bitte in {$minuten} Min. erneut versuchen."]);
+                throw ValidationException::withMessages([$feld => __('Zu viele Versuche. Bitte in :minuten Min. erneut versuchen.', ['minuten' => $minuten])]);
             }
         }
     }

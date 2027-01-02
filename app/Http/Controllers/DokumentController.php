@@ -76,18 +76,18 @@ class DokumentController extends Controller
             throw ValidationException::withMessages(['allgemein' => $e->getMessage()]);
         }
 
-        return redirect()->route('vertrag', $v->id)->with('meldung', 'Das Dokument ist verknüpft.');
+        return redirect()->route('vertrag', $v->id)->with('meldung', __('Das Dokument ist verknüpft.'));
     }
 
     /** Holt Titel und Datum mit dem Zugang der Person. So lässt sich nur verknüpfen, was sie selbst sehen darf. */
     public static function anhaengen(Vertrag $v, Mitgliedschaft $ich, int $nummer): void
     {
-        $zugang = Paperless::fuer($ich) ?? throw new PaperlessFehler('Verbinde zuerst deinen Paperless-Zugang.');
+        $zugang = Paperless::fuer($ich) ?? throw new PaperlessFehler(__('Verbinde zuerst deinen Paperless-Zugang.'));
         $d = $zugang->dokument($nummer);
         $dokument = $v->dokumente()->firstOrCreate(['paperless_id' => $d['id']],
             ['user_id' => $ich->user_id, 'titel' => $d['titel'], 'datum' => $d['datum'], 'rolle' => $zugang->rolle($d)]);
         if ($dokument->wasRecentlyCreated) {
-            $v->festhalten("Dokument verknüpft: {$d['titel']}");
+            $v->festhalten('Dokument verknüpft: :titel', ['titel' => $d['titel']]);
         }
     }
 
@@ -103,9 +103,9 @@ class DokumentController extends Controller
     {
         [$v, $d] = $this->dokument($ich, $vertrag, $dokument);
         $d->delete();
-        $v->festhalten("Dokument gelöst: {$d->titel}");
+        $v->festhalten('Dokument gelöst: :titel', ['titel' => $d->titel]);
 
-        return back()->with('meldung', $d->stand() === 'fehler' ? 'Der Eintrag ist entfernt.' : 'Die Verknüpfung ist gelöst. In Paperless-ngx bleibt das Dokument erhalten.');
+        return back()->with('meldung', $d->stand() === 'fehler' ? __('Der Eintrag ist entfernt.') : __('Die Verknüpfung ist gelöst. In Paperless-ngx bleibt das Dokument erhalten.'));
     }
 
     /** Vorschau eines verknüpften Dokuments, zuerst mit dem eigenen Zugang, sonst mit dem der Person, die es verknüpft hat */
@@ -121,7 +121,7 @@ class DokumentController extends Controller
     /** Vorschau vor dem Verknüpfen, nur mit dem eigenen Zugang */
     public function ansehenVorab(Mitgliedschaft $ich, int $nummer): StreamedResponse|RedirectResponse
     {
-        return $this->vorschau([$ich], $nummer, "Dokument {$nummer}");
+        return $this->vorschau([$ich], $nummer, __('Dokument :nummer', ['nummer' => $nummer]));
     }
 
     public function ausblenden(Request $request, Mitgliedschaft $ich, int $nummer): RedirectResponse
@@ -130,23 +130,23 @@ class DokumentController extends Controller
         if ($request->isMethod('delete')) {
             DB::table('paperless_ausgeblendet')->where($zeile)->delete();
 
-            return back()->with('meldung', 'Das Dokument erscheint wieder in der Liste.');
+            return back()->with('meldung', __('Das Dokument erscheint wieder in der Liste.'));
         }
         try {
             // Nur wer ein Dokument sieht, kann es für den Haushalt ausblenden
-            (Paperless::fuer($ich) ?? throw new PaperlessFehler('Verbinde zuerst deinen Paperless-Zugang.'))->dokument($nummer);
+            (Paperless::fuer($ich) ?? throw new PaperlessFehler(__('Verbinde zuerst deinen Paperless-Zugang.')))->dokument($nummer);
         } catch (PaperlessFehler $e) {
             throw ValidationException::withMessages(['allgemein' => $e->getMessage()]);
         }
         DB::table('paperless_ausgeblendet')->insertOrIgnore($zeile);
 
-        return back()->with('meldung', 'Das Dokument ist ausgeblendet. In Paperless-ngx ändert sich nichts.');
+        return back()->with('meldung', __('Das Dokument ist ausgeblendet. In Paperless-ngx ändert sich nichts.'));
     }
 
     /** Angaben für einen neuen Vertrag aus einem Dokument */
     public static function vorschlag(Mitgliedschaft $ich, int $nummer): array
     {
-        $zugang = Paperless::fuer($ich) ?? throw new PaperlessFehler('Verbinde zuerst deinen Paperless-Zugang.');
+        $zugang = Paperless::fuer($ich) ?? throw new PaperlessFehler(__('Verbinde zuerst deinen Paperless-Zugang.'));
         $d = $zugang->dokument($nummer);
         $arten = array_values(array_intersect_key($ich->mandant->paperless_arten, array_flip($d['tags'])));
 
@@ -199,7 +199,7 @@ class DokumentController extends Controller
     /** @param list<?Mitgliedschaft> $personen in dieser Reihenfolge */
     private function vorschau(array $personen, int $nummer, string $titel): StreamedResponse|RedirectResponse
     {
-        $fehler = new PaperlessFehler('Verbinde deinen Paperless-Zugang, um das Dokument zu sehen.');
+        $fehler = new PaperlessFehler(__('Verbinde deinen Paperless-Zugang, um das Dokument zu sehen.'));
         foreach (array_filter($personen) as $person) {
             try {
                 if ($zugang = Paperless::fuer($person)) {
@@ -217,7 +217,7 @@ class DokumentController extends Controller
     {
         $art = strtolower(trim(explode(';', $antwort->header('Content-Type'))[0]));
         $ansehbar = in_array($art, self::ANSEHBAR, true);
-        $name = trim(preg_replace('#[/\\\\%\x00-\x1f"]+#', ' ', $titel)) ?: 'Dokument';
+        $name = trim(preg_replace('#[/\\\\%\x00-\x1f"]+#', ' ', $titel)) ?: __('Dokument');
         $endung = $art === 'application/pdf' ? '.pdf' : '';
         $strom = $antwort->toPsrResponse()->getBody();
 

@@ -10,7 +10,7 @@ const emit = defineEmits(['ja', 'schliessen']);
     <Blatt :titel="titel" @schliessen="emit('schliessen')">
         <p class="gedaempft"><slot /></p>
         <div class="reihe blattfuss">
-            <button type="button" class="knopf" @click="emit('schliessen')">Abbrechen</button>
+            <button type="button" class="knopf" @click="emit('schliessen')">{{ $t('Abbrechen') }}</button>
             <button type="button" class="knopf gefahr" :disabled="laeuft" @click="emit('ja')">{{ knopf }}</button>
         </div>
     </Blatt>

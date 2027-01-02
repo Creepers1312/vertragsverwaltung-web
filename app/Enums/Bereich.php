@@ -15,12 +15,12 @@ enum Bereich: string
     public function titel(): string
     {
         return match ($this) {
-            self::Anmeldung => 'Anmeldung',
-            self::Personen => 'Personen',
-            self::Einstellungen => 'Einstellungen',
-            self::EMail => 'E-Mail',
-            self::Sicherung => 'Sicherung',
-            self::Fehler => 'Technische Fehler',
+            self::Anmeldung => __('Anmeldung'),
+            self::Personen => __('Personen'),
+            self::Einstellungen => __('Einstellungen'),
+            self::EMail => __('E-Mail'),
+            self::Sicherung => __('Sicherung'),
+            self::Fehler => __('Technische Fehler'),
         };
     }
 }

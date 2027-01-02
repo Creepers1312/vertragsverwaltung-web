@@ -54,16 +54,16 @@ class HochladenController extends Controller
         $titel = trim($request->input('titel'));
         $datei = $request->file('datei');
         try {
-            $zugang = Paperless::fuer($ich) ?? throw new PaperlessFehler('Verbinde zuerst deinen Paperless-Zugang.');
+            $zugang = Paperless::fuer($ich) ?? throw new PaperlessFehler(__('Verbinde zuerst deinen Paperless-Zugang.'));
             $aufgabe = $zugang->hochladen($datei->getRealPath(), $titel, self::ENDUNGEN[$datei->getMimeType()], $request->integer('typ') ?: null, $v->anbieter);
         } catch (PaperlessFehler $e) {
             throw ValidationException::withMessages(['datei' => $e->getMessage()]);
         }
 
         $dokument = $v->dokumente()->create(['user_id' => $ich->user_id, 'titel' => $titel, 'rolle' => Dokumentrolle::Sonstiges]);
-        $v->festhalten("Dokument hochgeladen: {$titel}");
+        $v->festhalten('Dokument hochgeladen: :titel', ['titel' => $titel]);
         DokumentAbholen::dispatch($dokument->id, $ich->id, $aufgabe)->delay(3);
 
-        return redirect()->route('vertrag', $v->id)->with('meldung', 'Die Datei ist bei Paperless angekommen.');
+        return redirect()->route('vertrag', $v->id)->with('meldung', __('Die Datei ist bei Paperless angekommen.'));
     }
 }

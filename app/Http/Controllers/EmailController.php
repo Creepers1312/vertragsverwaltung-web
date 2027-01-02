@@ -21,39 +21,37 @@ use Inertia\Response;
 /** Die eigene E-Mail-Adresse ändern. Sie gilt erst, wenn der Link in der E-Mail an die neue Adresse bestätigt ist. */
 class EmailController extends Controller
 {
-    private const VERGEBEN = 'Diese Adresse gehört schon zu einem anderen Konto.';
-
     public function aendern(Request $request): RedirectResponse
     {
         $daten = $request->validate(['email' => 'required|email|max:255', 'aktuell' => 'required|current_password']);
         $user = $request->user();
         $neu = Str::lower(trim($daten['email']));
         if ($neu === $user->email) {
-            throw ValidationException::withMessages(['email' => 'Das ist schon deine Adresse.']);
+            throw ValidationException::withMessages(['email' => __('Das ist schon deine Adresse.')]);
         }
         if (User::where('email', $neu)->exists()) {
-            throw ValidationException::withMessages(['email' => self::VERGEBEN]);
+            throw ValidationException::withMessages(['email' => __('Diese Adresse gehört schon zu einem anderen Konto.')]);
         }
 
         // Ohne Mailserver käme der Link nie an
         if (! Mailversand::aktiv()) {
             $this->uebernehmen($user, $neu);
 
-            return back()->with('meldung', 'Deine neue Adresse ist gespeichert.');
+            return back()->with('meldung', __('Deine neue Adresse ist gespeichert.'));
         }
 
         $token = Str::random(48);
         $user->forceFill(['email_neu' => $neu, 'email_neu_token' => hash('sha256', $token), 'email_neu_bis' => now()->addHours(EmailBestaetigen::STUNDEN)])->save();
-        Notification::route('mail', $neu)->notify(new EmailBestaetigen($user->name, route('email.zeigen', $token)));
+        Notification::route('mail', $neu)->notify((new EmailBestaetigen($user->name, route('email.zeigen', $token)))->locale($user->sprache));
 
-        return back()->with('meldung', "Wir haben einen Link an {$neu} geschickt.");
+        return back()->with('meldung', __('Wir haben einen Link an :neu geschickt.', ['neu' => $neu]));
     }
 
     public function abbrechen(Request $request): RedirectResponse
     {
         $request->user()->emailWechselVerwerfen()->save();
 
-        return back()->with('meldung', 'Deine bisherige Adresse bleibt.');
+        return back()->with('meldung', __('Deine bisherige Adresse bleibt.'));
     }
 
     /** Erst ein Klick auf der Seite bestätigt, denn manche Mailprogramme rufen Links schon vorab auf */
@@ -68,12 +66,12 @@ class EmailController extends Controller
         DB::transaction(function () use ($token) {
             $user = $this->offen($token)->lockForUpdate()->first();
             if (! $user) {
-                throw ValidationException::withMessages(['allgemein' => 'Der Link ist ungültig oder abgelaufen.']);
+                throw ValidationException::withMessages(['allgemein' => __('Der Link ist ungültig oder abgelaufen.')]);
             }
             $this->uebernehmen($user, $user->email_neu);
         });
 
-        return redirect()->route($request->user() ? 'einstellungen' : 'login')->with('meldung', 'Die neue E-Mail-Adresse ist bestätigt. Damit meldest du dich ab jetzt an.');
+        return redirect()->route($request->user() ? 'einstellungen' : 'login')->with('meldung', __('Die neue E-Mail-Adresse ist bestätigt. Damit meldest du dich ab jetzt an.'));
     }
 
     private function offen(string $token)
@@ -91,10 +89,10 @@ class EmailController extends Controller
                 DB::table('password_reset_tokens')->whereIn('email', [$alt, $neu])->delete();
             });
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['email' => self::VERGEBEN, 'allgemein' => self::VERGEBEN]);
+            throw ValidationException::withMessages(['email' => __('Diese Adresse gehört schon zu einem anderen Konto.'), 'allgemein' => __('Diese Adresse gehört schon zu einem anderen Konto.')]);
         }
         // Ohne die Adressen, Verwalter lesen mit
-        Protokoll::konto($user, Bereich::Anmeldung, "{$user->name} hat die eigene E-Mail-Adresse geändert.");
-        Notification::route('mail', $alt)->notify((new EmailGeaendert($user->name))->afterCommit());
+        Protokoll::konto($user, Bereich::Anmeldung, ':name hat die eigene E-Mail-Adresse geändert.', werte: ['name' => $user->name]);
+        Notification::route('mail', $alt)->notify((new EmailGeaendert($user->name))->locale($user->sprache)->afterCommit());
     }
 }

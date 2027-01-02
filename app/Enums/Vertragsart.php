@@ -17,10 +17,10 @@ enum Vertragsart: string
     public function titel(): string
     {
         return match ($this) {
-            self::Internet => 'Internet und Festnetz',
-            self::Abo => 'Abo',
-            self::Freizeit => 'Freizeit und Verein',
-            default => ucfirst($this->value),
+            self::Internet => __('Internet und Festnetz'),
+            self::Abo => __('Abo'),
+            self::Freizeit => __('Freizeit und Verein'),
+            default => __(ucfirst($this->value)),
         };
     }
 

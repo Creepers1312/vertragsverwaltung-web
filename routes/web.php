@@ -103,6 +103,7 @@ Route::middleware(['auth', 'auth.session', 'geraet', 'haushalt'])->group(functio
     });
     Route::get('/einstellungen/benachrichtigungen', [BenachrichtigungenController::class, 'zeigen']);
     Route::put('/einstellungen/erinnerungen', [BenachrichtigungenController::class, 'erinnerungen']);
+    Route::put('/einstellungen/sprache', [KontoController::class, 'sprache']);
     Route::put('/einstellungen/darstellung', [KontoController::class, 'darstellung']);
 
     // Verwaltung: Haushalt und System

@@ -7,6 +7,7 @@ use App\Enums\Fristeinheit;
 use App\Enums\Stichtag;
 use App\Enums\Vertragsart;
 use App\Models\Mitgliedschaft;
+use App\Support\Sprache;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -16,12 +17,13 @@ class VertragRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
-        // Deutsche Schreibweise: 1.234,56 oder 1.234
+        // Schreibweise der Sprache, auf Deutsch 1.234,56 oder 1.234
         $betrag = $this->input('betrag');
         if (is_string($betrag)) {
             $betrag = preg_replace('/[\s€]/u', '', $betrag);
-            if (str_contains((string) $betrag, ',') || preg_match('/^\d{1,3}(\.\d{3})+$/', (string) $betrag)) {
-                $betrag = str_replace(['.', ','], ['', '.'], $betrag);
+            [$komma, $tausender] = [Sprache::angabe('komma'), Sprache::angabe('tausender')];
+            if (str_contains((string) $betrag, $komma) || preg_match('/^\d{1,3}('.preg_quote($tausender, '/').'\d{3})+$/', (string) $betrag)) {
+                $betrag = str_replace([$tausender, $komma], ['', '.'], $betrag);
             }
             $this->merge(['betrag' => $betrag === '' ? null : $betrag]);
         }

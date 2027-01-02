@@ -21,10 +21,11 @@ const totp = (schluessel, versatz = 0) => {
     const browser = await chromium.launch();
     const fehler = [];
     const neu = async (optionen = {}) => {
-        const kontext = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...optionen });
+        const kontext = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'de-DE', ...optionen });
         kontext.setDefaultTimeout(8000);
         const seite = await kontext.newPage();
-        seite.on('console', (m) => m.type() === 'error' && !m.text().includes('404') && fehler.push(m.text()));
+        // 404 prüft der Test selbst, mit 409 lädt Inertia die Seite nach dem Wechsel der Sprache neu
+        seite.on('console', (m) => m.type() === 'error' && !/404|409/.test(m.text()) && fehler.push(m.text()));
         seite.on('pageerror', (e) => fehler.push(e.message));
         return seite;
     };
@@ -503,6 +504,30 @@ const totp = (schluessel, versatz = 0) => {
     await bild(kim, 'anmelden');
     await kim.getByRole('button', { name: 'Anmelden' }).click();
     await kim.getByRole('heading', { name: 'Hallo Kim M.' }).waitFor();
+
+    // Englisch gilt für das eigene Konto, ohne Anmeldung zählt die Sprache des Browsers
+    await kim.getByRole('link', { name: 'Einstellungen' }).click();
+    await kim.getByRole('button', { name: 'English' }).click();
+    await kim.getByRole('link', { name: 'Overview' }).waitFor();
+    assert.equal(await kim.evaluate(() => document.documentElement.lang), 'en');
+    await bild(kim, 'englisch-konto');
+    await kim.getByRole('link', { name: 'Contracts', exact: true }).click();
+    await kim.getByRole('link', { name: 'Privathaftpflicht', exact: true }).click();
+    await kim.getByText('€68.50 per year').waitFor();
+    await kim.getByText(/^Cancellation sent on \d+ \w{3} \d{4}/).waitFor();
+    await bild(kim, 'englisch-vertrag');
+    for (const seite of ['', 'vertraege', 'termine', 'kosten', 'einstellungen', 'einstellungen/haushalt', 'einstellungen/erweitert']) {
+        await kim.setViewportSize({ width: 360, height: 800 });
+        await kim.goto(`${basis}/${seite}`);
+        assert.ok((await kim.evaluate(() => document.documentElement.scrollWidth)) <= 360, `Auf Englisch ist /${seite} auf dem Smartphone zu breit`);
+    }
+    await kim.setViewportSize({ width: 1280, height: 900 });
+    await kim.goto(`${basis}/einstellungen`);
+    await kim.getByRole('button', { name: 'Deutsch' }).click();
+    await kim.getByRole('link', { name: 'Übersicht' }).waitFor();
+    const gast = await neu({ locale: 'en-GB' });
+    await gast.goto(`${basis}/anmelden`);
+    await gast.getByRole('button', { name: 'Sign in' }).waitFor();
 
     await kim.goto(`${basis}/gibt-es-nicht`);
     await kim.getByRole('heading', { name: 'Nicht gefunden' }).waitFor();

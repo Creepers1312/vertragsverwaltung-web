@@ -17,7 +17,7 @@ onBeforeUnmount(() => fenster.value.close());
         <div class="blattinhalt">
             <div class="blattkopf">
                 <h2>{{ titel }}</h2>
-                <Symbolknopf name="weg" label="Schließen" @click="fenster.close()" />
+                <Symbolknopf name="weg" :label="$t('Schließen')" @click="fenster.close()" />
             </div>
             <slot />
         </div>

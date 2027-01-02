@@ -31,11 +31,11 @@ class EmailBestaetigen extends Notification implements ShouldBeEncrypted, Should
     public function toMail(object $notifiable): MailMessage
     {
         return Mailversand::nachricht()
-            ->subject('Neue E-Mail-Adresse bestätigen')
-            ->greeting('Hallo '.Mailtext::sicher($this->name).'!')
-            ->line('Mit dieser Adresse möchtest du dich künftig anmelden. Bitte bestätige, dass sie dir gehört.')
-            ->action('Adresse bestätigen', $this->link)
-            ->line('Der Link gilt '.self::STUNDEN.' Stunden. Bis dahin gilt deine bisherige Adresse. Wenn du das nicht angefordert hast, musst du nichts tun.')
+            ->subject(__('Neue E-Mail-Adresse bestätigen'))
+            ->greeting(__('Hallo :name!', ['name' => Mailtext::sicher($this->name)]))
+            ->line(__('Mit dieser Adresse möchtest du dich künftig anmelden. Bitte bestätige, dass sie dir gehört.'))
+            ->action(__('Adresse bestätigen'), $this->link)
+            ->line(__('Der Link gilt :stunden Stunden. Bis dahin gilt deine bisherige Adresse. Wenn du das nicht angefordert hast, musst du nichts tun.', ['stunden' => self::STUNDEN]))
             ->salutation(config('app.name'));
     }
 }

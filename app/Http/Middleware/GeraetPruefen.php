@@ -18,7 +18,7 @@ class GeraetPruefen
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors(['allgemein' => 'Dieses Gerät wurde abgemeldet. Bitte melde dich neu an.']);
+            return redirect()->route('login')->withErrors(['allgemein' => __('Dieses Gerät wurde abgemeldet. Bitte melde dich neu an.')]);
         }
 
         return $next($request);
