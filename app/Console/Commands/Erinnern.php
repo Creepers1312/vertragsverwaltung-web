@@ -7,15 +7,15 @@ use App\Models\Vertrag;
 use App\Notifications\Vertragserinnerung;
 use App\Support\Anzeige;
 use App\Support\Erinnerung;
+use App\Support\Mailversand;
 use App\Support\Zugriff;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Läuft tagsüber stündlich, arbeitet aber nur einmal am Tag. So wird ein verpasster Lauf nachgeholt,
+ * Läuft tagsüber stündlich, arbeitet aber für jede Person nur einmal am Tag, ab der von ihr gewählten Uhrzeit. So wird ein verpasster Lauf nachgeholt,
  * ohne dass gerade erfasste Verträge sofort eine E-Mail auslösen.
  */
 class Erinnern extends Command
@@ -27,10 +27,8 @@ class Erinnern extends Command
     public function handle(): int
     {
         $heute = Anzeige::heute()->toDateString();
-        if (! $this->option('jetzt') && Cache::get('erinnerungen_geprueft') === $heute) {
-            return self::SUCCESS;
-        }
-        if (config('mail.default') === 'log') {
+        $stunde = now(config('app.anzeige_zeitzone'))->hour;
+        if (! Mailversand::aktiv()) {
             $this->warn('Es ist kein Mailserver eingestellt, Erinnerungen entfallen.');
 
             return self::SUCCESS;
@@ -40,10 +38,17 @@ class Erinnern extends Command
         $verschickt = 0;
         foreach (Mitgliedschaft::with(['user', 'mandant'])->get()->groupBy('mandant_id') as $mitglieder) {
             foreach ($mitglieder as $m) {
+                if (! $this->option('jetzt') && ($m->erinnerung_geprueft === $heute || $stunde < $m->user->erinnerung_stunde)) {
+                    continue;
+                }
                 try {
                     Zugriff::als($m);
                     // Merken und Einreihen gehören zusammen, sonst ginge eine Erinnerung verloren oder käme doppelt
-                    $verschickt += DB::transaction(fn () => $this->erinnern($m, $mitglieder));
+                    $verschickt += DB::transaction(function () use ($m, $mitglieder, $heute) {
+                        $m->forceFill(['erinnerung_geprueft' => $heute])->save();
+
+                        return $this->erinnern($m, $mitglieder);
+                    });
                 } catch (Throwable $e) {
                     report($e);
                     $fehler = true;
@@ -57,7 +62,6 @@ class Erinnern extends Command
 
             return self::FAILURE;
         }
-        Cache::put('erinnerungen_geprueft', $heute, now()->addDays(2));
         $this->info(Anzeige::anzahl($verschickt, 'E-Mail', 'E-Mails').' eingereiht.');
 
         return self::SUCCESS;
@@ -66,17 +70,13 @@ class Erinnern extends Command
     /** @param Collection<int, Mitgliedschaft> $mitglieder */
     private function erinnern(Mitgliedschaft $m, Collection $mitglieder): int
     {
-        if (! $m->user->erinnerung_tage) {
-            return 0;
-        }
-
         $faellig = [];
         foreach ($m->vertraege()->orderBy('name')->get() as $v) {
             if (! $this->betrifft($v, $m, $mitglieder)) {
                 continue;
             }
             $neu = 0;
-            foreach (Erinnerung::anlaesse($v, $m->user->erinnerung_tage) as $anlass) {
+            foreach (Erinnerung::anlaesse($v, $m->user) as $anlass) {
                 $neu += DB::table('erinnerungen')->insertOrIgnore(['vertrag_id' => $v->id, 'user_id' => $m->user_id, 'anlass' => $anlass, 'created_at' => now()]);
             }
             if ($neu) {
@@ -93,13 +93,15 @@ class Erinnern extends Command
         return 1;
     }
 
-    /** Gemeinsame Verträge gehen an die zuständige Person. Gibt es keine oder will sie keine E-Mails, an alle. */
+    /** Gemeinsame Verträge gehen an die zuständige Person. Gibt es keine oder will sie dafür keine E-Mails, an alle. */
     private function betrifft(Vertrag $v, Mitgliedschaft $m, Collection $mitglieder): bool
     {
         if ($v->privat || $v->zustaendig_id === null || $v->zustaendig_id === $m->id) {
             return true;
         }
 
-        return ! $mitglieder->firstWhere('id', $v->zustaendig_id)?->user->erinnerung_tage;
+        $zustaendig = $mitglieder->firstWhere('id', $v->zustaendig_id)?->user;
+
+        return ! $zustaendig || ! Erinnerung::gewuenscht($v, $zustaendig);
     }
 }
