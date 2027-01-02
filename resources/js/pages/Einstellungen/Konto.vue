@@ -1,10 +1,9 @@
 <script setup>
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import Einstellungskopf from '../../Komponenten/Einstellungskopf.vue';
 import Feld from '../../Komponenten/Feld.vue';
-import Reiter from '../../Komponenten/Reiter.vue';
 import Rueckfrage from '../../Komponenten/Rueckfrage.vue';
-import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 import Symbolknopf from '../../Komponenten/Symbolknopf.vue';
 import Zeile from '../../Komponenten/Zeile.vue';
 
@@ -34,7 +33,7 @@ const geraetAbmelden = () => router.delete(`/einstellungen/geraete${geraet.value
 <template>
     <Head title="Mein Konto" />
     <div class="schmal">
-        <Seitenkopf titel="Einstellungen"><template #unten><Reiter /></template></Seitenkopf>
+        <Einstellungskopf />
         <section class="karte liste">
             <Zeile titel="Name" hilfe="So sehen dich die anderen im Haushalt.">
                 {{ page.props.ich.name }}

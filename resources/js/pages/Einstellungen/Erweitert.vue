@@ -2,9 +2,8 @@
 import { Head, Link, router, useForm, usePage, usePoll } from '@inertiajs/vue3';
 import { computed, ref, watchEffect } from 'vue';
 import Blatt from '../../Komponenten/Blatt.vue';
+import Einstellungskopf from '../../Komponenten/Einstellungskopf.vue';
 import Feld from '../../Komponenten/Feld.vue';
-import Reiter from '../../Komponenten/Reiter.vue';
-import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 import Symbolknopf from '../../Komponenten/Symbolknopf.vue';
 import Zeile from '../../Komponenten/Zeile.vue';
 
@@ -55,7 +54,7 @@ const stufen = { warnung: 'Auffällig', fehler: 'Fehler' };
 <template>
     <Head title="Erweitert" />
     <div class="schmal">
-        <Seitenkopf titel="Einstellungen"><template #unten><Reiter /></template></Seitenkopf>
+        <Einstellungskopf />
 
         <section v-if="sicherung" class="karte liste">
             <div class="listenkopf">

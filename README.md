@@ -18,7 +18,7 @@ cd /opt/vertragsverwaltung
 ```
 
 Das Skript fragt Name des Haushalts, E-Mail-Adresse, Port, Adresse und Mailserver ab. Am Ende zeigt es einen Link, über den
-du deinen Zugang einrichtest. Weitere Personen lädst du danach unter **Einstellungen** ein.
+du deinen Zugang einrichtest. Weitere Personen lädst du danach unter **Einstellungen → Verwaltung** ein.
 
 **Bewahre eine Kopie der Datei `.env` getrennt von den Sicherungen auf.** Sie enthält den Schlüssel `APP_KEY`, ohne den
 verschlüsselte Angaben nicht mehr lesbar sind.
@@ -38,13 +38,16 @@ verschlüsselte Angaben nicht mehr lesbar sind.
 
 Vor jedem Update entsteht automatisch eine Sicherung. Dazu sichert der Dienst `sicherung` die Datenbank
 jeden Tag ab 3 Uhr in den Ordner `backups` und behält die letzten 30 Sicherungen. War der Server aus, holt er es nach. Den Ordner
-änderst du in der `.env` mit `BACKUP_DIR`, die Anzahl in der Anwendung unter **Einstellungen → Erweitert**. Bleibt die Sicherung länger als zwei Tage aus, sehen
+änderst du in der `.env` mit `BACKUP_DIR`, die Anzahl in der Anwendung unter **Einstellungen → Verwaltung → Erweitert**. Bleibt die Sicherung länger als zwei Tage aus, sehen
 Verwalter das in der Übersicht. Hast du früher selbst einen Eintrag in `/etc/cron.d` angelegt, kannst du ihn löschen.
 
 Die Sicherungen liegen auf demselben Server. **Kopiere sie regelmäßig auf ein anderes Gerät**, sonst sind sie bei einem defekten
 Datenträger mit verloren. Dokumente aus Paperless-ngx sind nicht enthalten, die sicherst du dort.
 
-**Einstellungen → Erweitert** sehen nur Verwalter. Dort legst du Sicherungen an, löschst alte und siehst das Protokoll der letzten
+**Einstellungen:** Unter **Persönlich** regelt jede Person ihr Konto, ihre Benachrichtigungen und ihren Zugang zu Paperless-ngx. Den Bereich
+**Verwaltung** sehen nur Verwalter: Haushalt und Personen, die Anbindung an Paperless-ngx, den E-Mail-Versand und „Erweitert“.
+
+Unter **Einstellungen → Verwaltung → Erweitert** legst du Sicherungen an, löschst alte und siehst das Protokoll der letzten
 90 Tage: Anmeldungen, Änderungen an Personen und Einstellungen, verschickte E-Mails, Sicherungen und Fehler. Angaben zu Verträgen stehen nicht
 im Protokoll, weil ein Vertrag privat sein kann. Aus demselben Grund lassen sich Sicherungen nicht herunterladen. Zurückspielen geht nur auf dem
 Server mit `./deploy.sh restore`, die ausführlichen Meldungen zeigt `./deploy.sh logs`.
@@ -80,7 +83,7 @@ Fehlt nach einer verschickten Kündigung die Bestätigung, erinnert die Anwendun
 **Einstellungen → Benachrichtigungen** selbst, welche E-Mails sie bekommt und ab wie viel Uhr. War der Server aus, holt die
 Anwendung die Prüfung nach. Nötig ist ein Mailserver.
 
-**Mailserver:** Ein Verwalter trägt ihn unter **Einstellungen → Benachrichtigungen** ein und schickt sich dort eine Test-E-Mail. Die
+**Mailserver:** Ein Verwalter trägt ihn unter **Einstellungen → Verwaltung → E-Mail-Versand** ein und schickt sich dort eine Test-E-Mail. Die
 Angaben nennt dir dein E-Mail-Anbieter, das Passwort wird verschlüsselt gespeichert. Bei mehreren Haushalten kann das nur der zuerst
 eingerichtete. Bis dahin gilt, was bei `./deploy.sh config` angegeben wurde. Danach hat die Einstellung in der Anwendung Vorrang.
 
@@ -102,13 +105,13 @@ trotzdem auf die Datenbank zugreifen.
 
 Getestet mit Paperless-ngx 3.6.3. Die Anwendung legt dort neue Dokumente ab, vorhandene ändert und löscht sie nicht.
 
-1. Ein Verwalter trägt unter **Einstellungen → Paperless** die Adresse ein. Läuft Paperless-ngx auf demselben Server, nimm dessen
+1. Ein Verwalter trägt unter **Einstellungen → Verwaltung → Paperless-Anbindung** die Adresse ein. Läuft Paperless-ngx auf demselben Server, nimm dessen
    Adresse im Heimnetz, zum Beispiel `http://192.168.1.10:8000`. `localhost` funktioniert nicht, weil die Anwendung in Docker läuft.
    Die Anfragen kommen von deinem Server, nicht aus deinem Browser. Ein Zugriffsschutz vor Paperless-ngx,
    zum Beispiel eine Access List im Nginx Proxy Manager, muss die IP-Adresse des Servers erlauben.
-2. Jede Person verbindet dort ihren eigenen Zugang mit dem Schlüssel aus ihrem Paperless-Profil. Er wird verschlüsselt gespeichert.
+2. Jede Person verbindet unter **Einstellungen → Paperless-Zugang** ihren eigenen Zugang mit dem Schlüssel aus ihrem Paperless-Profil. Er wird verschlüsselt gespeichert.
    Die Anwendung zeigt jeder Person nur, was sie auch in Paperless-ngx sehen darf. Ein Administrator-Konto sieht dort alles.
-3. Der Verwalter wählt, an welchen Dokumenttypen oder Schlagwörtern Verträge zu erkennen sind. Solche Dokumente stehen unter
+3. Der Verwalter wählt in der Paperless-Anbindung, an welchen Dokumenttypen oder Schlagwörtern Verträge zu erkennen sind. Solche Dokumente stehen unter
    **Verträge → Aus Paperless**, bis sie zugeordnet oder als „Kein Vertrag“ ausgeblendet sind.
 
 **Hochladen:** Am Vertrag lädst du PDF und Bilder bis 32 MB hoch. Sie gehen direkt an Paperless-ngx und gehören dort dir. Dein Konto

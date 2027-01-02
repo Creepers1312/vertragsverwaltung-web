@@ -32,9 +32,9 @@ class PersonenController extends Controller
                 ->sortBy(fn ($m) => Str::lower($m->user->name))->values()
                 ->map(fn ($m) => [
                     'id' => $m->id, 'name' => $m->user->name, 'rolle' => $m->rolle->value, 'ich' => $m->id === $ich->id,
-                    'email' => $ich->istVerwalter() ? $m->user->email : null,
+                    'email' => $m->user->email,
                 ]),
-            'einladungen' => ! $ich->istVerwalter() ? [] : $mandant->einladungen()->orderBy('email')->get()
+            'einladungen' => $mandant->einladungen()->orderBy('email')->get()
                 ->map(fn ($e) => [
                     'id' => $e->id, 'email' => $e->email, 'rolle' => $e->rolle->value,
                     'gueltigBis' => $e->gueltig_bis->timezone(config('app.anzeige_zeitzone'))->format('d.m.Y'),
@@ -86,7 +86,10 @@ class PersonenController extends Controller
         $ziel = $this->mitVerwalterschutz($ich->mandant, $mitgliedschaft, $rolle, fn (Mitgliedschaft $m) => $m->update(['rolle' => $rolle]));
         Protokoll::schreiben(Bereich::Personen, "{$request->user()->name} hat die Rolle von {$ziel->user->name} geändert: ".($rolle === Rolle::Verwalter ? 'Verwalter' : 'Mitglied').'.', $ich->mandant_id);
 
-        return back()->with('meldung', 'Die Rolle ist geändert.');
+        // Wer sich selbst herabstuft, darf die Verwaltung nicht mehr sehen
+        $seite = $ziel->id === $ich->id && $rolle !== Rolle::Verwalter ? redirect()->route('einstellungen') : back();
+
+        return $seite->with('meldung', 'Die Rolle ist geändert.');
     }
 
     public function entfernen(Request $request, Mitgliedschaft $ich, int $mitgliedschaft): RedirectResponse
