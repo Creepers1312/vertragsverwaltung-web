@@ -53,13 +53,13 @@ onUnmounted(() => {
         <div role="status">
             <div v-if="meldung" class="meldung" @mouseenter="anhalten" @mouseleave="weiter" @focusin="anhalten" @focusout="weiter">
                 <Symbol name="ok" /><p>{{ meldung }}</p>
-                <Symbolknopf name="weg" label="Meldung schließen" @click="meldung = null" />
+                <Symbolknopf name="weg" :label="$t('Meldung schließen')" @click="meldung = null" />
             </div>
         </div>
         <div role="alert">
             <div v-if="fehler" class="meldung fehlschlag">
                 <Symbol name="achtung" /><p>{{ fehler }}</p>
-                <Symbolknopf name="weg" label="Meldung schließen" @click="fehler = null" />
+                <Symbolknopf name="weg" :label="$t('Meldung schließen')" @click="fehler = null" />
             </div>
         </div>
     </div>

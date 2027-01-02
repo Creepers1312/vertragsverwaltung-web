@@ -60,7 +60,7 @@ final class ZweiterFaktor
             $user->forceFill(['faktor_geheimnis' => $geheimnis, 'faktor_seit' => now(), 'faktor_zuletzt' => $fenster]);
             $codes = self::neueErsatzcodes($user);
             Geraete::andereAbmelden($user);
-            Protokoll::konto($user, Bereich::Anmeldung, "Zweiter Faktor eingeschaltet bei {$user->name}.");
+            Protokoll::konto($user, Bereich::Anmeldung, 'Zweiter Faktor eingeschaltet bei :name.', werte: ['name' => $user->name]);
 
             return $codes;
         });
@@ -86,7 +86,7 @@ final class ZweiterFaktor
     public static function ausschalten(User $user): void
     {
         DB::table('users')->where('id', $user->id)->update(['faktor_geheimnis' => null, 'faktor_seit' => null, 'faktor_zuletzt' => 0, 'faktor_ersatz' => '[]']);
-        Protokoll::konto($user, Bereich::Anmeldung, "Zweiter Faktor ausgeschaltet bei {$user->name}.", 'warnung');
+        Protokoll::konto($user, Bereich::Anmeldung, 'Zweiter Faktor ausgeschaltet bei :name.', 'warnung', werte: ['name' => $user->name]);
     }
 
     /** Prüft und verbraucht einen Code. Die Zeile ist gesperrt, derselbe Code gilt auch bei gleichzeitigen Anfragen nur einmal. */

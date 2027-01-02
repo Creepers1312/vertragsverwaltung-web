@@ -15,16 +15,16 @@ class GeraetController extends Controller
     {
         $gefunden = $request->user()->geraete()->findOrFail($geraet);
         $gefunden->delete();
-        Protokoll::konto($request->user(), Bereich::Anmeldung, "{$request->user()->name} hat ein eigenes Gerät abgemeldet: {$gefunden->name}.");
+        Protokoll::konto($request->user(), Bereich::Anmeldung, ':name hat ein eigenes Gerät abgemeldet: :geraet.', werte: ['name' => $request->user()->name, 'geraet' => Geraete::satz($gefunden->name)]);
 
-        return back()->with('meldung', 'Das Gerät ist abgemeldet.');
+        return back()->with('meldung', __('Das Gerät ist abgemeldet.'));
     }
 
     public function andereAbmelden(Request $request): RedirectResponse
     {
         Geraete::andereAbmelden($request->user());
-        Protokoll::konto($request->user(), Bereich::Anmeldung, "{$request->user()->name} hat alle anderen eigenen Geräte abgemeldet.");
+        Protokoll::konto($request->user(), Bereich::Anmeldung, ':name hat alle anderen eigenen Geräte abgemeldet.', werte: ['name' => $request->user()->name]);
 
-        return back()->with('meldung', 'Alle anderen Geräte sind abgemeldet.');
+        return back()->with('meldung', __('Alle anderen Geräte sind abgemeldet.'));
     }
 }

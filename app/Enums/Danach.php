@@ -12,9 +12,9 @@ enum Danach: string
     public function titel(): string
     {
         return match ($this) {
-            self::Unbefristet => 'läuft unbefristet weiter',
-            self::Verlaengert => 'verlängert sich',
-            self::Endet => 'endet von selbst',
+            self::Unbefristet => __('läuft unbefristet weiter'),
+            self::Verlaengert => __('verlängert sich'),
+            self::Endet => __('endet von selbst'),
         };
     }
 }

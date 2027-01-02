@@ -47,6 +47,6 @@ class BenachrichtigungenController extends Controller
         }
         $person->save();
 
-        return back()->with('meldung', $person->erinnerung_tage || $person->erinnerung_kuendigung ? 'Deine Benachrichtigungen sind gespeichert.' : 'Du bekommst keine Erinnerungen mehr per E-Mail.');
+        return back()->with('meldung', $person->erinnerung_tage || $person->erinnerung_kuendigung ? __('Deine Benachrichtigungen sind gespeichert.') : __('Du bekommst keine Erinnerungen mehr per E-Mail.'));
     }
 }

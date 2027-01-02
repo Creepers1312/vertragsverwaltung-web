@@ -14,25 +14,25 @@ const loeschen = (id) => router.delete(`/vertraege/${id}/endgueltig`, { preserve
 </script>
 
 <template>
-    <Head title="Papierkorb" />
+    <Head :title="$t('Papierkorb')" />
     <div class="schmal">
-        <Seitenkopf titel="Papierkorb" zurueck="/vertraege" zurueck-text="Alle Verträge" />
+        <Seitenkopf :titel="$t('Papierkorb')" zurueck="/vertraege" :zurueck-text="$t('Alle Verträge')" />
         <section class="karte liste">
             <div v-for="v in vertraege" :key="v.id" class="person">
                 <div class="wer">
                     <div>{{ v.name }}</div>
-                    <div class="klein gedaempft">{{ v.anbieter ?? v.art }}, gelöscht am {{ v.geloescht }}</div>
+                    <div class="klein gedaempft">{{ $t(':art, gelöscht am :geloescht', { art: v.anbieter ?? v.art, geloescht: v.geloescht }) }}</div>
                 </div>
                 <div class="symbole">
-                    <Symbolknopf name="loeschen" :label="`${v.name} endgültig löschen`" aria-haspopup="dialog" @click="oeffnen(v, 'loeschen')" />
-                    <Symbolknopf name="mehr" :label="`${v.name}: weitere Funktionen`" aria-haspopup="dialog" @click="oeffnen(v, 'mehr')" />
+                    <Symbolknopf name="loeschen" :label="$t(':name endgültig löschen', { name: v.name })" aria-haspopup="dialog" @click="oeffnen(v, 'loeschen')" />
+                    <Symbolknopf name="mehr" :label="$t(':name: weitere Funktionen', { name: v.name })" aria-haspopup="dialog" @click="oeffnen(v, 'mehr')" />
                 </div>
             </div>
-            <p v-if="!vertraege.length" class="listenteil gedaempft">Der Papierkorb ist leer.</p>
+            <p v-if="!vertraege.length" class="listenteil gedaempft">{{ $t('Der Papierkorb ist leer.') }}</p>
         </section>
         <Blatt v-if="gewaehlt?.was === 'mehr'" :titel="gewaehlt.name" @schliessen="gewaehlt = null">
-            <div class="funktionen"><button type="button" @click="router.put(`/vertraege/${gewaehlt.id}/wiederherstellen`)"><Symbol name="rueckgaengig" />Wiederherstellen</button></div>
+            <div class="funktionen"><button type="button" @click="router.put(`/vertraege/${gewaehlt.id}/wiederherstellen`)"><Symbol name="rueckgaengig" />{{ $t('Wiederherstellen') }}</button></div>
         </Blatt>
-        <Rueckfrage v-if="gewaehlt?.was === 'loeschen'" titel="Endgültig löschen?" knopf="Endgültig löschen" @ja="loeschen(gewaehlt.id)" @schliessen="gewaehlt = null">„{{ gewaehlt.name }}“ lässt sich danach nicht wiederherstellen.</Rueckfrage>
+        <Rueckfrage v-if="gewaehlt?.was === 'loeschen'" :titel="$t('Endgültig löschen?')" :knopf="$t('Endgültig löschen')" @ja="loeschen(gewaehlt.id)" @schliessen="gewaehlt = null">{{ $t('„:name“ lässt sich danach nicht wiederherstellen.', { name: gewaehlt.name }) }}</Rueckfrage>
     </div>
 </template>

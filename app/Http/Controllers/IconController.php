@@ -35,21 +35,21 @@ class IconController extends Controller
     {
         $ich->mandant->icons()->create($this->angaben($request, true));
 
-        return back()->with('meldung', 'Das Icon ist gespeichert.');
+        return back()->with('meldung', __('Das Icon ist gespeichert.'));
     }
 
     public function speichern(Request $request, Mitgliedschaft $ich, int $icon): RedirectResponse
     {
         $ich->mandant->icons()->findOrFail($icon)->update($this->angaben($request, false));
 
-        return back()->with('meldung', 'Das Icon ist gespeichert.');
+        return back()->with('meldung', __('Das Icon ist gespeichert.'));
     }
 
     public function loeschen(Mitgliedschaft $ich, int $icon): RedirectResponse
     {
         $ich->mandant->icons()->findOrFail($icon)->delete();
 
-        return back()->with('meldung', 'Das Icon ist gelöscht.');
+        return back()->with('meldung', __('Das Icon ist gelöscht.'));
     }
 
     public function bild(Mitgliedschaft $ich, int $icon): Antwort
@@ -75,10 +75,10 @@ class IconController extends Controller
             'name' => 'required|string|max:60',
             'bild' => [$neu ? 'required' : 'nullable', 'bail', 'string', 'max:140000', function (string $feld, mixed $wert, Closure $fehler) {
                 if (! $this->istBild($wert)) {
-                    $fehler('Dieses Bild lässt sich nicht verwenden. Möglich sind PNG, JPG, WebP und SVG.');
+                    $fehler(__('Dieses Bild lässt sich nicht verwenden. Möglich sind PNG, JPG, WebP und SVG.'));
                 }
             }],
-        ], ['bild.max' => 'Das Bild ist zu groß.'], ['bild' => 'ein Bild']);
+        ], ['bild.max' => __('Das Bild ist zu groß.')], ['bild' => __('ein Bild')]);
 
         return ['name' => $daten['name']] + (isset($daten['bild']) ? ['bild' => Str::after($daten['bild'], self::VORSPANN)] : []);
     }

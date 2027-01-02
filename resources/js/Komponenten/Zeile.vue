@@ -3,7 +3,7 @@ import { nextTick, ref } from 'vue';
 import Symbolknopf from './Symbolknopf.vue';
 
 // Eine Einstellung je Zeile. Mit dem Slot „formular“ lässt sie sich an Ort und Stelle ändern.
-const props = defineProps({ titel: { type: String, required: true }, hilfe: String, aendern: { type: String, default: 'Ändern' } });
+const props = defineProps({ titel: { type: String, required: true }, hilfe: String, aendern: String });
 const offen = ref(false);
 const zeile = ref(null);
 const knopf = ref(null);
@@ -28,7 +28,7 @@ const schliessen = async () => {
         <div v-if="offen" class="wert" @keydown.esc="schliessen"><slot name="formular" :schliessen="schliessen" /></div>
         <div v-else class="wert reihe">
             <div class="text"><slot /></div>
-            <Symbolknopf v-if="$slots.formular" ref="knopf" name="bearbeiten" :label="`${props.titel}: ${aendern}`" @click="oeffnen" />
+            <Symbolknopf v-if="$slots.formular" ref="knopf" name="bearbeiten" :label="`${props.titel}: ${aendern ?? $t('Ändern')}`" @click="oeffnen" />
         </div>
     </div>
 </template>

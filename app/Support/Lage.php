@@ -38,14 +38,16 @@ final readonly class Lage
             Stand::Laufend => self::laufend($v, $heute),
             Stand::Geplant => self::geplant($v, $heute),
             Stand::Verschickt => new self(
-                'Bestätigung steht aus',
-                'Am '.Anzeige::datum($v->verschickt_am).' verschickt'.($v->kuendigung_zum ? ', gekündigt zum '.Anzeige::datum($v->kuendigung_zum) : '')
-                    .'. Ohne Bestätigung ist unklar, ob die Kündigung gilt. Hake beim Anbieter nach, wenn sie ausbleibt.',
-                'Bestätigung fehlt', 'warnung', aktionen: ['bestaetigt', 'zuruecknehmen'],
+                __('Bestätigung steht aus'),
+                ($v->kuendigung_zum
+                    ? __('Am :tag verschickt, gekündigt zum :ende.', ['tag' => Anzeige::datum($v->verschickt_am), 'ende' => Anzeige::datum($v->kuendigung_zum)])
+                    : __('Am :tag verschickt.', ['tag' => Anzeige::datum($v->verschickt_am)]))
+                    .' '.__('Ohne Bestätigung ist unklar, ob die Kündigung gilt. Hake beim Anbieter nach, wenn sie ausbleibt.'),
+                __('Bestätigung fehlt'), 'warnung', aktionen: ['bestaetigt', 'zuruecknehmen'],
             ),
             Stand::Bestaetigt => $v->endet_am < $heute
-                ? new self('Beendet am '.Anzeige::datum($v->endet_am), 'Der Vertrag ist gekündigt und zählt nicht mehr zu den Kosten.', 'Beendet', aktionen: ['zuruecknehmen'], archiv: true)
-                : new self('Endet am '.Anzeige::datum($v->endet_am), 'Die Kündigung ist bestätigt. Du musst nichts mehr tun.', 'Gekündigt', 'gut',
+                ? new self(__('Beendet am :tag', ['tag' => Anzeige::datum($v->endet_am)]), __('Der Vertrag ist gekündigt und zählt nicht mehr zu den Kosten.'), __('Beendet'), aktionen: ['zuruecknehmen'], archiv: true)
+                : new self(__('Endet am :tag', ['tag' => Anzeige::datum($v->endet_am)]), __('Die Kündigung ist bestätigt. Du musst nichts mehr tun.'), __('Gekündigt'), 'gut',
                     $v->endet_am, self::tage($heute, $v->endet_am), ['zuruecknehmen']),
         };
     }
@@ -53,15 +55,14 @@ final readonly class Lage
     private static function laufend(Vertrag $v, CarbonImmutable $heute): self
     {
         $frist = Frist::fuer($v, $heute);
-        $zusatz = $v->geprueft ? '' : ', ungeprüft';
         $basis = ['titel' => $frist->titel(), 'folge' => $frist->folge($v)];
-        $laeuft = $v->geprueft ? ['status' => 'Läuft', 'farbe' => 'gut'] : ['status' => 'Frist ungeprüft', 'farbe' => 'warnung', 'pruefen' => true];
+        $laeuft = $v->geprueft ? ['status' => __('Läuft'), 'farbe' => 'gut'] : ['status' => __('Frist ungeprüft'), 'farbe' => 'warnung', 'pruefen' => true];
 
         if ($frist->art === Frist::FEHLT) {
-            return new self(...$basis, status: 'Unvollständig', farbe: 'warnung', aktionen: ['kuendigen'], pruefen: true);
+            return new self(...$basis, status: __('Unvollständig'), farbe: 'warnung', aktionen: ['kuendigen'], pruefen: true);
         }
         if ($frist->art === Frist::ABGELAUFEN) {
-            return new self(...$basis, status: 'Abgelaufen', archiv: true);
+            return new self(...$basis, status: __('Abgelaufen'), archiv: true);
         }
         if ($frist->art === Frist::ENDET) {
             return new self(...$basis, ...$laeuft, datum: $frist->ende, tage: $frist->tage);
@@ -72,7 +73,7 @@ final readonly class Lage
 
         $termin = ['datum' => $frist->kuendigenBis, 'tage' => $frist->tage, 'pruefen' => ! $v->geprueft];
         if ($v->behalten_frist?->equalTo($frist->kuendigenBis)) {
-            return new self(...$basis, ...$termin, status: 'Bleibt'.$zusatz, farbe: $v->geprueft ? 'gut' : 'warnung', aktionen: ['kuendigen']);
+            return new self(...$basis, ...$termin, status: $v->geprueft ? __('Bleibt') : __('Bleibt, ungeprüft'), farbe: $v->geprueft ? 'gut' : 'warnung', aktionen: ['kuendigen']);
         }
         if ($frist->tage > self::VORLAUF_TAGE) {
             return new self(...$basis, ...[...$laeuft, ...$termin], aktionen: ['kuendigen']);
@@ -80,7 +81,7 @@ final readonly class Lage
         $ruht = $v->spaeter_bis > $heute;
 
         return new self(...$basis, ...$termin,
-            status: self::nochTage($frist->tage).$zusatz,
+            status: $v->geprueft ? self::nochTage($frist->tage) : __(':status, ungeprüft', ['status' => self::nochTage($frist->tage)]),
             farbe: $frist->tage <= self::DRINGEND_TAGE ? 'dringend' : 'warnung',
             aktionen: ['behalten', 'kuendigen', ...($ruht || ! self::spaeterBis($frist, $heute) ? [] : ['spaeter'])],
             entscheiden: ! $ruht);
@@ -90,17 +91,18 @@ final readonly class Lage
     {
         $aktionen = ['verschickt', 'zuruecknehmen'];
         if (! $bis = $v->kuendigung_frist) {
-            return new self('Kündigung verschicken', Frist::fuer($v, $heute)->folge($v), 'Kündigung geplant', 'warnung', aktionen: $aktionen, pruefen: ! $v->geprueft);
+            return new self(__('Kündigung verschicken'), Frist::fuer($v, $heute)->folge($v), __('Kündigung geplant'), 'warnung', aktionen: $aktionen, pruefen: ! $v->geprueft);
         }
         if ($bis < $heute) {
-            return new self('Kündigungstag '.Anzeige::datum($bis).' ist vorbei',
-                'Hast du rechtzeitig gekündigt, trage es hier ein. Sonst nimm die Kündigung zurück, dann zeigt die Anwendung den nächsten Kündigungstag.',
-                'Frist verpasst?', 'dringend', aktionen: $aktionen);
+            return new self(__('Kündigungstag :tag ist vorbei', ['tag' => Anzeige::datum($bis)]),
+                __('Hast du rechtzeitig gekündigt, trage es hier ein. Sonst nimm die Kündigung zurück, dann zeigt die Anwendung den nächsten Kündigungstag.'),
+                __('Frist verpasst?'), 'dringend', aktionen: $aktionen);
         }
         $tage = self::tage($heute, $bis);
 
-        return new self('Kündigung verschicken', 'Sie muss bis '.Anzeige::datum($bis).' beim Anbieter sein'
-            .($v->kuendigung_zum ? ', damit der Vertrag am '.Anzeige::datum($v->kuendigung_zum).' endet.' : '.'),
+        return new self(__('Kündigung verschicken'), $v->kuendigung_zum
+            ? __('Sie muss bis :tag beim Anbieter sein, damit der Vertrag am :ende endet.', ['tag' => Anzeige::datum($bis), 'ende' => Anzeige::datum($v->kuendigung_zum)])
+            : __('Sie muss bis :tag beim Anbieter sein.', ['tag' => Anzeige::datum($bis)]),
             self::nochTage($tage), $tage <= self::DRINGEND_TAGE ? 'dringend' : 'warnung', $bis, $tage, $aktionen, pruefen: ! $v->geprueft);
     }
 
@@ -119,6 +121,6 @@ final readonly class Lage
 
     private static function nochTage(int $tage): string
     {
-        return $tage === 0 ? 'Letzter Tag heute' : 'Noch '.Anzeige::anzahl($tage, 'Tag', 'Tage');
+        return $tage === 0 ? __('Letzter Tag heute') : __('Noch :dauer', ['dauer' => Anzeige::anzahl($tage, 'Tag', 'Tage')]);
     }
 }

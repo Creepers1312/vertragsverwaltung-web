@@ -20,14 +20,14 @@ const wechseln = () => {
 </script>
 
 <template>
-    <Head title="Code eingeben" />
-    <h1>Code eingeben</h1>
-    <p class="gedaempft">{{ ersatz ? 'Jeder Ersatzcode gilt einmal.' : 'Öffne deine Authenticator-App und gib den sechsstelligen Code ein.' }}</p>
+    <Head :title="$t('Code eingeben')" />
+    <h1>{{ $t('Code eingeben') }}</h1>
+    <p class="gedaempft">{{ ersatz ? $t('Jeder Ersatzcode gilt einmal.') : $t('Öffne deine Authenticator-App und gib den sechsstelligen Code ein.') }}</p>
     <form ref="formular" class="stapel" @submit.prevent="senden">
-        <Feld v-if="ersatz" key="ersatz" v-model="form.code" label="Ersatzcode" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" required :fehler="form.errors.code" />
-        <Feld v-else key="code" v-model="form.code" label="Code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required autofocus :fehler="form.errors.code" />
-        <button class="knopf haupt" :disabled="form.processing">Anmelden</button>
-        <button type="button" class="knopf" @click="wechseln">{{ ersatz ? 'Code aus der App verwenden' : 'Ersatzcode verwenden' }}</button>
+        <Feld v-if="ersatz" key="ersatz" v-model="form.code" :label="$t('Ersatzcode')" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" required :fehler="form.errors.code" />
+        <Feld v-else key="code" v-model="form.code" :label="$t('Code')" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required autofocus :fehler="form.errors.code" />
+        <button class="knopf haupt" :disabled="form.processing">{{ $t('Anmelden') }}</button>
+        <button type="button" class="knopf" @click="wechseln">{{ ersatz ? $t('Code aus der App verwenden') : $t('Ersatzcode verwenden') }}</button>
     </form>
-    <Link href="/anmelden" class="klein">Zurück zur Anmeldung</Link>
+    <Link href="/anmelden" class="klein">{{ $t('Zurück zur Anmeldung') }}</Link>
 </template>

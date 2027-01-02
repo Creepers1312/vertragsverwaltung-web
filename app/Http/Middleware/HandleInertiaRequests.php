@@ -16,6 +16,7 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            'sprache' => fn () => app()->getLocale(),
             'app' => ['name' => config('app.name')],
             'ich' => fn () => $request->user()?->only('id', 'name', 'email', 'darstellung'),
             'haushalt' => function () {

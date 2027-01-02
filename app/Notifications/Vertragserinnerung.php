@@ -32,16 +32,16 @@ class Vertragserinnerung extends Notification implements ShouldBeEncrypted, Shou
         $einer = count($this->vertraege) === 1;
         $erster = $this->vertraege[0];
         $mail = Mailversand::nachricht()
-            ->subject($einer ? Mailtext::sicher($erster['name']).': '.$erster['titel'] : count($this->vertraege).' Verträge brauchen deine Aufmerksamkeit')
-            ->greeting('Hallo '.Mailtext::sicher($this->anrede).'!');
+            ->subject($einer ? Mailtext::sicher($erster['name']).': '.$erster['titel'] : __(':anzahl Verträge brauchen deine Aufmerksamkeit', ['anzahl' => count($this->vertraege)]))
+            ->greeting(__('Hallo :name!', ['name' => Mailtext::sicher($this->anrede)]));
 
         foreach ($this->vertraege as $v) {
             $mail->line('**'.Mailtext::sicher($v['name'])."**: {$v['titel']}")->line($v['folge']);
         }
 
         return $mail
-            ->action($einer ? 'Vertrag öffnen' : 'Übersicht öffnen', $einer ? route('vertrag', $erster['id']) : route('uebersicht'))
-            ->line('Wann du erinnert wirst, stellst du in der Anwendung unter Einstellungen → Benachrichtigungen ein.')
+            ->action($einer ? __('Vertrag öffnen') : __('Übersicht öffnen'), $einer ? route('vertrag', $erster['id']) : route('uebersicht'))
+            ->line(__('Wann du erinnert wirst, stellst du in der Anwendung unter Einstellungen → Benachrichtigungen ein.'))
             ->salutation(config('app.name'));
     }
 }

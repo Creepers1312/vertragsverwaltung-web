@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Notifications\PasswortZuruecksetzen;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -13,14 +14,14 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'email', 'password', 'darstellung', 'erinnerung_tage', 'erinnerung_kuendigung', 'erinnerung_stunde'])]
+#[Fillable(['name', 'email', 'password', 'darstellung', 'erinnerung_tage', 'erinnerung_kuendigung', 'erinnerung_stunde', 'sprache'])]
 #[Hidden(['password', 'remember_token', 'faktor_geheimnis', 'faktor_ersatz', 'email_neu_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements HasLocalePreference
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    protected $attributes = ['darstellung' => 'dunkel', 'erinnerung_tage' => '[60, 30, 7, 1]', 'erinnerung_kuendigung' => true, 'erinnerung_stunde' => 7, 'faktor_geheimnis' => null, 'faktor_seit' => null, 'faktor_zuletzt' => 0, 'faktor_ersatz' => '[]',
+    protected $attributes = ['sprache' => 'de', 'darstellung' => 'dunkel', 'erinnerung_tage' => '[60, 30, 7, 1]', 'erinnerung_kuendigung' => true, 'erinnerung_stunde' => 7, 'faktor_geheimnis' => null, 'faktor_seit' => null, 'faktor_zuletzt' => 0, 'faktor_ersatz' => '[]',
         'email_neu' => null, 'email_neu_token' => null, 'email_neu_bis' => null];
 
     protected function casts(): array
@@ -55,6 +56,12 @@ class User extends Authenticatable
     public function emailWechselVerwerfen(): static
     {
         return $this->forceFill(['email_neu' => null, 'email_neu_token' => null, 'email_neu_bis' => null]);
+    }
+
+    /** Laravel verschickt E-Mails an diese Person in ihrer Sprache */
+    public function preferredLocale(): string
+    {
+        return $this->sprache;
     }
 
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void

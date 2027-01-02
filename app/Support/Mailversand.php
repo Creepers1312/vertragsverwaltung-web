@@ -45,8 +45,8 @@ final class Mailversand
     {
         $zeile = self::zeile();
         try {
-            Mail::mailer(self::mailer($zeile, 10))->raw('Der Mailversand der Vertragsverwaltung funktioniert.', function (Message $m) use ($zeile, $email) {
-                $m->to($email)->subject('Test-E-Mail');
+            Mail::mailer(self::mailer($zeile, 10))->raw(__('Der Mailversand der Vertragsverwaltung funktioniert.'), function (Message $m) use ($zeile, $email) {
+                $m->to($email)->subject(__('Test-E-Mail'));
                 if ($zeile?->host) {
                     $m->from($zeile->absender, $zeile->absendername);
                 }
@@ -160,11 +160,11 @@ final class Mailversand
         $text = $e->getMessage();
 
         return match (true) {
-            str_contains($text, 'authenticat') || in_array($e->getCode(), [530, 534, 535], true) => 'Der Mailserver lehnt die Anmeldung ab. Prüfe Benutzer und Passwort. Manche Anbieter verlangen ein eigenes App-Passwort.',
-            str_contains($text, 'TLS') || str_contains($text, 'SSL') || str_contains($text, 'certificate') => 'Die verschlüsselte Verbindung kam nicht zustande. Prüfe Verschlüsselung und Port, und ob der Name des Mailservers zum Zertifikat passt.',
-            str_contains($text, 'Connection could not be established') || str_contains($text, 'timed out') => 'Der Mailserver ist nicht erreichbar. Prüfe Name, Port und Verschlüsselung.',
-            $e->getCode() >= 500 => 'Der Mailserver nimmt die E-Mail nicht an. Oft passt die Absenderadresse nicht zum Benutzer.',
-            default => 'Der Mailserver hat die E-Mail nicht angenommen.',
+            str_contains($text, 'authenticat') || in_array($e->getCode(), [530, 534, 535], true) => __('Der Mailserver lehnt die Anmeldung ab. Prüfe Benutzer und Passwort. Manche Anbieter verlangen ein eigenes App-Passwort.'),
+            str_contains($text, 'TLS') || str_contains($text, 'SSL') || str_contains($text, 'certificate') => __('Die verschlüsselte Verbindung kam nicht zustande. Prüfe Verschlüsselung und Port, und ob der Name des Mailservers zum Zertifikat passt.'),
+            str_contains($text, 'Connection could not be established') || str_contains($text, 'timed out') => __('Der Mailserver ist nicht erreichbar. Prüfe Name, Port und Verschlüsselung.'),
+            $e->getCode() >= 500 => __('Der Mailserver nimmt die E-Mail nicht an. Oft passt die Absenderadresse nicht zum Benutzer.'),
+            default => __('Der Mailserver hat die E-Mail nicht angenommen.'),
         };
     }
 }

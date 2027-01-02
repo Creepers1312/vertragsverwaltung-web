@@ -48,11 +48,11 @@ final readonly class Frist
         // Ohne Mindestlaufzeit ist ein unbefristeter Vertrag auch ohne Beginn berechenbar
         $sofortKuendbar = $v->danach === Danach::Unbefristet && $v->laufzeit_monate === 0 && ! $v->beginn && ! $v->laufzeit_ende;
         $fehlend = array_keys(array_filter([
-            'Vertragsbeginn' => ! $v->beginn && ! $v->laufzeit_ende && ! $sofortKuendbar,
-            'Mindestlaufzeit' => $v->laufzeit_monate === null && ! $v->laufzeit_ende,
-            'Verhalten nach der Laufzeit' => $v->danach === null,
-            'Verlängerung' => $v->danach === Danach::Verlaengert && ! $v->verlaengerung_monate,
-            'Kündigungsfrist' => $v->danach !== Danach::Endet && $v->frist_wert === null,
+            __('Vertragsbeginn') => ! $v->beginn && ! $v->laufzeit_ende && ! $sofortKuendbar,
+            __('Mindestlaufzeit') => $v->laufzeit_monate === null && ! $v->laufzeit_ende,
+            __('Verhalten nach der Laufzeit') => $v->danach === null,
+            __('Verlängerung') => $v->danach === Danach::Verlaengert && ! $v->verlaengerung_monate,
+            __('Kündigungsfrist') => $v->danach !== Danach::Endet && $v->frist_wert === null,
         ]));
         if ($fehlend) {
             return new self(self::FEHLT, fehlend: $fehlend);
@@ -127,11 +127,11 @@ final readonly class Frist
     public function titel(): string
     {
         return match ($this->art) {
-            self::FEHLT => 'Angaben fehlen',
-            self::DATUM => 'Kündigen bis '.Anzeige::datum($this->kuendigenBis),
-            self::JEDERZEIT => $this->kuendigenBis ? 'Kündbar zum '.Anzeige::datum($this->ende) : 'Jederzeit kündbar',
-            self::ENDET => 'Endet am '.Anzeige::datum($this->ende),
-            self::ABGELAUFEN => 'Abgelaufen am '.Anzeige::datum($this->ende),
+            self::FEHLT => __('Angaben fehlen'),
+            self::DATUM => __('Kündigen bis :tag', ['tag' => Anzeige::datum($this->kuendigenBis)]),
+            self::JEDERZEIT => $this->kuendigenBis ? __('Kündbar zum :tag', ['tag' => Anzeige::datum($this->ende)]) : __('Jederzeit kündbar'),
+            self::ENDET => __('Endet am :tag', ['tag' => Anzeige::datum($this->ende)]),
+            self::ABGELAUFEN => __('Abgelaufen am :tag', ['tag' => Anzeige::datum($this->ende)]),
         };
     }
 
@@ -142,16 +142,18 @@ final readonly class Frist
         $weiter = Anzeige::datum($this->ende?->addDay());
 
         return match ($this->art) {
-            self::FEHLT => 'Für die Berechnung fehlt noch: '.implode(', ', $this->fehlend).'.',
-            self::ENDET => 'Der Vertrag endet von selbst. Du musst nicht kündigen.',
-            self::ABGELAUFEN => 'Der Vertrag ist von selbst ausgelaufen und zählt nicht mehr zu den Kosten.',
+            self::FEHLT => __('Für die Berechnung fehlt noch: :angaben.', ['angaben' => implode(', ', $this->fehlend)]),
+            self::ENDET => __('Der Vertrag endet von selbst. Du musst nicht kündigen.'),
+            self::ABGELAUFEN => __('Der Vertrag ist von selbst ausgelaufen und zählt nicht mehr zu den Kosten.'),
             self::JEDERZEIT => $this->kuendigenBis
-                ? 'Dafür muss die Kündigung bis '.Anzeige::datum($this->kuendigenBis).' beim Anbieter sein. Sonst läuft der Vertrag weiter.'
-                : 'Wenn die Kündigung heute ankommt, endet der Vertrag frühestens am '.Anzeige::datum($this->ende).'.',
+                ? __('Dafür muss die Kündigung bis :tag beim Anbieter sein. Sonst läuft der Vertrag weiter.', ['tag' => Anzeige::datum($this->kuendigenBis)])
+                : __('Wenn die Kündigung heute ankommt, endet der Vertrag frühestens am :tag.', ['tag' => Anzeige::datum($this->ende)]),
             self::DATUM => $v->danach === Danach::Verlaengert
-                ? "Ohne Kündigung verlängert sich der Vertrag am {$weiter} um ".self::dauer($v->verlaengerung_monate, Fristeinheit::Monate).'.'
-                    .($monat ? ' Das kostet '.Anzeige::euro((int) round($monat * $v->verlaengerung_monate)).'.' : '')
-                : "Ohne Kündigung läuft der Vertrag ab {$weiter} unbefristet weiter".($monat ? ' und kostet '.Anzeige::euro((int) round($monat)).' im Monat.' : '.'),
+                ? __('Ohne Kündigung verlängert sich der Vertrag am :tag um :dauer.', ['tag' => $weiter, 'dauer' => self::dauer($v->verlaengerung_monate, Fristeinheit::Monate)])
+                    .($monat ? ' '.__('Das kostet :betrag.', ['betrag' => Anzeige::euro((int) round($monat * $v->verlaengerung_monate))]) : '')
+                : ($monat
+                    ? __('Ohne Kündigung läuft der Vertrag ab :tag unbefristet weiter und kostet :betrag im Monat.', ['tag' => $weiter, 'betrag' => Anzeige::euro((int) round($monat))])
+                    : __('Ohne Kündigung läuft der Vertrag ab :tag unbefristet weiter.', ['tag' => $weiter])),
         };
     }
 }

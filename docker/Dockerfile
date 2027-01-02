@@ -7,6 +7,7 @@ COPY package.json package-lock.json .npmrc ./
 RUN npm ci --no-fund --no-audit
 COPY vite.config.js ./
 COPY resources ./resources
+COPY lang ./lang
 RUN npm run build
 
 FROM composer:2 AS vendor

@@ -2,6 +2,7 @@
 import { useForm } from '@inertiajs/vue3';
 import { ref, useId } from 'vue';
 import Feld from './Feld.vue';
+import { t } from '../sprache';
 
 // Neues Icon oder ein vorhandenes ändern. Steht in einem Blatt.
 const props = defineProps({ icon: Object });
@@ -43,7 +44,7 @@ const gewaehlt = async (e) => {
         form.name ||= datei.name.replace(/\.[^.]+$/, '').slice(0, 60);
     } catch {
         form.bild = null;
-        form.setError('bild', 'Dieses Bild lässt sich nicht verwenden. Möglich sind PNG, JPG, WebP und SVG.');
+        form.setError('bild', t('Dieses Bild lässt sich nicht verwenden. Möglich sind PNG, JPG, WebP und SVG.'));
     }
     // Damit sich dieselbe Datei noch einmal wählen lässt
     e.target.value = '';
@@ -55,19 +56,19 @@ const speichern = () =>
 <template>
     <form class="stapel" @submit.prevent="speichern">
         <div class="feld">
-            <label :for="id">Bild</label>
+            <label :for="id">{{ $t('Bild') }}</label>
             <div class="iconwahl">
-                <img v-if="form.bild || icon" :src="form.bild ?? icon.bild" alt="Vorschau" class="icon gross" />
-                <button type="button" class="knopf" @click="auswahl.click()">{{ form.bild || icon ? 'Anderes Bild' : 'Bild auswählen' }}</button>
+                <img v-if="form.bild || icon" :src="form.bild ?? icon.bild" :alt="$t('Vorschau')" class="icon gross" />
+                <button type="button" class="knopf" @click="auswahl.click()">{{ form.bild || icon ? $t('Anderes Bild') : $t('Bild auswählen') }}</button>
                 <input :id="id" ref="auswahl" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden @change="gewaehlt" />
             </div>
             <span v-if="form.errors.bild" class="fehler" role="alert">{{ form.errors.bild }}</span>
-            <span v-else class="gedaempft">Am besten quadratisch, zum Beispiel das Logo des Anbieters.</span>
+            <span v-else class="gedaempft">{{ $t('Am besten quadratisch, zum Beispiel das Logo des Anbieters.') }}</span>
         </div>
-        <Feld v-model="form.name" label="Name" required maxlength="60" autocomplete="off" hilfe="Icons sehen alle im Haushalt." :fehler="form.errors.name" />
+        <Feld v-model="form.name" :label="$t('Name')" required maxlength="60" autocomplete="off" :hilfe="$t('Icons sehen alle im Haushalt.')" :fehler="form.errors.name" />
         <div class="reihe blattfuss">
-            <button type="button" class="knopf" @click="emit('abbrechen')">Abbrechen</button>
-            <button class="knopf haupt" :disabled="form.processing">Speichern</button>
+            <button type="button" class="knopf" @click="emit('abbrechen')">{{ $t('Abbrechen') }}</button>
+            <button class="knopf haupt" :disabled="form.processing">{{ $t('Speichern') }}</button>
         </div>
     </form>
 </template>

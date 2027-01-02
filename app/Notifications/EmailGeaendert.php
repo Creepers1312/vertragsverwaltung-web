@@ -28,10 +28,10 @@ class EmailGeaendert extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return Mailversand::nachricht()
-            ->subject('Deine E-Mail-Adresse wurde geändert')
-            ->greeting('Hallo '.Mailtext::sicher($this->name).'!')
-            ->line('Für dein Konto gilt ab jetzt eine andere E-Mail-Adresse. An diese hier schreiben wir nicht mehr.')
-            ->line('Warst du das nicht? Dann wende dich bitte gleich an die Person, die eure Vertragsverwaltung betreibt.')
+            ->subject(__('Deine E-Mail-Adresse wurde geändert'))
+            ->greeting(__('Hallo :name!', ['name' => Mailtext::sicher($this->name)]))
+            ->line(__('Für dein Konto gilt ab jetzt eine andere E-Mail-Adresse. An diese hier schreiben wir nicht mehr.'))
+            ->line(__('Warst du das nicht? Dann wende dich bitte gleich an die Person, die eure Vertragsverwaltung betreibt.'))
             ->salutation(config('app.name'));
     }
 }

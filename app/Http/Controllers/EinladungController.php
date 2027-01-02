@@ -37,7 +37,7 @@ class EinladungController extends Controller
             // Zeile sperren: ein Link lässt sich nur einmal einlösen
             $einladung = Einladung::finden($token)?->newQuery()->where('token_hash', hash('sha256', $token))->lockForUpdate()->first();
             if (! $einladung) {
-                throw ValidationException::withMessages(['password' => 'Die Einladung ist ungültig oder abgelaufen.']);
+                throw ValidationException::withMessages(['password' => __('Die Einladung ist ungültig oder abgelaufen.')]);
             }
 
             $user = User::where('email', $einladung->email)->first();
@@ -45,14 +45,14 @@ class EinladungController extends Controller
                 // Eine Einladung darf nie das Passwort eines vorhandenen Kontos ersetzen
                 $request->validate(['password' => 'required|string|max:1000']);
                 if (! Hash::check($request->string('password'), $user->password)) {
-                    throw ValidationException::withMessages(['password' => 'Das Passwort stimmt nicht.']);
+                    throw ValidationException::withMessages(['password' => __('Das Passwort stimmt nicht.')]);
                 }
             } else {
                 $daten = $request->validate([
                     'name' => 'required|string|max:100',
                     'password' => ['required', 'confirmed', 'max:1000', Password::defaults()],
                 ]);
-                $user = User::create([...$daten, 'email' => $einladung->email]);
+                $user = User::create([...$daten, 'email' => $einladung->email, 'sprache' => app()->getLocale()]);
             }
 
             Mitgliedschaft::firstOrCreate(
@@ -60,13 +60,13 @@ class EinladungController extends Controller
                 ['rolle' => $einladung->rolle],
             );
             $einladung->delete();
-            Protokoll::schreiben(Bereich::Personen, "{$user->name} ist dem Haushalt beigetreten.", $einladung->mandant_id);
+            Protokoll::schreiben(Bereich::Personen, ':name ist dem Haushalt beigetreten.', $einladung->mandant_id, werte: ['name' => $user->name]);
 
             return $user;
         });
 
         $request->session()->forget('url.intended');
 
-        return Anmeldung::nachPasswort($request, $user, meldung: 'Willkommen! Dein Zugang ist eingerichtet.');
+        return Anmeldung::nachPasswort($request, $user, meldung: __('Willkommen! Dein Zugang ist eingerichtet.'));
     }
 }

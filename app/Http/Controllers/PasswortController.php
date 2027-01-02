@@ -28,7 +28,7 @@ class PasswortController extends Controller
         Password::sendResetLink(['email' => Str::lower(trim($daten['email']))]);
 
         // Immer dieselbe Antwort, damit niemand Konten ausprobieren kann
-        return back()->with('meldung', 'Wenn es ein Konto mit dieser Adresse gibt, ist eine E-Mail mit einem Link unterwegs.');
+        return back()->with('meldung', __('Wenn es ein Konto mit dieser Adresse gibt, ist eine E-Mail mit einem Link unterwegs.'));
     }
 
     public function neu(Request $request, string $token): Response
@@ -48,13 +48,13 @@ class PasswortController extends Controller
         $status = Password::reset($daten, function (User $user, string $passwort) {
             $user->emailWechselVerwerfen()->forceFill(['password' => $passwort])->save();
             Geraete::andereAbmelden($user);
-            Protokoll::konto($user, Bereich::Anmeldung, "{$user->name} hat über einen Link ein neues Passwort gesetzt.");
+            Protokoll::konto($user, Bereich::Anmeldung, ':name hat über einen Link ein neues Passwort gesetzt.', werte: ['name' => $user->name]);
         });
 
         if ($status !== Password::PasswordReset) {
-            throw ValidationException::withMessages(['email' => 'Der Link ist ungültig oder abgelaufen. Bitte einen neuen anfordern.']);
+            throw ValidationException::withMessages(['email' => __('Der Link ist ungültig oder abgelaufen. Bitte einen neuen anfordern.')]);
         }
 
-        return redirect()->route('login')->with('meldung', 'Dein neues Passwort ist gespeichert. Du kannst dich jetzt anmelden.');
+        return redirect()->route('login')->with('meldung', __('Dein neues Passwort ist gespeichert. Du kannst dich jetzt anmelden.'));
     }
 }

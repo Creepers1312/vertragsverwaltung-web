@@ -24,7 +24,7 @@ class HaushaltSetzen
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors(['allgemein' => 'Dein Zugang zu diesem Haushalt wurde entfernt.']);
+            return redirect()->route('login')->withErrors(['allgemein' => __('Dein Zugang zu diesem Haushalt wurde entfernt.')]);
         }
 
         Zugriff::als($mitgliedschaft);

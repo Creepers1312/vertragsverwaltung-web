@@ -39,7 +39,7 @@ class Paperless
         try {
             $this->liste('documents', ['fields' => 'id', 'page_size' => 1]);
         } catch (PaperlessFehler $e) {
-            throw $e->gibtEsNicht ? new PaperlessFehler('Der Schlüssel stimmt, aber dein Paperless-Konto darf keine Dokumente ansehen. Ein Administrator kann dir das Recht dort unter „Benutzer & Gruppen“ geben.') : $e;
+            throw $e->gibtEsNicht ? new PaperlessFehler(__('Der Schlüssel stimmt, aber dein Paperless-Konto darf keine Dokumente ansehen. Ein Administrator kann dir das Recht dort unter „Benutzer & Gruppen“ geben.')) : $e;
         }
     }
 
@@ -107,7 +107,7 @@ class Paperless
         // Neu öffnen, falls die Anfrage ohne Fassung wiederholt wird
         $aufgabe = $this->anfrage('documents/post_document/', $felder, fn (PendingRequest $r) => $r->timeout(25)->attach('document', fopen($datei, 'rb'), $name), 'post')->json();
 
-        return is_string($aufgabe) && Str::isUuid($aufgabe) ? $aufgabe : throw new PaperlessFehler('Paperless-ngx hat unerwartet geantwortet. Sieh dort nach, ob das Dokument angekommen ist.');
+        return is_string($aufgabe) && Str::isUuid($aufgabe) ? $aufgabe : throw new PaperlessFehler(__('Paperless-ngx hat unerwartet geantwortet. Sieh dort nach, ob das Dokument angekommen ist.'));
     }
 
     /** Nummer des fertigen Dokuments, 0 wenn es gescheitert ist, null solange es dauert */
@@ -127,13 +127,13 @@ class Paperless
     private function dokumentAusAntwort(array $d): array
     {
         if (! is_int($d['id'] ?? null)) {
-            throw new PaperlessFehler('Paperless-ngx hat unerwartet geantwortet.');
+            throw new PaperlessFehler(__('Paperless-ngx hat unerwartet geantwortet.'));
         }
         $datum = substr((string) ($d['created'] ?? ''), 0, 10);
 
         return [
             'id' => $d['id'],
-            'titel' => Str::limit((string) ($d['title'] ?? '') ?: 'Ohne Titel', 250),
+            'titel' => Str::limit((string) ($d['title'] ?? '') ?: __('Ohne Titel'), 250),
             'datum' => preg_match('/^\d{4}-\d\d-\d\d$/', $datum) ? $datum : null,
             'korrespondent' => $d['correspondent'] ?? null,
             'typ' => $d['document_type'] ?? null,
@@ -145,14 +145,14 @@ class Paperless
     {
         $liste = $this->json("{$pfad}/", $filter)['results'] ?? null;
 
-        return is_array($liste) ? array_values(array_filter($liste, is_array(...))) : throw new PaperlessFehler('Unter dieser Adresse antwortet kein Paperless-ngx.');
+        return is_array($liste) ? array_values(array_filter($liste, is_array(...))) : throw new PaperlessFehler(__('Unter dieser Adresse antwortet kein Paperless-ngx.'));
     }
 
     private function json(string $pfad, array $filter): array
     {
         $daten = $this->anfrage($pfad, $filter)->json();
 
-        return is_array($daten) ? $daten : throw new PaperlessFehler('Unter dieser Adresse antwortet kein Paperless-ngx.');
+        return is_array($daten) ? $daten : throw new PaperlessFehler(__('Unter dieser Adresse antwortet kein Paperless-ngx.'));
     }
 
     private function anfrage(string $pfad, array $filter, ?callable $anpassen = null, string $art = 'get'): Response
@@ -167,7 +167,7 @@ class Paperless
         try {
             $antwort = ($anpassen ? $anpassen($r) : $r)->{$art}("{$this->url}/api/{$pfad}", $filter);
         } catch (ConnectionException) {
-            throw new PaperlessFehler('Paperless-ngx ist nicht erreichbar. Verträge und Fristen funktionieren trotzdem.');
+            throw new PaperlessFehler(__('Paperless-ngx ist nicht erreichbar. Verträge und Fristen funktionieren trotzdem.'));
         }
         if ($antwort->status() === 406 && ! $this->ohneFassung) {
             $this->ohneFassung = true;
@@ -177,14 +177,14 @@ class Paperless
 
         return match (true) {
             $antwort->ok() => $antwort,
-            $antwort->status() === 401 => throw new PaperlessFehler('Paperless-ngx nimmt deinen Schlüssel nicht an. Trage ihn unter Einstellungen neu ein.'),
-            in_array($antwort->status(), [403, 404], true) && ! self::vonPaperless($antwort) => throw new PaperlessFehler("Die Anfrage kommt nicht bei Paperless-ngx an, sondern wird vorher abgewiesen (Fehler {$antwort->status()}). Meist liegt das an einem Zugriffsschutz im Reverse Proxy. Erlaube dort die IP-Adresse dieses Servers oder trage die direkte Adresse im Heimnetz ein."),
-            $art === 'post' && $antwort->status() === 403 => throw new PaperlessFehler('Dein Paperless-Konto darf keine Dokumente hinzufügen.'),
-            $antwort->status() === 400 => throw new PaperlessFehler('Paperless-ngx lehnt die Angaben ab.'),
-            $antwort->status() === 413 => throw new PaperlessFehler('Die Datei ist für deinen Paperless-Server zu groß.'),
-            in_array($antwort->status(), [403, 404], true) => throw new PaperlessFehler('Das gibt es in Paperless-ngx nicht, oder du darfst es dort nicht sehen.', gibtEsNicht: true),
-            $antwort->redirect() => throw new PaperlessFehler('Die Paperless-Adresse leitet weiter. Trage die endgültige Adresse ein, meist mit https.'),
-            default => throw new PaperlessFehler("Paperless-ngx meldet einen Fehler ({$antwort->status()})."),
+            $antwort->status() === 401 => throw new PaperlessFehler(__('Paperless-ngx nimmt deinen Schlüssel nicht an. Trage ihn unter Einstellungen neu ein.')),
+            in_array($antwort->status(), [403, 404], true) && ! self::vonPaperless($antwort) => throw new PaperlessFehler(__('Die Anfrage kommt nicht bei Paperless-ngx an, sondern wird vorher abgewiesen (Fehler :status). Meist liegt das an einem Zugriffsschutz im Reverse Proxy. Erlaube dort die IP-Adresse dieses Servers oder trage die direkte Adresse im Heimnetz ein.', ['status' => $antwort->status()])),
+            $art === 'post' && $antwort->status() === 403 => throw new PaperlessFehler(__('Dein Paperless-Konto darf keine Dokumente hinzufügen.')),
+            $antwort->status() === 400 => throw new PaperlessFehler(__('Paperless-ngx lehnt die Angaben ab.')),
+            $antwort->status() === 413 => throw new PaperlessFehler(__('Die Datei ist für deinen Paperless-Server zu groß.')),
+            in_array($antwort->status(), [403, 404], true) => throw new PaperlessFehler(__('Das gibt es in Paperless-ngx nicht, oder du darfst es dort nicht sehen.'), gibtEsNicht: true),
+            $antwort->redirect() => throw new PaperlessFehler(__('Die Paperless-Adresse leitet weiter. Trage die endgültige Adresse ein, meist mit https.')),
+            default => throw new PaperlessFehler(__('Paperless-ngx meldet einen Fehler (:status).', ['status' => $antwort->status()])),
         };
     }
 

@@ -42,7 +42,7 @@ class Kosten
             $monat = $heute->startOfMonth()->addMonths($i);
             $faellig = $vertraege->filter(fn (Vertrag $v) => self::faellig($v, $monat));
             $vorschau[] = [
-                'titel' => $monat->locale('de')->isoFormat('MMMM YYYY'),
+                'titel' => Anzeige::monat($monat),
                 'summe' => Anzeige::euro($faellig->sum('betrag_cent')),
                 'besondere' => $faellig->filter(fn (Vertrag $v) => $v->zahlung_monate > 1)->map(fn (Vertrag $v) => "{$v->name} ".Anzeige::euro($v->betrag_cent))->values()->all(),
             ];

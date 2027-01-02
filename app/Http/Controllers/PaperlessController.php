@@ -74,10 +74,10 @@ class PaperlessController extends Controller
         $gueltig = in_array($teile['scheme'] ?? '', ['http', 'https'], true) && filter_var($url, FILTER_VALIDATE_URL)
             && ! array_intersect_key($teile, array_flip(['user', 'pass', 'query', 'fragment']));
         if ($url !== '' && ! $gueltig) {
-            throw ValidationException::withMessages(['adresse' => 'Bitte eine Adresse wie http://192.168.1.10:8000 angeben.']);
+            throw ValidationException::withMessages(['adresse' => __('Bitte eine Adresse wie http://192.168.1.10:8000 angeben.')]);
         }
         if (in_array($teile['host'] ?? '', ['localhost', '127.0.0.1', '[::1]'], true)) {
-            throw ValidationException::withMessages(['adresse' => 'Die Anwendung läuft in Docker und erreicht Paperless so nicht. Nimm statt localhost die Adresse des Servers im Heimnetz.']);
+            throw ValidationException::withMessages(['adresse' => __('Die Anwendung läuft in Docker und erreicht Paperless so nicht. Nimm statt localhost die Adresse des Servers im Heimnetz.')]);
         }
 
         $mandant = $ich->mandant;
@@ -101,16 +101,17 @@ class PaperlessController extends Controller
             }
             Zugriff::als($ich);
         });
-        Protokoll::schreiben(Bereich::Einstellungen, $request->user()->name.($url ? ' hat die Adresse von Paperless geändert.' : ' hat die Anbindung an Paperless ausgeschaltet.'), $ich->mandant_id);
+        Protokoll::schreiben(Bereich::Einstellungen, $url ? ':name hat die Adresse von Paperless geändert.' : ':name hat die Anbindung an Paperless ausgeschaltet.',
+            $ich->mandant_id, werte: ['name' => $request->user()->name]);
 
-        return back()->with('meldung', $url ? 'Die Adresse ist gespeichert. Jetzt verbindet jede Person ihren eigenen Zugang.' : 'Die Anbindung ist ausgeschaltet. Paperless-ngx selbst bleibt unverändert.');
+        return back()->with('meldung', $url ? __('Die Adresse ist gespeichert. Jetzt verbindet jede Person ihren eigenen Zugang.') : __('Die Anbindung ist ausgeschaltet. Paperless-ngx selbst bleibt unverändert.'));
     }
 
     public function verbinden(Request $request, Mitgliedschaft $ich): RedirectResponse
     {
         $token = trim($request->validate(['schluessel' => 'required|string|max:200'])['schluessel']);
         if (! $ich->mandant->paperless_url || ! preg_match('/^[\x21-\x7e]+$/', $token)) {
-            throw ValidationException::withMessages(['schluessel' => 'Der Schlüssel ist ungültig.']);
+            throw ValidationException::withMessages(['schluessel' => __('Der Schlüssel ist ungültig.')]);
         }
         try {
             (new Paperless($ich->mandant->paperless_url, $token))->pruefen();
@@ -119,14 +120,14 @@ class PaperlessController extends Controller
         }
         $ich->update(['paperless_token' => $token]);
 
-        return back()->with('meldung', 'Dein Paperless-Zugang ist verbunden.');
+        return back()->with('meldung', __('Dein Paperless-Zugang ist verbunden.'));
     }
 
     public function trennen(Mitgliedschaft $ich): RedirectResponse
     {
         $ich->update(['paperless_token' => null]);
 
-        return back()->with('meldung', 'Dein Paperless-Zugang ist getrennt.');
+        return back()->with('meldung', __('Dein Paperless-Zugang ist getrennt.'));
     }
 
     public function erkennung(Request $request, Mitgliedschaft $ich): RedirectResponse
@@ -144,6 +145,6 @@ class PaperlessController extends Controller
             'paperless_arten' => $arten,
         ]);
 
-        return back()->with('meldung', 'Die Zuordnung ist gespeichert.');
+        return back()->with('meldung', __('Die Zuordnung ist gespeichert.'));
     }
 }

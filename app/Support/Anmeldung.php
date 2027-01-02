@@ -58,7 +58,7 @@ final class Anmeldung
     private static function abschliessen(Request $request, User $user, bool $merken, ?string $meldung): RedirectResponse
     {
         Geraete::anmelden($user, $merken);
-        Protokoll::konto($user, Bereich::Anmeldung, "{$user->name} hat sich angemeldet.");
+        Protokoll::konto($user, Bereich::Anmeldung, ':name hat sich angemeldet.', werte: ['name' => $user->name]);
         $ziel = redirect()->intended('/');
 
         return $meldung ? $ziel->with('meldung', $meldung) : $ziel;

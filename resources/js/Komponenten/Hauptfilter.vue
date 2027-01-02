@@ -7,11 +7,11 @@ const art = defineModel('art');
 </script>
 
 <template>
-    <Feld v-model="status" label="Status">
+    <Feld v-model="status" :label="$t('Status')">
         <option v-for="(s, wert) in stati" :key="wert" :value="wert">{{ s.titel }}</option>
     </Feld>
-    <Feld v-model="art" label="Vertragsart">
-        <option value="">Alle Arten</option>
+    <Feld v-model="art" :label="$t('Vertragsart')">
+        <option value="">{{ $t('Alle Arten') }}</option>
         <option v-for="a in arten" :key="a.wert" :value="a.wert">{{ a.titel }}</option>
     </Feld>
 </template>

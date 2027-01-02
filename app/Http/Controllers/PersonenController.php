@@ -10,6 +10,8 @@ use App\Models\Mitgliedschaft;
 use App\Notifications\EinladungGesendet;
 use App\Support\Mailversand;
 use App\Support\Protokoll;
+use App\Support\Satz;
+use App\Support\Sprache;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +39,7 @@ class PersonenController extends Controller
             'einladungen' => $mandant->einladungen()->orderBy('email')->get()
                 ->map(fn ($e) => [
                     'id' => $e->id, 'email' => $e->email, 'rolle' => $e->rolle->value,
-                    'gueltigBis' => $e->gueltig_bis->timezone(config('app.anzeige_zeitzone'))->format('d.m.Y'),
+                    'gueltigBis' => $e->gueltig_bis->timezone(config('app.anzeige_zeitzone'))->format(Sprache::angabe('datum')),
                     'abgelaufen' => $e->gueltig_bis->isPast(),
                 ]),
             // Nur direkt nach dem Einladen, danach ist der Link nirgends mehr abrufbar
@@ -49,9 +51,9 @@ class PersonenController extends Controller
     public function umbenennen(Request $request, Mitgliedschaft $ich): RedirectResponse
     {
         $ich->mandant->update($request->validate(['name' => 'required|string|max:100']));
-        Protokoll::schreiben(Bereich::Einstellungen, "{$request->user()->name} hat den Haushalt in „{$ich->mandant->name}“ umbenannt.", $ich->mandant_id);
+        Protokoll::schreiben(Bereich::Einstellungen, ':name hat den Haushalt in „:haushalt“ umbenannt.', $ich->mandant_id, werte: ['name' => $request->user()->name, 'haushalt' => $ich->mandant->name]);
 
-        return back()->with('meldung', 'Der Name des Haushalts ist gespeichert.');
+        return back()->with('meldung', __('Der Name des Haushalts ist gespeichert.'));
     }
 
     public function einladen(Request $request, Mitgliedschaft $ich): RedirectResponse
@@ -60,23 +62,23 @@ class PersonenController extends Controller
         $email = Str::lower(trim($daten['email']));
 
         if ($ich->mandant->mitgliedschaften()->whereRelation('user', 'email', $email)->exists()) {
-            throw ValidationException::withMessages(['email' => 'Diese Person gehört schon zum Haushalt.']);
+            throw ValidationException::withMessages(['email' => __('Diese Person gehört schon zum Haushalt.')]);
         }
 
         [$einladung, $link] = Einladung::ausstellen($ich->mandant, $email, Rolle::from($daten['rolle']));
-        Notification::route('mail', $email)->notify(new EinladungGesendet($ich->mandant->name, $request->user()->name, $link));
-        Protokoll::schreiben(Bereich::Personen, "{$request->user()->name} hat {$email} eingeladen.", $ich->mandant_id);
+        Notification::route('mail', $email)->notify((new EinladungGesendet($ich->mandant->name, $request->user()->name, $link))->locale(app()->getLocale()));
+        Protokoll::schreiben(Bereich::Personen, ':name hat :email eingeladen.', $ich->mandant_id, werte: ['name' => $request->user()->name, 'email' => $email]);
 
-        return back()->with('meldung', "Einladung für {$einladung->email} erstellt.")->with('einladungslink', $link);
+        return back()->with('meldung', __('Einladung für :email erstellt.', ['email' => $einladung->email]))->with('einladungslink', $link);
     }
 
     public function zurueckziehen(Request $request, Mitgliedschaft $ich, int $einladung): RedirectResponse
     {
         $gefunden = $ich->mandant->einladungen()->findOrFail($einladung);
         $gefunden->delete();
-        Protokoll::schreiben(Bereich::Personen, "{$request->user()->name} hat die Einladung für {$gefunden->email} zurückgezogen.", $ich->mandant_id);
+        Protokoll::schreiben(Bereich::Personen, ':name hat die Einladung für :email zurückgezogen.', $ich->mandant_id, werte: ['name' => $request->user()->name, 'email' => $gefunden->email]);
 
-        return back()->with('meldung', 'Die Einladung ist zurückgezogen, der Link gilt nicht mehr.');
+        return back()->with('meldung', __('Die Einladung ist zurückgezogen, der Link gilt nicht mehr.'));
     }
 
     public function rolle(Request $request, Mitgliedschaft $ich, int $mitgliedschaft): RedirectResponse
@@ -84,20 +86,21 @@ class PersonenController extends Controller
         $rolle = Rolle::from($request->validate(['rolle' => ['required', Rule::enum(Rolle::class)]])['rolle']);
 
         $ziel = $this->mitVerwalterschutz($ich->mandant, $mitgliedschaft, $rolle, fn (Mitgliedschaft $m) => $m->update(['rolle' => $rolle]));
-        Protokoll::schreiben(Bereich::Personen, "{$request->user()->name} hat die Rolle von {$ziel->user->name} geändert: ".($rolle === Rolle::Verwalter ? 'Verwalter' : 'Mitglied').'.', $ich->mandant_id);
+        Protokoll::schreiben(Bereich::Personen, ':name hat die Rolle von :wem geändert: :rolle.', $ich->mandant_id,
+            werte: ['name' => $request->user()->name, 'wem' => $ziel->user->name, 'rolle' => $rolle === Rolle::Verwalter ? Satz::satz('Verwalter') : Satz::satz('Mitglied')]);
 
         // Wer sich selbst herabstuft, darf die Verwaltung nicht mehr sehen
         $seite = $ziel->id === $ich->id && $rolle !== Rolle::Verwalter ? redirect()->route('einstellungen') : back();
 
-        return $seite->with('meldung', 'Die Rolle ist geändert.');
+        return $seite->with('meldung', __('Die Rolle ist geändert.'));
     }
 
     public function entfernen(Request $request, Mitgliedschaft $ich, int $mitgliedschaft): RedirectResponse
     {
         $ziel = $this->mitVerwalterschutz($ich->mandant, $mitgliedschaft, null, fn (Mitgliedschaft $m) => $m->delete());
-        Protokoll::schreiben(Bereich::Personen, "{$request->user()->name} hat den Zugang von {$ziel->user->name} entfernt.", $ich->mandant_id);
+        Protokoll::schreiben(Bereich::Personen, ':name hat den Zugang von :wem entfernt.', $ich->mandant_id, werte: ['name' => $request->user()->name, 'wem' => $ziel->user->name]);
 
-        return back()->with('meldung', 'Der Zugang ist entfernt.');
+        return back()->with('meldung', __('Der Zugang ist entfernt.'));
     }
 
     /** Änderung ausführen, aber nie den letzten Verwalter verlieren – auch nicht bei gleichzeitigen Anfragen */
@@ -109,7 +112,7 @@ class PersonenController extends Controller
 
             if ($ziel->istVerwalter() && $neu !== Rolle::Verwalter
                 && $mandant->mitgliedschaften()->where('rolle', Rolle::Verwalter)->count() === 1) {
-                throw ValidationException::withMessages(['personen' => 'Mindestens ein Verwalter muss bleiben.']);
+                throw ValidationException::withMessages(['personen' => __('Mindestens ein Verwalter muss bleiben.')]);
             }
             $aendern($ziel);
 

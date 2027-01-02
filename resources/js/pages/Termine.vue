@@ -7,12 +7,12 @@ defineProps({ monate: Array, warten: Array });
 </script>
 
 <template>
-    <Head title="Termine" />
-    <Seitenkopf titel="Termine" />
-    <Vertragsliste v-if="warten.length" titel="Bestätigung steht aus" hilfe="Hake nach, wenn der Anbieter nicht antwortet" :vertraege="warten" />
+    <Head :title="$t('Termine')" />
+    <Seitenkopf :titel="$t('Termine')" />
+    <Vertragsliste v-if="warten.length" :titel="$t('Bestätigung steht aus')" :hilfe="$t('Hake nach, wenn der Anbieter nicht antwortet')" :vertraege="warten" />
     <Vertragsliste v-for="m in monate" :key="m.titel" :titel="m.titel" :vertraege="m.vertraege" />
     <section v-if="!monate.length && !warten.length" class="karte">
-        <h2>Keine Termine</h2>
-        <p class="gedaempft">Hier stehen die letzten Kündigungstage und das Ende gekündigter Verträge, sobald die Angaben dafür eingetragen sind.</p>
+        <h2>{{ $t('Keine Termine') }}</h2>
+        <p class="gedaempft">{{ $t('Hier stehen die letzten Kündigungstage und das Ende gekündigter Verträge, sobald die Angaben dafür eingetragen sind.') }}</p>
     </section>
 </template>

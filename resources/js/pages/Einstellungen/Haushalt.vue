@@ -7,11 +7,12 @@ import Feld from '../../Komponenten/Feld.vue';
 import Rueckfrage from '../../Komponenten/Rueckfrage.vue';
 import Symbolknopf from '../../Komponenten/Symbolknopf.vue';
 import Zeile from '../../Komponenten/Zeile.vue';
+import { t } from '../../sprache';
 
 const props = defineProps({ personen: Array, einladungen: Array, einladungslink: String, mailAktiv: Boolean });
 const page = usePage();
 const behalten = { preserveScroll: true };
-const rollen = { verwalter: 'Verwalter', mitglied: 'Mitglied' };
+const rollen = { verwalter: t('Verwalter'), mitglied: t('Mitglied') };
 // Der letzte Verwalter lässt sich weder herabstufen noch entfernen, also gar nicht erst anbieten
 const letzter = (p) => p.rolle === 'verwalter' && props.personen.filter((x) => x.rolle === 'verwalter').length === 1;
 
@@ -56,19 +57,19 @@ const danach = { ...behalten, onFinish: () => (gewaehlt.value = null) };
 </script>
 
 <template>
-    <Head title="Haushalt und Personen" />
+    <Head :title="$t('Haushalt und Personen')" />
     <div class="schmal">
         <Einstellungskopf />
 
         <section class="karte liste">
-            <Zeile titel="Name des Haushalts">
+            <Zeile :titel="$t('Name des Haushalts')">
                 {{ page.props.haushalt.name }}
                 <template #formular="{ schliessen }">
                     <form class="stapel" @submit.prevent="nameSpeichern(schliessen)">
-                        <Feld v-model="haushalt.name" label="Name des Haushalts" required maxlength="100" :fehler="haushalt.errors.name" />
+                        <Feld v-model="haushalt.name" :label="$t('Name des Haushalts')" required maxlength="100" :fehler="haushalt.errors.name" />
                         <div class="reihe">
-                            <button class="knopf haupt" :disabled="haushalt.processing">Speichern</button>
-                            <button type="button" class="knopf" @click="nameAbbrechen(schliessen)">Abbrechen</button>
+                            <button class="knopf haupt" :disabled="haushalt.processing">{{ $t('Speichern') }}</button>
+                            <button type="button" class="knopf" @click="nameAbbrechen(schliessen)">{{ $t('Abbrechen') }}</button>
                         </div>
                     </form>
                 </template>
@@ -78,42 +79,42 @@ const danach = { ...behalten, onFinish: () => (gewaehlt.value = null) };
         <section class="karte liste">
             <div class="listenkopf">
                 <div>
-                    <h2>Personen</h2>
-                    <p class="klein gedaempft">Verwalter sehen zusätzlich den Bereich „Verwaltung“.</p>
+                    <h2>{{ $t('Personen') }}</h2>
+                    <p class="klein gedaempft">{{ $t('Verwalter sehen zusätzlich den Bereich „Verwaltung“.') }}</p>
                 </div>
-                <button v-if="!einladen" type="button" class="knopf haupt" @click="einladenOeffnen">Person einladen</button>
+                <button v-if="!einladen" type="button" class="knopf haupt" @click="einladenOeffnen">{{ $t('Person einladen') }}</button>
             </div>
             <p v-if="page.props.errors.personen" class="fehler listenteil" role="alert">{{ page.props.errors.personen }}</p>
 
             <form v-if="einladen" ref="formular" class="einladen" @submit.prevent="einladungSenden">
                 <div class="felder">
-                    <Feld v-model="einladung.email" label="E-Mail-Adresse" type="email" autocomplete="off" required :fehler="einladung.errors.email" />
+                    <Feld v-model="einladung.email" :label="$t('E-Mail-Adresse')" type="email" autocomplete="off" required :fehler="einladung.errors.email" />
                     <div class="feld">
-                        <label for="rolle">Rolle</label>
-                        <select id="rolle" v-model="einladung.rolle"><option value="mitglied">Mitglied</option><option value="verwalter">Verwalter</option></select>
+                        <label for="rolle">{{ $t('Rolle') }}</label>
+                        <select id="rolle" v-model="einladung.rolle"><option value="mitglied">{{ $t('Mitglied') }}</option><option value="verwalter">{{ $t('Verwalter') }}</option></select>
                     </div>
                 </div>
-                <p class="klein gedaempft">{{ mailAktiv ? 'Die Einladung kommt per E-Mail. Du kannst den Link auch selbst weitergeben.' : 'Es ist kein Mailserver eingestellt. Du bekommst einen Link, den du selbst weitergibst.' }}</p>
+                <p class="klein gedaempft">{{ mailAktiv ? $t('Die Einladung kommt per E-Mail. Du kannst den Link auch selbst weitergeben.') : $t('Es ist kein Mailserver eingestellt. Du bekommst einen Link, den du selbst weitergibst.') }}</p>
                 <div class="reihe">
-                    <button class="knopf haupt" :disabled="einladung.processing">Einladen</button>
-                    <button type="button" class="knopf" @click="einladenSchliessen">Abbrechen</button>
+                    <button class="knopf haupt" :disabled="einladung.processing">{{ $t('Einladen') }}</button>
+                    <button type="button" class="knopf" @click="einladenSchliessen">{{ $t('Abbrechen') }}</button>
                 </div>
             </form>
             <div v-else-if="einladungslink" class="einladen">
-                <Feld :model-value="einladungslink" label="Einladungslink" readonly hilfe="Er wird nur jetzt angezeigt und gilt 7 Tage." @focus="$event.target.select()" />
-                <div v-if="kopierbar"><button type="button" class="knopf" @click="kopieren(einladungslink)">{{ kopiert ? 'Kopiert' : 'Link kopieren' }}</button></div>
+                <Feld :model-value="einladungslink" :label="$t('Einladungslink')" readonly :hilfe="$t('Er wird nur jetzt angezeigt und gilt 7 Tage.')" @focus="$event.target.select()" />
+                <div v-if="kopierbar"><button type="button" class="knopf" @click="kopieren(einladungslink)">{{ kopiert ? $t('Kopiert') : $t('Link kopieren') }}</button></div>
             </div>
 
             <div v-for="p in personen" :key="p.id" class="person">
                 <div class="wer">
-                    <div>{{ p.name }}<span v-if="p.ich" class="gedaempft"> (du)</span></div>
+                    <div>{{ p.name }}<span v-if="p.ich" class="gedaempft"> {{ $t('(du)') }}</span></div>
                     <div class="klein gedaempft">{{ p.email }}</div>
                 </div>
                 <div v-if="!letzter(p)" class="reihe">
                     <span class="marke">{{ rollen[p.rolle] }}</span>
                     <div class="symbole">
-                        <Symbolknopf name="bearbeiten" :label="`Rolle von ${p.name} ändern`" aria-haspopup="dialog" @click="oeffnen(p, 'rolle')" />
-                        <Symbolknopf name="loeschen" :label="`${p.name} entfernen`" aria-haspopup="dialog" @click="oeffnen(p, 'entfernen')" />
+                        <Symbolknopf name="bearbeiten" :label="$t('Rolle von :name ändern', { name: p.name })" aria-haspopup="dialog" @click="oeffnen(p, 'rolle')" />
+                        <Symbolknopf name="loeschen" :label="$t(':name entfernen', { name: p.name })" aria-haspopup="dialog" @click="oeffnen(p, 'entfernen')" />
                     </div>
                 </div>
                 <span v-else class="marke">{{ rollen[p.rolle] }}</span>
@@ -121,22 +122,22 @@ const danach = { ...behalten, onFinish: () => (gewaehlt.value = null) };
             <div v-for="e in einladungen" :key="`e${e.id}`" class="person">
                 <div class="wer">
                     <div>{{ e.email }}</div>
-                    <div class="klein gedaempft">Eingeladen als {{ rollen[e.rolle] }}, {{ e.abgelaufen ? 'abgelaufen am' : 'gültig bis' }} {{ e.gueltigBis }}</div>
+                    <div class="klein gedaempft">{{ $t(e.abgelaufen ? 'Eingeladen als :rolle, abgelaufen am :tag' : 'Eingeladen als :rolle, gültig bis :tag', { rolle: rollen[e.rolle], tag: e.gueltigBis }) }}</div>
                 </div>
-                <Symbolknopf name="loeschen" :label="`Einladung für ${e.email} zurückziehen`" aria-haspopup="dialog" @click="oeffnen(e, 'einladung')" />
+                <Symbolknopf name="loeschen" :label="$t('Einladung für :email zurückziehen', { email: e.email })" aria-haspopup="dialog" @click="oeffnen(e, 'einladung')" />
             </div>
         </section>
 
         <Blatt v-if="gewaehlt?.was === 'rolle'" :titel="gewaehlt.name" @schliessen="gewaehlt = null">
             <form class="stapel" @submit.prevent="router.put(`/personen/${gewaehlt.id}`, { rolle }, danach)">
-                <Feld v-model="rolle" label="Rolle" hilfe="Verwalter sehen zusätzlich den Bereich „Verwaltung“."><option v-for="(text, wert) in rollen" :key="wert" :value="wert">{{ text }}</option></Feld>
+                <Feld v-model="rolle" :label="$t('Rolle')" :hilfe="$t('Verwalter sehen zusätzlich den Bereich „Verwaltung“.')"><option v-for="(text, wert) in rollen" :key="wert" :value="wert">{{ text }}</option></Feld>
                 <div class="reihe blattfuss">
-                    <button type="button" class="knopf" @click="gewaehlt = null">Abbrechen</button>
-                    <button class="knopf haupt">Speichern</button>
+                    <button type="button" class="knopf" @click="gewaehlt = null">{{ $t('Abbrechen') }}</button>
+                    <button class="knopf haupt">{{ $t('Speichern') }}</button>
                 </div>
             </form>
         </Blatt>
-        <Rueckfrage v-if="gewaehlt?.was === 'entfernen'" titel="Zugang entfernen?" knopf="Zugang entfernen" @ja="router.delete(`/personen/${gewaehlt.id}`, danach)" @schliessen="gewaehlt = null">{{ gewaehlt.name }} kann sich danach nicht mehr bei diesem Haushalt anmelden.</Rueckfrage>
-        <Rueckfrage v-if="gewaehlt?.was === 'einladung'" titel="Einladung zurückziehen?" knopf="Zurückziehen" @ja="router.delete(`/personen/einladungen/${gewaehlt.id}`, danach)" @schliessen="gewaehlt = null">Der Link für {{ gewaehlt.email }} gilt danach nicht mehr.</Rueckfrage>
+        <Rueckfrage v-if="gewaehlt?.was === 'entfernen'" :titel="$t('Zugang entfernen?')" :knopf="$t('Zugang entfernen')" @ja="router.delete(`/personen/${gewaehlt.id}`, danach)" @schliessen="gewaehlt = null">{{ $t(':name kann sich danach nicht mehr bei diesem Haushalt anmelden.', { name: gewaehlt.name }) }}</Rueckfrage>
+        <Rueckfrage v-if="gewaehlt?.was === 'einladung'" :titel="$t('Einladung zurückziehen?')" :knopf="$t('Zurückziehen')" @ja="router.delete(`/personen/einladungen/${gewaehlt.id}`, danach)" @schliessen="gewaehlt = null">{{ $t('Der Link für :email gilt danach nicht mehr.', { email: gewaehlt.email }) }}</Rueckfrage>
     </div>
 </template>
