@@ -218,7 +218,7 @@ class PaperlessTest extends TestCase
         $this->actingAs($this->kim)->put('/einstellungen/paperless/zugang', ['schluessel' => 'falsch'])->assertSessionHasErrors('schluessel');
         $this->put('/einstellungen/paperless/zugang', ['schluessel' => ' noa-key '])->assertSessionHasNoErrors();
         $this->assertStringNotContainsString('noa-key', DB::table('mitgliedschaften')->where('user_id', $this->kim->id)->value('paperless_token'));
-        foreach (['/einstellungen/paperless', '/einstellungen/haushalt', '/vertraege/dokumente'] as $seite) {
+        foreach (['/einstellungen/paperless', '/einstellungen/paperless/anbindung', '/einstellungen/haushalt', '/vertraege/dokumente'] as $seite) {
             $this->assertStringNotContainsString('noa-key', $this->get($seite)->assertOk()->getContent());
         }
         $this->delete('/einstellungen/paperless/zugang');
@@ -231,6 +231,8 @@ class PaperlessTest extends TestCase
         $adresse = '/einstellungen/paperless/adresse';
         $this->actingAs($this->noa)->put($adresse, ['adresse' => 'http://boese.test'])->assertForbidden();
         $this->put('/einstellungen/paperless/erkennung', ['typen' => [], 'tags' => [], 'arten' => []])->assertForbidden();
+        $this->get('/einstellungen/paperless')->assertOk()->assertInertia(fn (AssertableInertia $s) => $s->where('verbunden', true)->missing('adresse')->missing('typen'));
+        $this->actingAs($this->fremd)->get('/einstellungen/paperless/anbindung')->assertInertia(fn (AssertableInertia $s) => $s->where('typen', []));
         $this->actingAs($this->kim);
         foreach (['ftp://paperless.test', 'file:///etc/passwd', 'http://kim:x@paperless.test', 'http://localhost:8000', 'http://paperless.test/?a=1', 'quatsch'] as $falsch) {
             $this->put($adresse, ['adresse' => $falsch])->assertSessionHasErrors('adresse');
@@ -263,7 +265,8 @@ class PaperlessTest extends TestCase
         foreach ([fn () => throw new ConnectionException('aus'), fn () => Http::response('<html>', 200), fn () => Http::response('', 500), fn () => Http::response('', 302, ['Location' => 'http://boese.test'])] as $antwort) {
             $stoerung($antwort);
             $this->get('/vertraege/dokumente')->assertOk()->assertInertia(fn (AssertableInertia $s) => $s->whereType('fehler', 'string')->where('dokumente', []));
-            $this->get('/einstellungen/paperless')->assertOk();
+            $this->get('/einstellungen/paperless')->assertOk()->assertInertia(fn (AssertableInertia $s) => $s->whereType('fehler', 'string'));
+            $this->get('/einstellungen/paperless/anbindung')->assertOk();
             $this->get($pfad)->assertOk();
             $this->get('/')->assertOk();
         }

@@ -72,7 +72,8 @@ const totp = (schluessel, versatz = 0) => {
     await kim.getByLabel('Uhrzeit').selectOption('18 Uhr');
     await kim.getByText('Deine Benachrichtigungen sind gespeichert.').first().waitFor();
 
-    // Mailserver: eintragen, ein nicht erreichbarer wird beim Testen erklärt, wieder ausschalten
+    // Mailserver, in der Verwaltung: eintragen, ein nicht erreichbarer wird beim Testen erklärt, wieder ausschalten
+    await kim.getByRole('link', { name: 'Mailserver eintragen' }).click();
     await kim.getByRole('button', { name: 'Mailserver: Einrichten' }).click();
     await kim.getByLabel('Mailserver', { exact: true }).fill('mail.invalid');
     await kim.getByLabel('Verschlüsselung').selectOption('SSL/TLS (Port 465)');
@@ -86,10 +87,10 @@ const totp = (schluessel, versatz = 0) => {
     await kim.getByText('Der Mailserver ist gespeichert.').waitFor();
     await kim.getByRole('button', { name: 'Test-E-Mail senden' }).click();
     await kim.getByText('Der Mailserver ist nicht erreichbar.').waitFor({ timeout: 15000 });
-    await bild(kim, 'benachrichtigungen');
+    await bild(kim, 'mailserver-test');
     await kim.setViewportSize({ width: 360, height: 800 });
-    assert.ok((await kim.evaluate(() => document.documentElement.scrollWidth)) <= 360, 'Benachrichtigungen sind auf dem Smartphone zu breit');
-    await bild(kim, 'mobil-benachrichtigungen');
+    assert.ok((await kim.evaluate(() => document.documentElement.scrollWidth)) <= 360, 'Verwaltung ist auf dem Smartphone zu breit');
+    await bild(kim, 'mobil-mailserver');
     await kim.setViewportSize({ width: 1280, height: 900 });
     await kim.getByRole('button', { name: 'Mailserver: Ändern' }).click();
     await kim.getByLabel('Mailserver', { exact: true }).fill('');
@@ -105,7 +106,7 @@ const totp = (schluessel, versatz = 0) => {
     await bild(kim, 'haushalt');
 
     // Paperless-ngx ist freiwillig. Eine falsche Adresse wird erklärt, eine unerreichbare stört nicht.
-    await kim.getByRole('link', { name: 'Paperless', exact: true }).click();
+    await kim.getByRole('link', { name: 'Paperless-Anbindung' }).click();
     await kim.getByRole('button', { name: 'Adresse: Ändern' }).click();
     await kim.getByLabel('Adresse von Paperless-ngx').fill('localhost:8000');
     await kim.getByRole('button', { name: 'Speichern' }).click();
@@ -113,6 +114,8 @@ const totp = (schluessel, versatz = 0) => {
     await kim.getByLabel('Adresse von Paperless-ngx').fill('http://paperless.invalid/dashboard');
     await kim.getByRole('button', { name: 'Speichern' }).click();
     await kim.getByText('Jetzt verbindet jede Person ihren eigenen Zugang.').waitFor();
+    await bild(kim, 'paperless-anbindung');
+    await kim.getByRole('link', { name: 'Zugang verbinden' }).click();
     await kim.getByRole('button', { name: 'Dein Zugang: Verbinden' }).click();
     await kim.getByLabel('Dein Schlüssel').fill('abc');
     await kim.getByRole('button', { name: 'Verbinden' }).click();
@@ -132,9 +135,11 @@ const totp = (schluessel, versatz = 0) => {
     const breite = await noa.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(breite <= 390, `Seite ist auf dem Smartphone ${breite} px breit`);
     await bild(noa, 'mobil');
-    await noa.getByRole('link', { name: 'Haushalt', exact: true }).click();
-    await noa.getByRole('heading', { name: 'Personen' }).waitFor();
-    assert.equal(await noa.getByRole('button', { name: 'Person einladen' }).count(), 0, 'Mitglieder dürfen nicht einladen');
+    assert.deepEqual(await noa.locator('.seitenkopf a').allInnerTexts(), ['Mein Konto', 'Benachrichtigungen', 'Paperless'], 'Mitglieder sehen nur ihre eigenen Einstellungen');
+    await noa.getByRole('link', { name: 'Benachrichtigungen' }).click();
+    await noa.getByRole('heading', { name: 'Deine Erinnerungen' }).waitFor();
+    await noa.getByRole('link', { name: 'Paperless', exact: true }).click();
+    await noa.getByRole('heading', { name: 'Dein Zugang' }).waitFor();
 
     // Vertrag eintragen: Vorgaben, Berechnung, Bestätigung
     await kim.getByRole('link', { name: 'Verträge', exact: true }).click();
@@ -335,8 +340,6 @@ const totp = (schluessel, versatz = 0) => {
     assert.ok((await kim.evaluate(() => document.documentElement.scrollWidth)) <= 360, 'Erweitert ist auf dem Smartphone zu breit');
     await bild(kim, 'mobil-erweitert');
     await kim.setViewportSize({ width: 1280, height: 900 });
-    await noa.goto(`${basis}/einstellungen`);
-    assert.equal(await noa.getByRole('link', { name: 'Erweitert' }).count(), 0, 'Mitglieder sehen den Bereich nicht');
     await kim.goto(`${basis}/einstellungen/haushalt`);
 
     // Letzter Verwalter bleibt, entfernte Personen verlieren den Zugang sofort

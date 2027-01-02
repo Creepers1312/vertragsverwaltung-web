@@ -44,7 +44,8 @@ class BenachrichtigungenTest extends TestCase
     public function test_nur_der_verwalter_des_ersten_haushalts_stellt_den_mailserver_ein(): void
     {
         foreach ([$this->noa, $this->fremd] as $wer) {
-            $this->actingAs($wer)->get('/einstellungen/benachrichtigungen')->assertOk()->assertInertia(fn (AssertableInertia $s) => $s->where('mailserver', null));
+            $this->actingAs($wer)->get('/einstellungen/benachrichtigungen')->assertOk()->assertInertia(fn (AssertableInertia $s) => $s->missing('mailserver')->where('haushalt.betreibt', false));
+            $this->get('/einstellungen/mailserver')->assertForbidden();
             $this->put('/einstellungen/mailserver', self::SERVER)->assertForbidden();
             $this->delete('/einstellungen/mailserver', ['aktuell' => 'password'])->assertForbidden();
             $this->post('/einstellungen/mailserver/test')->assertForbidden();
@@ -58,7 +59,7 @@ class BenachrichtigungenTest extends TestCase
         $this->assertDatabaseEmpty('maileinstellungen');
         $this->speichern()->assertSessionHasNoErrors();
 
-        $seite = $this->get('/einstellungen/benachrichtigungen');
+        $seite = $this->get('/einstellungen/mailserver');
         $this->assertSame('smtp.example.test', $seite->inertiaProps('mailserver.host'));
         $this->assertStringNotContainsString('Geheim-4711', $seite->content());
         $this->assertStringNotContainsString('Geheim-4711', json_encode(DB::table('maileinstellungen')->get()));
@@ -108,7 +109,7 @@ class BenachrichtigungenTest extends TestCase
     {
         config(['mail.default' => 'smtp', 'mail.from.address' => 'env@example.test', 'mail.from.name' => 'Env']);
         config(['mail.mailers.smtp' => ['host' => 'env.example.test', 'port' => 465, 'username' => 'env', 'password' => 'Env-Passwort'] + config('mail.mailers.smtp')]);
-        $angaben = fn () => $this->actingAs($this->kim)->get('/einstellungen/benachrichtigungen')->assertDontSee('Env-Passwort')->inertiaProps('mailserver');
+        $angaben = fn () => $this->actingAs($this->kim)->get('/einstellungen/mailserver')->assertDontSee('Env-Passwort')->inertiaProps('mailserver');
         $this->assertSame(['env.example.test', 'tls', true, false], [$angaben()['host'], $angaben()['verschluesselung'], $angaben()['hatPasswort'], $angaben()['eigene']]);
         $this->assertSame('smtp', Mailversand::nachricht()->mailer);
 

@@ -9,6 +9,7 @@ use App\Http\Controllers\ErweitertController;
 use App\Http\Controllers\HochladenController;
 use App\Http\Controllers\KontoController;
 use App\Http\Controllers\KostenController;
+use App\Http\Controllers\MailserverController;
 use App\Http\Controllers\PaperlessController;
 use App\Http\Controllers\PasswortController;
 use App\Http\Controllers\PersonenController;
@@ -68,11 +69,11 @@ Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use (
         Route::match(['put', 'delete'], '/ausblenden', [DokumentController::class, 'ausblenden']);
     });
 
+    // Persönlich: für jede Person, immer nur das eigene Konto
     Route::get('/einstellungen/paperless', [PaperlessController::class, 'zeigen']);
     Route::put('/einstellungen/paperless/zugang', [PaperlessController::class, 'verbinden'])->middleware('throttle:zugang');
     Route::delete('/einstellungen/paperless/zugang', [PaperlessController::class, 'trennen']);
     Route::get('/einstellungen', [KontoController::class, 'zeigen'])->name('einstellungen');
-    Route::get('/einstellungen/haushalt', [PersonenController::class, 'zeigen'])->name('haushalt');
     Route::put('/einstellungen/profil', [KontoController::class, 'profil']);
     Route::put('/einstellungen/passwort', [KontoController::class, 'passwort'])->middleware('throttle:zugang');
     Route::get('/einstellungen/zweiter-faktor', [ZweiterFaktorController::class, 'zeigen'])->name('faktor');
@@ -86,18 +87,22 @@ Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use (
     Route::put('/einstellungen/erinnerungen', [BenachrichtigungenController::class, 'erinnerungen']);
     Route::put('/einstellungen/darstellung', [KontoController::class, 'darstellung']);
 
+    // Verwaltung: Haushalt und System
     Route::middleware('verwalter')->group(function () use ($id) {
+        Route::get('/einstellungen/haushalt', [PersonenController::class, 'zeigen'])->name('haushalt');
         Route::get('/einstellungen/erweitert', [ErweitertController::class, 'zeigen']);
         Route::middleware('throttle:sicherung')->group(function () {
             Route::post('/einstellungen/sicherungen', [ErweitertController::class, 'sichern']);
             Route::delete('/einstellungen/sicherungen', [ErweitertController::class, 'loeschen']);
             Route::put('/einstellungen/sicherungen/aufbewahrung', [ErweitertController::class, 'aufbewahrung']);
         });
+        Route::get('/einstellungen/mailserver', [MailserverController::class, 'zeigen']);
         Route::middleware('throttle:mailserver')->group(function () {
-            Route::put('/einstellungen/mailserver', [BenachrichtigungenController::class, 'mailserver']);
-            Route::delete('/einstellungen/mailserver', [BenachrichtigungenController::class, 'verwerfen']);
-            Route::post('/einstellungen/mailserver/test', [BenachrichtigungenController::class, 'testen']);
+            Route::put('/einstellungen/mailserver', [MailserverController::class, 'speichern']);
+            Route::delete('/einstellungen/mailserver', [MailserverController::class, 'verwerfen']);
+            Route::post('/einstellungen/mailserver/test', [MailserverController::class, 'testen']);
         });
+        Route::get('/einstellungen/paperless/anbindung', [PaperlessController::class, 'anbindung']);
         Route::put('/einstellungen/paperless/adresse', [PaperlessController::class, 'adresse']);
         Route::put('/einstellungen/paperless/erkennung', [PaperlessController::class, 'erkennung']);
         Route::put('/haushalt', [PersonenController::class, 'umbenennen']);

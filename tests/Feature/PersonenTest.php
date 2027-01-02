@@ -98,7 +98,21 @@ class PersonenTest extends TestCase
         $this->delete("/personen/einladungen/{$einladung->id}")->assertForbidden();
         $this->put("/personen/{$id}", ['rolle' => 'mitglied'])->assertForbidden();
         $this->delete("/personen/{$id}")->assertForbidden();
-        $this->get('/einstellungen/haushalt')->assertInertia(fn (AssertableInertia $s) => $s->has('personen', 2)->where('personen.0.email', null)->where('einladungen', []));
+        foreach (['haushalt', 'paperless/anbindung', 'mailserver', 'erweitert'] as $bereich) {
+            $this->get("/einstellungen/{$bereich}")->assertForbidden();
+        }
+        foreach (['', '/benachrichtigungen', '/paperless'] as $bereich) {
+            $this->get("/einstellungen{$bereich}")->assertOk()->assertInertia(fn (AssertableInertia $s) => $s->where('haushalt.verwalter', false));
+        }
+    }
+
+    public function test_wer_sich_selbst_herabstuft_landet_beim_eigenen_konto(): void
+    {
+        $zweiter = $this->person($this->haushalt, Rolle::Verwalter)->mitgliedschaften()->sole()->id;
+        $this->actingAs($this->verwalter)->from('/einstellungen/haushalt');
+        $this->put("/personen/{$zweiter}", ['rolle' => 'verwalter'])->assertRedirect('/einstellungen/haushalt');
+        $this->put("/personen/{$this->verwalter->mitgliedschaften()->sole()->id}", ['rolle' => 'mitglied'])->assertRedirect('/einstellungen');
+        $this->get('/einstellungen/haushalt')->assertForbidden();
     }
 
     public function test_fremde_haushalte_sind_unerreichbar(): void

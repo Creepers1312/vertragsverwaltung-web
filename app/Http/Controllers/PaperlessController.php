@@ -18,10 +18,22 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Einstellungen der Anbindung: Adresse und Erkennung für den Haushalt, Zugang je Person */
+/** Einstellungen der Anbindung: der eigene Zugang für jede Person, Adresse und Erkennung für Verwalter */
 class PaperlessController extends Controller
 {
     public function zeigen(Mitgliedschaft $ich): Response
+    {
+        $fehler = null;
+        try {
+            Paperless::fuer($ich)?->pruefen();
+        } catch (PaperlessFehler $e) {
+            $fehler = $e->getMessage();
+        }
+
+        return Inertia::render('Einstellungen/Paperless', ['verbunden' => (bool) $ich->paperless_token, 'fehler' => $fehler]);
+    }
+
+    public function anbindung(Mitgliedschaft $ich): Response
     {
         $fehler = null;
         $typen = $tags = [];
@@ -29,16 +41,14 @@ class PaperlessController extends Controller
         if ($zugang) {
             try {
                 $zugang->pruefen();
-                if ($ich->istVerwalter()) {
-                    $liste = fn (array $namen) => array_map(fn ($id, $name) => ['id' => $id, 'name' => $name], array_keys($namen), $namen);
-                    [$typen, $tags] = [$liste($zugang->namen('document_types')), $liste($zugang->namen('tags'))];
-                }
+                $liste = fn (array $namen) => array_map(fn ($id, $name) => ['id' => $id, 'name' => $name], array_keys($namen), $namen);
+                [$typen, $tags] = [$liste($zugang->namen('document_types')), $liste($zugang->namen('tags'))];
             } catch (PaperlessFehler $e) {
                 $fehler = $e->getMessage();
             }
         }
 
-        return Inertia::render('Einstellungen/Paperless', [
+        return Inertia::render('Einstellungen/PaperlessAnbindung', [
             'adresse' => $ich->mandant->paperless_url,
             // Dann fragt die Oberfläche beim Ändern, ob es dasselbe Paperless-ngx bleibt
             'bekannt' => $ich->mandant->paperless_url || $ich->mandant->paperless_typen || $ich->mandant->paperless_tags || Dokument::whereIn('vertrag_id', $ich->vertraege()->select('id'))->exists(),

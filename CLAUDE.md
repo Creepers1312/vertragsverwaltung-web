@@ -32,6 +32,9 @@
   In Zeilen und im Kopf eines Vertrags stehen nur Symbole (`Symbolknopf`): Bearbeiten, Löschen, drei Punkte. Alles Weitere liegt hinter den
   drei Punkten in einem `Blatt`. Vor jedem Entfernen kommt eine `Rueckfrage`.
   Lange Formulare bekommen eine `aktionsleiste`. Was unten fest steht, rechnet seine Höhe in `--unten` ein.
+- **Einstellungen:** „Persönlich“ betrifft nur das eigene Konto und steht jeder Person offen, „Verwaltung“ sehen nur Verwalter (Middleware `verwalter`,
+  für die ganze Installation zusätzlich `$mandant->betreibt()`). Seiten beginnen mit `Einstellungskopf`, neue Bereiche kommen dort in eine der
+  beiden Gruppen und nie beides auf eine Seite.
 - Benachrichtigungen mit Zugangslink sind `ShouldBeEncrypted`; solche Adressen stehen nicht im Zugriffsprotokoll.
 - **E-Mails** beginnen immer mit `Mailversand::nachricht()`, nie mit `new MailMessage`, und ob Versand möglich ist, sagt `Mailversand::aktiv()`. Der
   Mailserver steht in `maileinstellungen`, sonst in der `.env`. Sein Passwort nie an die Oberfläche geben.
