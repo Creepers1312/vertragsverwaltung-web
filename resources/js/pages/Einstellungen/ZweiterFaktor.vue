@@ -2,6 +2,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Feld from '../../Komponenten/Feld.vue';
+import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 
 const props = defineProps({ bild: String, schluessel: String, ersatzcodes: Array });
 const page = usePage();
@@ -12,7 +13,7 @@ const datei = computed(() => `data:text/plain;charset=utf-8,${encodeURIComponent
 <template>
     <Head title="Zweiter Faktor" />
     <div class="schmal">
-        <h1>Zweiter Faktor</h1>
+        <Seitenkopf titel="Zweiter Faktor" zurueck="/einstellungen" zurueck-text="Einstellungen" />
         <section v-if="ersatzcodes" class="karte">
             <h2>Deine Ersatzcodes</h2>
             <p>Damit kommst du in dein Konto, wenn dein Handy weg ist. Jeder Code gilt einmal. Bewahre sie nicht nur auf dem Handy auf, sondern zum Beispiel ausgedruckt oder im Passwort-Manager.</p>

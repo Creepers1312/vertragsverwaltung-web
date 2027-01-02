@@ -6,9 +6,14 @@ let gemerkt = { person: null, auswahl: null };
 <script setup>
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
+import Blatt from '../../Komponenten/Blatt.vue';
 import Feld from '../../Komponenten/Feld.vue';
+import Hauptfilter from '../../Komponenten/Hauptfilter.vue';
+import NeuerVertrag from '../../Komponenten/NeuerVertrag.vue';
+import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 import Symbol from '../../Komponenten/Symbol.vue';
 import Vertragszeile from '../../Komponenten/Vertragszeile.vue';
+import { mobil } from '../../mobil';
 
 const props = defineProps({ vertraege: Array, arten: Array, papierkorb: Number, paperless: Boolean });
 const person = usePage().props.ich?.id;
@@ -38,6 +43,9 @@ const objekte = computed(() => [...new Set(props.vertraege.map((v) => v.objekt).
 // Was im aufklappbaren Bereich gewählt ist, steht darunter zum einzelnen Entfernen
 const aktiv = computed(() =>
     [
+        // Am Computer stehen diese beiden sichtbar neben der Suche
+        mobil.value && f.status !== leer.status && ['status', status[f.status].titel],
+        mobil.value && f.art && ['art', props.arten.find((a) => a.wert === f.art)?.titel],
         f.objekt !== '' && ['objekt', f.objekt === false ? 'Ohne Objekt' : `Objekt: ${f.objekt}`],
         f.zustaendig !== '' && ['zustaendig', f.zustaendig === false ? 'Niemand zuständig' : `Zuständig: ${f.zustaendig}`],
         f.frist && ['frist', `Kündigen ${fristen[f.frist]}`],
@@ -75,34 +83,32 @@ const treffer = computed(() => {
 
 <template>
     <Head title="Verträge" />
-    <div class="seitenkopf">
-        <h1>Verträge</h1>
+    <Seitenkopf titel="Verträge">
         <div class="reihe">
             <Link v-if="paperless" href="/vertraege/dokumente" class="knopf">Aus Paperless</Link>
-            <Link href="/vertraege/neu" class="knopf haupt">Neuer Vertrag</Link>
+            <NeuerVertrag />
         </div>
-    </div>
+        <template v-if="vertraege.length" #unten>
+            <div class="filterleiste">
+                <Feld v-model="f.suche" label="Suchen" type="search" :placeholder="mobil ? 'Verträge suchen' : 'Name, Anbieter, Objekt oder Person'" autocomplete="off" />
+                <button v-if="mobil" class="knopf" type="button" aria-haspopup="dialog" @click="offen = true"><Symbol name="filter" />Filter<span v-if="aktiv.length" class="marke">{{ aktiv.length }}</span></button>
+                <Hauptfilter v-else v-model:status="f.status" v-model:art="f.art" :stati="status" :arten="vorhandeneArten" />
+            </div>
+        </template>
+    </Seitenkopf>
     <template v-if="vertraege.length">
-        <div class="filterleiste">
-            <Feld v-model="f.suche" label="Suchen" type="search" placeholder="Name, Anbieter, Objekt oder Person" autocomplete="off" />
-            <Feld v-model="f.status" label="Status">
-                <option v-for="(s, wert) in status" :key="wert" :value="wert">{{ s.titel }}</option>
-            </Feld>
-            <Feld v-model="f.art" label="Vertragsart">
-                <option value="">Alle Arten</option>
-                <option v-for="a in vorhandeneArten" :key="a.wert" :value="a.wert">{{ a.titel }}</option>
-            </Feld>
-        </div>
         <div class="filterzeile">
-            <button class="knopf" type="button" :aria-expanded="offen" aria-controls="weitere-filter" @click="offen = !offen"><Symbol name="filter" />Filter</button>
+            <button v-if="!mobil" class="knopf" type="button" :aria-expanded="offen" aria-controls="weitere-filter" @click="offen = !offen"><Symbol name="filter" />Filter</button>
             <button v-for="[feld, text] in aktiv" :key="feld" class="knopf aktiv" type="button" :aria-label="`Filter entfernen: ${text}`" @click="f[feld] = leer[feld]">
                 {{ text }}<Symbol name="weg" />
             </button>
             <button v-if="gefiltert" class="knopf" type="button" @click="zuruecksetzen">Zurücksetzen</button>
             <span class="treffer klein gedaempft" role="status">{{ treffer.length }} von {{ vertraege.length === 1 ? '1 Vertrag' : `${vertraege.length} Verträgen` }}</span>
         </div>
-        <section v-show="offen" id="weitere-filter" class="karte" aria-label="Weitere Filter">
+        <!-- Am Computer klappt der Bereich auf, am Smartphone kommen alle Filter von unten herein -->
+        <component :is="mobil ? Blatt : 'section'" v-if="offen" id="weitere-filter" :class="{ karte: !mobil }" :aria-label="mobil ? 'Filter' : 'Weitere Filter'" v-on="mobil ? { schliessen: () => (offen = false) } : {}">
             <div class="filter">
+                <Hauptfilter v-if="mobil" v-model:status="f.status" v-model:art="f.art" :stati="status" :arten="vorhandeneArten" />
                 <Feld v-if="objekte.length || f.objekt !== ''" v-model="f.objekt" label="Objekt">
                     <option value="">Alle Objekte</option>
                     <option v-for="o in objekte" :key="o" :value="o">{{ o }}</option>
@@ -133,7 +139,11 @@ const treffer = computed(() => {
                 <label class="haken"><input v-model="f.pruefen" type="checkbox" />Frist ungeprüft</label>
                 <label class="haken"><input v-model="f.ohneBetrag" type="checkbox" />Ohne Betrag</label>
             </div>
-        </section>
+            <div v-if="mobil" class="reihe blattfuss">
+                <button v-if="gefiltert" class="knopf" type="button" @click="zuruecksetzen">Zurücksetzen</button>
+                <button class="knopf haupt" type="button" @click="offen = false">{{ treffer.length === 1 ? '1 Vertrag' : `${treffer.length} Verträge` }} anzeigen</button>
+            </div>
+        </component>
     </template>
     <section class="karte liste">
         <Vertragszeile v-for="v in treffer" :key="v.id" :v="v" />

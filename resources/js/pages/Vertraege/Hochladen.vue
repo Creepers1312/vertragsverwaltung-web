@@ -2,6 +2,7 @@
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref, useId } from 'vue';
 import Feld from '../../Komponenten/Feld.vue';
+import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 
 const props = defineProps({ vertrag: Object, verbunden: Boolean, fehler: String, typen: Array, endungen: Array, hoechstensMb: Number });
 const pfad = `/vertraege/${props.vertrag.id}`;
@@ -28,8 +29,7 @@ const gewaehlt = (ereignis) => {
 <template>
     <Head title="Dokument hochladen" />
     <div class="schmal">
-        <p><Link :href="pfad">{{ vertrag.name }}</Link></p>
-        <h1>Dokument hochladen</h1>
+        <Seitenkopf titel="Dokument hochladen" :zurueck="pfad" :zurueck-text="vertrag.name" />
         <section v-if="!verbunden" class="karte">
             <p>Dokumente werden in Paperless abgelegt. Verbinde zuerst deinen eigenen Zugang.</p>
             <div><Link href="/einstellungen/paperless" class="knopf haupt">Zu den Einstellungen</Link></div>

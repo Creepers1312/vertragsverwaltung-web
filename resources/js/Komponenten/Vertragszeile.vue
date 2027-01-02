@@ -16,7 +16,9 @@ defineProps({ v: { type: Object, required: true } });
         <div class="zahl">
             <template v-if="v.monat">{{ v.monat }}<div class="klein gedaempft">im Monat</div></template>
         </div>
-        <div class="fristspalte">{{ v.titel }}</div>
-        <div class="status"><Status :v="v" /></div>
+        <div class="lage">
+            <div>{{ v.titel }}</div>
+            <div><Status :v="v" /></div>
+        </div>
     </Link>
 </template>

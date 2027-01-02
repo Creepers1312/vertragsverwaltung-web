@@ -1,6 +1,7 @@
 <script setup>
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 
 defineProps({ vertraege: Array });
 const endgueltig = ref(null);
@@ -10,8 +11,7 @@ const loeschen = (id) => router.delete(`/vertraege/${id}/endgueltig`, { preserve
 <template>
     <Head title="Papierkorb" />
     <div class="schmal">
-        <p><Link href="/vertraege">Alle Verträge</Link></p>
-        <h1>Papierkorb</h1>
+        <Seitenkopf titel="Papierkorb" zurueck="/vertraege" zurueck-text="Alle Verträge" />
         <section class="karte liste">
             <div v-for="v in vertraege" :key="v.id" class="person">
                 <div class="wer">

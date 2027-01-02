@@ -2,6 +2,7 @@
 import { Head, Link, router, usePoll } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import Entscheidung from '../../Komponenten/Entscheidung.vue';
+import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 import Status from '../../Komponenten/Status.vue';
 
 const props = defineProps({ vertrag: Object, rollen: Array, paperless: Boolean });
@@ -28,14 +29,9 @@ const angaben = computed(() =>
 <template>
     <Head :title="vertrag.name" />
     <div class="schmal">
-        <p><Link href="/vertraege">Alle Verträge</Link></p>
-        <div class="seitenkopf">
-            <div>
-                <h1>{{ vertrag.name }}</h1>
-                <p class="gedaempft">{{ [vertrag.anbieter, vertrag.artTitel].filter(Boolean).join(' · ') }}</p>
-            </div>
+        <Seitenkopf :titel="vertrag.name" :hilfe="[vertrag.anbieter, vertrag.artTitel].filter(Boolean).join(' · ')" zurueck="/vertraege" zurueck-text="Alle Verträge">
             <Link :href="`${pfad}/bearbeiten`" class="knopf">Bearbeiten</Link>
-        </div>
+        </Seitenkopf>
 
         <section class="karte">
             <div class="reihe"><h2>{{ vertrag.titel }}</h2><Status :v="vertrag" /></div>

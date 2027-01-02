@@ -1,5 +1,7 @@
 <script setup>
 import { Head, Link, usePage } from '@inertiajs/vue3';
+import NeuerVertrag from '../Komponenten/NeuerVertrag.vue';
+import Seitenkopf from '../Komponenten/Seitenkopf.vue';
 import Symbol from '../Komponenten/Symbol.vue';
 import Vertragsliste from '../Komponenten/Vertragsliste.vue';
 
@@ -9,10 +11,7 @@ const page = usePage();
 
 <template>
     <Head title="Übersicht" />
-    <div class="seitenkopf">
-        <h1>Hallo {{ page.props.ich.name }}</h1>
-        <Link v-if="anzahl" href="/vertraege/neu" class="knopf haupt">Neuer Vertrag</Link>
-    </div>
+    <Seitenkopf :titel="`Hallo ${page.props.ich.name}`"><NeuerVertrag v-if="anzahl" /></Seitenkopf>
 
     <p v-if="sicherungFehlt" class="fehler" role="alert">Seit mehr als zwei Tagen gab es keine automatische Sicherung. <Link href="/einstellungen/erweitert">Sicherungen ansehen</Link></p>
 

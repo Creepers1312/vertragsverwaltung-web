@@ -3,6 +3,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref } from 'vue';
 import Feld from '../../Komponenten/Feld.vue';
 import Reiter from '../../Komponenten/Reiter.vue';
+import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 import Zeile from '../../Komponenten/Zeile.vue';
 
 const props = defineProps({ personen: Array, einladungen: Array, einladungslink: String, mailAktiv: Boolean });
@@ -52,8 +53,7 @@ const entfernen = (id) => router.delete(`/personen/${id}`, { ...behalten, onFini
 <template>
     <Head title="Haushalt und Personen" />
     <div class="schmal">
-        <h1>Einstellungen</h1>
-        <Reiter />
+        <Seitenkopf titel="Einstellungen"><template #unten><Reiter /></template></Seitenkopf>
 
         <section class="karte liste">
             <Zeile titel="Name des Haushalts">

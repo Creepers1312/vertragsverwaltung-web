@@ -2,6 +2,7 @@
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import Feld from '../../Komponenten/Feld.vue';
+import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 import Symbol from '../../Komponenten/Symbol.vue';
 
 const props = defineProps({ vertrag: Object, dokument: Object, arten: Array, objekte: Array, personen: Array });
@@ -45,7 +46,7 @@ const speichern = () => form[id ? 'put' : 'post'](id ? `/vertraege/${id}` : '/ve
 <template>
     <Head :title="id ? 'Vertrag bearbeiten' : 'Neuer Vertrag'" />
     <form class="schmal" @submit.prevent="speichern">
-        <h1>{{ id ? 'Vertrag bearbeiten' : 'Neuer Vertrag' }}</h1>
+        <Seitenkopf :titel="id ? 'Vertrag bearbeiten' : 'Neuer Vertrag'" />
         <p v-if="dokument" class="hinweis">Wird mit „{{ dokument.titel }}“ aus Paperless verknüpft. <a :href="`/paperless/${dokument.id}/ansehen`" target="_blank" rel="noopener">Dokument ansehen</a></p>
 
         <section class="karte">
@@ -152,7 +153,7 @@ const speichern = () => form[id ? 'put' : 'post'](id ? `/vertraege/${id}` : '/ve
             </div>
         </section>
 
-        <div class="reihe">
+        <div class="reihe aktionsleiste">
             <button class="knopf haupt" :disabled="form.processing">Speichern</button>
             <Link :href="zurueck" class="knopf">Abbrechen</Link>
         </div>

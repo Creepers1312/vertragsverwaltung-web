@@ -30,6 +30,17 @@ const totp = (schluessel, versatz = 0) => {
     };
     const bild = (seite, name) => process.env.BILDER && seite.screenshot({ path: `${process.env.BILDER}/${name}.png`, fullPage: true });
 
+    // Ganz im Bild, auch nachdem gescrollt wurde, und von nichts verdeckt
+    const sichtbar = async (ort, was) => {
+        await ort.page().evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        const frei = await ort.evaluate((e) => {
+            const r = e.getBoundingClientRect();
+            const oben = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return r.top >= 0 && r.bottom <= innerHeight && (e.contains(oben) || oben?.contains(e));
+        });
+        assert.ok(frei, `${was} ist nach dem Scrollen nicht erreichbar`);
+    };
+
     const kim = await neu();
     await kim.goto(link);
     await kim.getByLabel('Dein Name').fill('Kim');
@@ -92,7 +103,7 @@ const totp = (schluessel, versatz = 0) => {
     const breite = await noa.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(breite <= 390, `Seite ist auf dem Smartphone ${breite} px breit`);
     await bild(noa, 'mobil');
-    await noa.getByRole('link', { name: 'Haushalt und Personen' }).click();
+    await noa.getByRole('link', { name: 'Haushalt', exact: true }).click();
     await noa.getByRole('heading', { name: 'Personen' }).waitFor();
     assert.equal(await noa.getByRole('button', { name: 'Person einladen' }).count(), 0, 'Mitglieder dürfen nicht einladen');
 
@@ -110,6 +121,8 @@ const totp = (schluessel, versatz = 0) => {
     await kim.getByLabel('Wer kümmert sich darum?').selectOption('Noa');
     await kim.getByText('Mit üblichen Werten vorbelegt.').waitFor();
     await bild(kim, 'vertrag-neu');
+    await sichtbar(kim.getByRole('button', { name: 'Speichern' }), 'Speichern');
+    await sichtbar(kim.getByRole('link', { name: 'Übersicht' }), 'Das Menü');
     await kim.getByRole('button', { name: 'Speichern' }).click();
     await kim.getByText('Bitte einen Betrag wie 12,99 angeben.').waitFor();
     await kim.getByLabel('Betrag in Euro').fill('68,50');
@@ -131,14 +144,33 @@ const totp = (schluessel, versatz = 0) => {
     await noa.getByLabel('Name', { exact: true }).fill('Geschenk');
     await noa.getByLabel('Wer darf den Vertrag sehen?').selectOption('Nur ich');
     await bild(noa, 'mobil-neu');
+    await sichtbar(noa.getByRole('button', { name: 'Speichern' }), 'Speichern');
     await noa.getByRole('button', { name: 'Speichern' }).click();
     await noa.getByRole('heading', { name: 'Angaben fehlen' }).waitFor();
+    // Meldung, Menü und nächster Schritt bleiben am Smartphone stehen
+    await sichtbar(noa.locator('.meldung', { hasText: 'Der Vertrag ist gespeichert.' }), 'Die Meldung');
+    await sichtbar(noa.getByRole('button', { name: 'Kündigen' }), 'Kündigen');
+    await sichtbar(noa.getByRole('link', { name: 'Kosten' }), 'Das Menü');
+    await sichtbar(noa.getByRole('link', { name: 'Bearbeiten' }), 'Bearbeiten');
+    await noa.getByRole('button', { name: 'Meldung schließen' }).click();
+    await noa.locator('.meldung').waitFor({ state: 'detached' });
     const privat = noa.url();
     await noa.getByRole('link', { name: 'Verträge', exact: true }).click();
     await noa.getByText('Geschenk').waitFor();
     await bild(noa, 'mobil-liste');
     const listenbreite = await noa.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(listenbreite <= 390, `Vertragsliste ist auf dem Smartphone ${listenbreite} px breit`);
+    // Am Smartphone stehen alle Filter in einem Fenster, das von unten kommt
+    await sichtbar(noa.getByRole('link', { name: 'Neuer Vertrag' }), 'Neuer Vertrag');
+    await noa.getByRole('button', { name: 'Filter', exact: true }).click();
+    const fenster = noa.getByRole('dialog', { name: 'Filter' });
+    await fenster.getByLabel('Vertragsart').selectOption('Abo');
+    await bild(noa, 'mobil-filter');
+    await fenster.getByRole('button', { name: '1 Vertrag anzeigen' }).click();
+    await fenster.waitFor({ state: 'detached' });
+    assert.equal(await noa.getByText('Privathaftpflicht').count(), 0);
+    await noa.getByRole('button', { name: 'Filter entfernen: Abo' }).click();
+    await noa.getByText('Privathaftpflicht').waitFor();
     await kim.getByRole('link', { name: 'Verträge', exact: true }).click();
     await kim.getByLabel('Suchen').fill('muster noa');
     await kim.getByText('Privathaftpflicht').waitFor();

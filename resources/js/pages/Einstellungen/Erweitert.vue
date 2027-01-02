@@ -3,6 +3,7 @@ import { Head, Link, router, useForm, usePage, usePoll } from '@inertiajs/vue3';
 import { computed, ref, watchEffect } from 'vue';
 import Feld from '../../Komponenten/Feld.vue';
 import Reiter from '../../Komponenten/Reiter.vue';
+import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 import Zeile from '../../Komponenten/Zeile.vue';
 
 const props = defineProps({ sicherung: Object, protokoll: Object, filter: String, bereiche: Array, protokollTage: Number });
@@ -52,8 +53,7 @@ const stufen = { warnung: 'Auffällig', fehler: 'Fehler' };
 <template>
     <Head title="Erweitert" />
     <div class="schmal">
-        <h1>Einstellungen</h1>
-        <Reiter />
+        <Seitenkopf titel="Einstellungen"><template #unten><Reiter /></template></Seitenkopf>
 
         <section v-if="sicherung" class="karte liste">
             <div class="listenkopf">

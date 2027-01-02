@@ -2,6 +2,7 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import Feld from '../../Komponenten/Feld.vue';
+import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 
 const props = defineProps({
     eingerichtet: Boolean, verbunden: Boolean, erkennung: Boolean, fehler: String, suche: String, dokumente: Array, weitere: Number,
@@ -31,8 +32,7 @@ const leer = computed(() => {
 <template>
     <Head title="Dokumente aus Paperless" />
     <div class="schmal">
-        <p><Link :href="ziel ? `/vertraege/${ziel.id}` : '/vertraege'">{{ ziel ? ziel.name : 'Alle Verträge' }}</Link></p>
-        <h1>{{ ziel ? 'Dokument verknüpfen' : 'Dokumente aus Paperless' }}</h1>
+        <Seitenkopf :titel="ziel ? 'Dokument verknüpfen' : 'Dokumente aus Paperless'" :zurueck="ziel ? `/vertraege/${ziel.id}` : '/vertraege'" :zurueck-text="ziel ? ziel.name : 'Alle Verträge'" />
 
         <section v-if="!verbunden" class="karte">
             <p>{{ eingerichtet ? 'Verbinde zuerst deinen eigenen Paperless-Zugang.' : 'Paperless ist für diesen Haushalt nicht eingerichtet.' }}</p>

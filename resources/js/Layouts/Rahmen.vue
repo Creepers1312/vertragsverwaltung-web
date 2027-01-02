@@ -1,6 +1,7 @@
 <script setup>
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { watchEffect } from 'vue';
+import Meldungen from '../Komponenten/Meldungen.vue';
 import Symbol from '../Komponenten/Symbol.vue';
 
 const page = usePage();
@@ -20,24 +21,21 @@ watchEffect(() => (document.documentElement.dataset.darstellung = page.props.ich
 
 <template>
     <div class="rahmen">
-        <header class="seite">
+        <div class="seite">
             <div class="haushalt"><div>Haushalt</div><strong>{{ page.props.haushalt?.name }}</strong></div>
             <nav class="menue" aria-label="Bereiche">
                 <Link v-for="m in menue" :key="m.ziel" :href="m.ziel" :aria-current="hier(m.ziel) ? 'page' : undefined">
                     <Symbol :name="m.symbol" />{{ m.text }}
                 </Link>
             </nav>
-        </header>
-        <div class="inhalt">
-            <div class="leiste">
+            <div class="konto">
                 <span>{{ page.props.ich?.name }}</span>
                 <button class="knopf" type="button" @click="router.post('/abmelden')">Abmelden</button>
             </div>
-            <main>
-                <p v-if="page.props.meldung" class="hinweis" role="status">{{ page.props.meldung }}</p>
-                <p v-if="page.props.errors?.allgemein" class="fehler" role="alert">{{ page.props.errors.allgemein }}</p>
-                <slot />
-            </main>
         </div>
+        <div class="inhalt">
+            <main><slot /></main>
+        </div>
+        <Meldungen />
     </div>
 </template>
