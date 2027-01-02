@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\GeraetPruefen;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HaushaltSetzen;
 use App\Http\Middleware\NurVerwalter;
@@ -21,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(Sicherheitskopf::class);
         $middleware->web(append: [HandleInertiaRequests::class]);
-        $middleware->alias(['haushalt' => HaushaltSetzen::class, 'verwalter' => NurVerwalter::class]);
+        $middleware->alias(['geraet' => GeraetPruefen::class, 'haushalt' => HaushaltSetzen::class, 'verwalter' => NurVerwalter::class]);
         $middleware->redirectGuestsTo('/anmelden');
         $middleware->redirectUsersTo('/');
     })

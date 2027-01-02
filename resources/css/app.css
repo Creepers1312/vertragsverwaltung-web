@@ -44,6 +44,8 @@ button:disabled { opacity: .6; cursor: default; }
 .karte { display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
 .reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .stapel { display: flex; flex-direction: column; gap: 14px; }
+.stapel.knapp { gap: 8px; }
+.umbruch { overflow-wrap: anywhere; }
 .symbole { display: flex; flex: none; justify-content: flex-end; gap: 2px; }
 .symbolknopf { display: flex; flex: none; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--mut); }
 .symbolknopf:hover { background: var(--soft); color: var(--ink); }

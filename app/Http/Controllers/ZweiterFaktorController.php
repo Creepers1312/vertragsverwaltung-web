@@ -55,7 +55,7 @@ class ZweiterFaktorController extends Controller
         if (! $fenster = ZweiterFaktor::fenster($geheimnis, $code)) {
             throw ValidationException::withMessages(['code' => 'Der Code stimmt nicht. Prüfe auch, ob die Uhrzeit auf deinem Gerät und auf dem Server richtig ist.']);
         }
-        $codes = ZweiterFaktor::einschalten($request->user(), $geheimnis, $fenster, $request->session()->getId());
+        $codes = ZweiterFaktor::einschalten($request->user(), $geheimnis, $fenster);
         $request->session()->forget(self::SCHLUESSEL);
 
         return redirect()->route('faktor')->with('ersatzcodes', $codes)->with('meldung', 'Der zweite Faktor ist eingeschaltet. Andere Geräte sind abgemeldet.');

@@ -42,7 +42,7 @@ class ZweiterFaktorTest extends TestCase
 
     private function einschalten(): void
     {
-        $this->ersatz = ZweiterFaktor::einschalten($this->kim, $this->geheimnis, 1, 'x');
+        $this->ersatz = ZweiterFaktor::einschalten($this->kim, $this->geheimnis, 1);
     }
 
     private function passwortEingeben(array $mehr = []): void
@@ -66,7 +66,6 @@ class ZweiterFaktorTest extends TestCase
         $this->assertFalse($this->kim->refresh()->faktorAktiv(), 'Ohne richtigen Code bleibt er aus');
 
         DB::table('sessions')->insert(['id' => 'anderes-geraet', 'user_id' => $this->kim->id, 'payload' => '', 'last_activity' => now()->getTimestamp()]);
-        $merker = $this->kim->remember_token;
         $code = $this->code();
         $this->put('/einstellungen/zweiter-faktor', ['code' => substr($code, 0, 3).' '.substr($code, 3)])->assertSessionHasNoErrors();
         $this->get('/einstellungen/zweiter-faktor')->assertInertia(fn (AssertableInertia $s) => $s->has('ersatzcodes', 8)->missing('schluessel'));
@@ -74,7 +73,6 @@ class ZweiterFaktorTest extends TestCase
         $this->get('/einstellungen')->assertInertia(fn (AssertableInertia $s) => $s->where('faktor', ['seit' => '01.12.2026', 'ersatzcodes' => 8])->missing('ich.faktor_geheimnis'));
 
         $this->kim->refresh();
-        $this->assertNotSame($merker, $this->kim->remember_token);
         $this->assertDatabaseMissing('sessions', ['id' => 'anderes-geraet']);
         $roh = (array) DB::table('users')->find($this->kim->id);
         $this->assertStringNotContainsString($this->geheimnis, json_encode($roh), 'Das Geheimnis steht nur verschlüsselt in der Datenbank');

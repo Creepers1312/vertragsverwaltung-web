@@ -6,7 +6,6 @@ use App\Enums\Bereich;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 /** Einziger Weg von einem richtigen Passwort zur Anmeldung. Ist der zweite Faktor an, fehlt danach noch der Code. */
 final class Anmeldung
@@ -58,7 +57,7 @@ final class Anmeldung
 
     private static function abschliessen(Request $request, User $user, bool $merken, ?string $meldung): RedirectResponse
     {
-        Auth::login($user, $merken);
+        Geraete::anmelden($user, $merken);
         Protokoll::konto($user, Bereich::Anmeldung, "{$user->name} hat sich angemeldet.");
         $ziel = redirect()->intended('/');
 
