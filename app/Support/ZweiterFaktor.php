@@ -54,12 +54,12 @@ final class ZweiterFaktor
      *
      * @return list<string> Ersatzcodes, nur hier im Klartext
      */
-    public static function einschalten(User $user, #[\SensitiveParameter] string $geheimnis, int $fenster, string $sitzung): array
+    public static function einschalten(User $user, #[\SensitiveParameter] string $geheimnis, int $fenster): array
     {
-        return DB::transaction(function () use ($user, $geheimnis, $fenster, $sitzung) {
-            $user->forceFill(['faktor_geheimnis' => $geheimnis, 'faktor_seit' => now(), 'faktor_zuletzt' => $fenster, 'remember_token' => Str::random(60)]);
+        return DB::transaction(function () use ($user, $geheimnis, $fenster) {
+            $user->forceFill(['faktor_geheimnis' => $geheimnis, 'faktor_seit' => now(), 'faktor_zuletzt' => $fenster]);
             $codes = self::neueErsatzcodes($user);
-            DB::table('sessions')->where('user_id', $user->id)->where('id', '!=', $sitzung)->delete();
+            Geraete::andereAbmelden($user);
             Protokoll::konto($user, Bereich::Anmeldung, "Zweiter Faktor eingeschaltet bei {$user->name}.");
 
             return $codes;

@@ -63,7 +63,8 @@ return [
 
     'providers' => [
         'users' => [
-            'driver' => 'eloquent',
+            // Wie eloquent, aber „Angemeldet bleiben“ gilt je Gerät (App\Support\Benutzerquelle)
+            'driver' => 'geraete',
             'model' => env('AUTH_MODEL', User::class),
         ],
 

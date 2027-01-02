@@ -1,11 +1,14 @@
 <script setup>
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import Feld from '../../Komponenten/Feld.vue';
 import Reiter from '../../Komponenten/Reiter.vue';
+import Rueckfrage from '../../Komponenten/Rueckfrage.vue';
 import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
+import Symbolknopf from '../../Komponenten/Symbolknopf.vue';
 import Zeile from '../../Komponenten/Zeile.vue';
 
-const props = defineProps({ erinnerungTage: Array, stufen: Array, faktor: Object, mailAktiv: Boolean });
+const props = defineProps({ erinnerungTage: Array, stufen: Array, faktor: Object, emailNeu: Object, geraete: Array, mailAktiv: Boolean });
 const page = usePage();
 const behalten = { preserveScroll: true };
 const profil = useForm({ name: page.props.ich.name });
@@ -13,6 +16,7 @@ const erinnerungen = useForm({ tage: [...props.erinnerungTage] });
 const tageText = (n) => (n === 1 ? '1 Tag' : `${n} Tage`);
 const tageSpeichern = (schliessen) => erinnerungen.put('/einstellungen/erinnerungen', { ...behalten, onSuccess: () => { erinnerungen.defaults(); schliessen(); } });
 const passwort = useForm({ aktuell: '', password: '', password_confirmation: '' });
+const email = useForm({ email: '', aktuell: '' });
 const faktorForm = useForm({ aktuell: '' });
 const darstellungen = { dunkel: 'Dunkel', hell: 'Hell', system: 'Wie im Gerät' };
 
@@ -22,7 +26,12 @@ const abbrechen = (form, schliessen) => {
     schliessen();
 };
 const nameSpeichern = (schliessen) => profil.put('/einstellungen/profil', { ...behalten, onSuccess: () => { profil.defaults(); schliessen(); } });
+const emailSpeichern = (schliessen) => email.put('/einstellungen/email', { ...behalten, onSuccess: () => abbrechen(email, schliessen) });
 const passwortSpeichern = (schliessen) => passwort.put('/einstellungen/passwort', { ...behalten, onSuccess: () => abbrechen(passwort, schliessen) });
+
+// Gewähltes Gerät, oder „andere“ für alle außer diesem
+const geraet = ref(null);
+const geraetAbmelden = () => router.delete(`/einstellungen/geraete${geraet.value === 'andere' ? '' : `/${geraet.value.id}`}`, { ...behalten, onFinish: () => (geraet.value = null) });
 </script>
 
 <template>
@@ -42,7 +51,24 @@ const passwortSpeichern = (schliessen) => passwort.put('/einstellungen/passwort'
                     </form>
                 </template>
             </Zeile>
-            <Zeile titel="E-Mail-Adresse" hilfe="Damit meldest du dich an.">{{ page.props.ich.email }}</Zeile>
+            <Zeile titel="E-Mail-Adresse" hilfe="Damit meldest du dich an, und hierhin gehen deine Erinnerungen.">
+                {{ page.props.ich.email }}
+                <div v-if="emailNeu" class="klein gedaempft stapel knapp">
+                    <span>{{ emailNeu.email }} wartet auf Bestätigung. Der Link in der E-Mail gilt bis {{ emailNeu.bis }} Uhr.</span>
+                    <div><button type="button" class="knopf" @click="router.delete('/einstellungen/email', behalten)">Nicht ändern</button></div>
+                </div>
+                <template #formular="{ schliessen }">
+                    <form class="stapel" @submit.prevent="emailSpeichern(schliessen)">
+                        <Feld v-model="email.email" label="Neue E-Mail-Adresse" type="email" autocomplete="email" required maxlength="255" :fehler="email.errors.email"
+                            :hilfe="mailAktiv ? 'Wir schicken dir einen Link dorthin. Erst wenn du ihn bestätigst, gilt die neue Adresse.' : 'Es ist kein Mailserver eingestellt. Die Adresse gilt deshalb sofort, bitte prüfe sie genau.'" />
+                        <Feld v-model="email.aktuell" label="Dein Passwort" type="password" autocomplete="current-password" required :fehler="email.errors.aktuell" />
+                        <div class="reihe">
+                            <button class="knopf haupt" :disabled="email.processing">Adresse ändern</button>
+                            <button type="button" class="knopf" @click="abbrechen(email, schliessen)">Abbrechen</button>
+                        </div>
+                    </form>
+                </template>
+            </Zeile>
             <Zeile titel="Passwort" hilfe="Beim Ändern werden andere Geräte abgemeldet.">
                 <span aria-label="Verborgen">••••••••••</span>
                 <template #formular="{ schliessen }">
@@ -106,5 +132,25 @@ const passwortSpeichern = (schliessen) => passwort.put('/einstellungen/passwort'
                 <div class="reihe">{{ page.props.haushalt.name }}<button type="button" class="knopf" @click="router.post('/abmelden')">Abmelden</button></div>
             </Zeile>
         </section>
+
+        <section class="karte liste">
+            <div class="listenkopf">
+                <div>
+                    <h2>Angemeldete Geräte</h2>
+                    <p class="klein gedaempft">Kennst du eines nicht, melde es ab und ändere dein Passwort.</p>
+                </div>
+                <button v-if="geraete.length > 1" type="button" class="knopf" aria-haspopup="dialog" @click="geraet = 'andere'">Alle anderen abmelden</button>
+            </div>
+            <div v-for="g in geraete" :key="g.id" class="person geraet">
+                <div class="wer">
+                    <div>{{ g.name }}</div>
+                    <div class="klein gedaempft">{{ g.dieses ? 'Dieses Gerät' : `Zuletzt aktiv am ${g.zuletzt} Uhr` }}{{ g.gemerkt ? ', bleibt angemeldet' : '' }}</div>
+                </div>
+                <Symbolknopf v-if="!g.dieses" name="weg" :label="`${g.name} abmelden`" aria-haspopup="dialog" @click="geraet = g" />
+            </div>
+        </section>
+        <Rueckfrage v-if="geraet" :titel="geraet === 'andere' ? 'Alle anderen Geräte abmelden?' : 'Gerät abmelden?'" knopf="Abmelden" @ja="geraetAbmelden" @schliessen="geraet = null">
+            {{ geraet === 'andere' ? 'Nur dieses Gerät bleibt angemeldet.' : `${geraet.name} ist danach abgemeldet.` }} Dort braucht es wieder dein Passwort.
+        </Rueckfrage>
     </div>
 </template>

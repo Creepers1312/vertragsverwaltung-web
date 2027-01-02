@@ -7,6 +7,8 @@ use App\Jobs\DokumentAbholen;
 use App\Models\Mitgliedschaft;
 use App\Models\User;
 use App\Notifications\EinladungGesendet;
+use App\Notifications\EmailBestaetigen;
+use App\Notifications\EmailGeaendert;
 use App\Notifications\PasswortZuruecksetzen;
 use App\Notifications\Vertragserinnerung;
 use Illuminate\Database\Query\Builder;
@@ -28,6 +30,8 @@ final class Protokoll
 
     private const MAILS = [
         EinladungGesendet::class => 'Einladung',
+        EmailBestaetigen::class => 'Link für eine neue E-Mail-Adresse',
+        EmailGeaendert::class => 'Hinweis auf eine geänderte E-Mail-Adresse',
         PasswortZuruecksetzen::class => 'Link für ein neues Passwort',
         Vertragserinnerung::class => 'Erinnerung an Fristen',
     ];
