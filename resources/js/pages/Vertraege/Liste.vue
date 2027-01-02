@@ -146,6 +146,7 @@ const treffer = computed(() => {
         </component>
     </template>
     <section class="karte liste">
+        <div v-if="treffer.length" class="vertrag spalten" aria-hidden="true"><span></span><div>Vertrag</div><div class="zahl">Im Monat</div><div>Frist</div><div>Status</div></div>
         <Vertragszeile v-for="v in treffer" :key="v.id" :v="v" />
         <p v-if="!treffer.length" class="listenteil gedaempft">{{ vertraege.length ? 'Kein Vertrag passt zu dieser Auswahl.' : 'Noch keine Verträge eingetragen.' }}</p>
     </section>

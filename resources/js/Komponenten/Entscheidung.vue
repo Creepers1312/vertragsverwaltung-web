@@ -38,7 +38,7 @@ const schritte = { verschickt: 'Ist verschickt', bestaetigt: 'Bestätigung ist d
         </div>
     </form>
     <div v-else-if="v.aktionen.length" class="reihe schritte" :class="{ haftend: voll }">
-        <button v-if="kann('behalten')" type="button" class="knopf haupt" :disabled="laeuft" :aria-label="voll ? undefined : `${v.name} behalten`" @click="senden('behalten')">Behalten</button>
+        <button v-if="kann('behalten')" type="button" class="knopf" :class="{ haupt: voll }" :disabled="laeuft" :aria-label="voll ? undefined : `${v.name} behalten`" @click="senden('behalten')">Behalten</button>
         <template v-for="(text, aktion) in schritte" :key="aktion">
             <button v-if="kann(aktion) && voll" type="button" class="knopf haupt" @click="oeffnen(aktion)">{{ text }}</button>
             <Link v-else-if="kann(aktion)" :href="pfad" class="knopf" :aria-label="`${v.name}: ${text}`">{{ text }}</Link>

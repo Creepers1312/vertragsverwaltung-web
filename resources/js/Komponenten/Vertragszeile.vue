@@ -14,7 +14,7 @@ defineProps({ v: { type: Object, required: true } });
             <div class="klein gedaempft">{{ [v.anbieter ?? v.artTitel, v.objekt, v.zustaendig].filter(Boolean).join(' · ') }}</div>
         </div>
         <div class="zahl">
-            <template v-if="v.monat">{{ v.monat }}<div class="klein gedaempft">im Monat</div></template>
+            <template v-if="v.monat">{{ v.monat }}<div class="klein gedaempft einheit">im Monat</div></template>
         </div>
         <div class="lage">
             <div>{{ v.titel }}</div>

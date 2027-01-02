@@ -28,6 +28,7 @@
 - **Content-Security-Policy** ohne `unsafe-inline`: keine Inline-Skripte, keine `style`-Attribute in Blade, nichts von fremden Servern.
 - **Oberfläche:** Jede Seite beginnt mit `Seitenkopf` (bleibt beim Scrollen stehen), kurze Meldungen zeigt nur `Meldungen.vue` unten im Bild.
   Bis 760 px gilt die Ansicht fürs Smartphone: zuerst per CSS, `mobil` aus `mobil.js` nur, wenn andere Bausteine nötig sind.
+  Schlicht halten: graue Flächen, Blau nur für den einen wichtigsten Knopf je Seite, Status als Punkt mit Text (`.stand`).
   Lange Formulare bekommen eine `aktionsleiste`. Was unten fest steht, rechnet seine Höhe in `--unten` ein.
 - Benachrichtigungen mit Zugangslink sind `ShouldBeEncrypted`; solche Adressen stehen nicht im Zugriffsprotokoll.
 - Eingegebene Texte in E-Mails immer über `App\Support\Mailtext::sicher()`, die Vorlage versteht Markdown.

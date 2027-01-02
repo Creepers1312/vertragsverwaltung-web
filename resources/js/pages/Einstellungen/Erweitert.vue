@@ -134,7 +134,7 @@ const stufen = { warnung: 'Auffällig', fehler: 'Fehler' };
                     <div>{{ e.text }}</div>
                     <div v-if="e.details" class="klein gedaempft">{{ e.details }}</div>
                 </div>
-                <span v-if="stufen[e.stufe]" class="marke" :class="e.stufe === 'fehler' ? 'dringend' : 'warnung'">{{ stufen[e.stufe] }}</span>
+                <span v-if="stufen[e.stufe]" class="stand" :class="e.stufe === 'fehler' ? 'dringend' : 'warnung'">{{ stufen[e.stufe] }}</span>
             </div>
             <div v-if="protokoll.seite > 1 || protokoll.mehr" class="listenteil reihe">
                 <Link v-if="protokoll.seite > 1" class="knopf" :href="adresse(protokoll.seite - 1)" :only="['protokoll']" preserve-scroll preserve-state>Neuere</Link>
