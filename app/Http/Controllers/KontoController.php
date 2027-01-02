@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Bereich;
+use App\Support\Geraete;
+use App\Support\Mailversand;
 use App\Support\Protokoll;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,6 +21,12 @@ class KontoController extends Controller
                 'seit' => $request->user()->faktor_seit->timezone(config('app.anzeige_zeitzone'))->format('d.m.Y'),
                 'ersatzcodes' => count($request->user()->faktor_ersatz),
             ] : null,
+            'emailNeu' => $request->user()->email_neu_bis?->isFuture() ? [
+                'email' => $request->user()->email_neu,
+                'bis' => $request->user()->email_neu_bis->timezone(config('app.anzeige_zeitzone'))->format('d.m.Y, H:i'),
+            ] : null,
+            'geraete' => Geraete::liste($request->user()),
+            'mailAktiv' => Mailversand::aktiv(),
         ]);
     }
 
@@ -37,9 +43,8 @@ class KontoController extends Controller
             'aktuell' => 'required|current_password',
             'password' => ['required', 'confirmed', 'max:1000', Password::defaults()],
         ]);
-        $request->user()->forceFill(['password' => $daten['password'], 'remember_token' => Str::random(60)])->save();
-        // Andere Geräte werden durch die Middleware auth.session abgemeldet, dieses bleibt angemeldet
-        Auth::login($request->user());
+        $request->user()->emailWechselVerwerfen()->forceFill(['password' => $daten['password']])->save();
+        Geraete::erneuern($request->user());
         Protokoll::konto($request->user(), Bereich::Anmeldung, "{$request->user()->name} hat das eigene Passwort geändert.");
 
         return back()->with('meldung', 'Dein neues Passwort ist gespeichert. Andere Geräte sind abgemeldet.');

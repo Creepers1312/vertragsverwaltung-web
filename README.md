@@ -53,6 +53,10 @@ Server mit `./deploy.sh restore`, die ausführlichen Meldungen zeigt `./deploy.s
 einem Code aus einer Authenticator-App. Dafür muss die Uhrzeit des Servers stimmen. Für den Notfall gibt es acht Ersatzcodes. Sind auch
 die weg, hilft `./deploy.sh faktor-aus E-MAIL`.
 
+**E-Mail-Adresse und Geräte:** Unter **Einstellungen** ändert jede Person die Adresse, mit der sie sich anmeldet. Sie gilt, sobald der Link in der
+E-Mail an die neue Adresse bestätigt ist. Ohne Mailserver gilt sie sofort. Dort stehen auch alle angemeldeten Geräte, zum Beispiel
+um ein verlorenes Handy abzumelden. Gespeichert werden dazu nur Browser, Betriebssystem und Zeitpunkt.
+
 **Sicherheits-Updates:** `./deploy.sh` holt jedes Mal auch die neuen Updates für das Betriebssystem im Container und für PostgreSQL. Führe
 es deshalb etwa einmal im Monat aus, auch wenn es keine neue Version gibt.
 

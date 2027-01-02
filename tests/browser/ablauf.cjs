@@ -459,9 +459,43 @@ const totp = (schluessel, versatz = 0) => {
     await kim.getByRole('button', { name: 'Ausschalten' }).click();
     await kim.getByText('Der zweite Faktor ist ausgeschaltet.').waitFor();
 
+    // Ein zweites Gerät abmelden, auch wenn es angemeldet bleiben sollte
+    const handy = await neu({ viewport: { width: 360, height: 800 }, userAgent: 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36' });
+    await handy.goto(`${basis}/anmelden`);
+    await handy.getByLabel('E-Mail-Adresse').fill('kim@example.test');
+    await handy.getByLabel('Passwort', { exact: true }).fill(passwort);
+    await handy.getByLabel('Auf diesem Gerät angemeldet bleiben').check();
+    await handy.getByRole('button', { name: 'Anmelden' }).click();
+    await handy.getByRole('heading', { name: 'Hallo Kim M.' }).waitFor();
+    await handy.goto(`${basis}/einstellungen`);
+    await handy.getByRole('button', { name: 'Alle anderen abmelden' }).waitFor();
+    await bild(handy, 'mobil-geraete');
+    assert.ok((await handy.evaluate(() => document.documentElement.scrollWidth)) <= 360, 'Mein Konto ist auf dem Smartphone zu breit');
+    await kim.reload();
+    await kim.getByText('bleibt angemeldet').waitFor();
+    await bild(kim, 'geraete');
+    await kim.getByRole('button', { name: 'Chrome auf Android abmelden' }).click();
+    await bild(kim, 'geraet-abmelden');
+    await kim.getByRole('button', { name: 'Abmelden', exact: true }).last().click();
+    await kim.getByText('Das Gerät ist abgemeldet.').waitFor();
+    assert.equal(await kim.locator('.geraet').count(), 1);
+    await handy.goto(`${basis}/`);
+    await handy.getByText('Dieses Gerät wurde abgemeldet.').waitFor();
+
+    // Eigene Adresse ändern. Ohne Mailserver gilt sie sofort.
+    await kim.getByRole('button', { name: 'E-Mail-Adresse: Ändern' }).click();
+    await kim.getByLabel('Neue E-Mail-Adresse').fill('kim.neu@example.test');
+    await kim.getByLabel('Dein Passwort').fill(passwort);
+    await bild(kim, 'email-aendern');
+    await kim.getByRole('button', { name: 'Adresse ändern' }).click();
+    await kim.getByText('Deine neue Adresse ist gespeichert.').waitFor();
+    await kim.goto(`${basis}/email-bestaetigen/falsch`);
+    await kim.getByRole('heading', { name: 'Link ungültig' }).waitFor();
+    await kim.goto(`${basis}/einstellungen`);
+
     await kim.getByRole('button', { name: 'Abmelden' }).click();
     await kim.getByRole('heading', { name: 'Anmelden' }).waitFor();
-    await kim.getByLabel('E-Mail-Adresse').fill('KIM@example.test');
+    await kim.getByLabel('E-Mail-Adresse').fill('KIM.neu@example.test');
     await kim.getByLabel('Passwort', { exact: true }).fill(passwort);
     await bild(kim, 'anmelden');
     await kim.getByRole('button', { name: 'Anmelden' }).click();

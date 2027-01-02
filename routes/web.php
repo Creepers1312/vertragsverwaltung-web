@@ -4,8 +4,10 @@ use App\Http\Controllers\AnmeldungController;
 use App\Http\Controllers\BenachrichtigungenController;
 use App\Http\Controllers\DokumentController;
 use App\Http\Controllers\EinladungController;
+use App\Http\Controllers\EmailController;
 use App\Http\Controllers\EntscheidungController;
 use App\Http\Controllers\ErweitertController;
+use App\Http\Controllers\GeraetController;
 use App\Http\Controllers\HochladenController;
 use App\Http\Controllers\IconController;
 use App\Http\Controllers\KontoController;
@@ -33,7 +35,11 @@ Route::middleware('guest')->group(function () {
     Route::post('/einladung/{token}', [EinladungController::class, 'annehmen'])->middleware('throttle:zugang');
 });
 
-Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use ($id) {
+// Mit und ohne Anmeldung, der Link kommt per E-Mail
+Route::get('/email-bestaetigen/{token}', [EmailController::class, 'zeigen'])->name('email.zeigen');
+Route::post('/email-bestaetigen/{token}', [EmailController::class, 'bestaetigen'])->middleware('throttle:zugang');
+
+Route::middleware(['auth', 'auth.session', 'geraet', 'haushalt'])->group(function () use ($id) {
     Route::post('/abmelden', [AnmeldungController::class, 'abmelden']);
     Route::get('/', [VertragController::class, 'uebersicht'])->name('uebersicht');
 
@@ -83,6 +89,10 @@ Route::middleware(['auth', 'auth.session', 'haushalt'])->group(function () use (
     Route::get('/einstellungen/haushalt', [PersonenController::class, 'zeigen'])->name('haushalt');
     Route::put('/einstellungen/profil', [KontoController::class, 'profil']);
     Route::put('/einstellungen/passwort', [KontoController::class, 'passwort'])->middleware('throttle:zugang');
+    Route::put('/einstellungen/email', [EmailController::class, 'aendern'])->middleware('throttle:zugang');
+    Route::delete('/einstellungen/email', [EmailController::class, 'abbrechen']);
+    Route::delete('/einstellungen/geraete', [GeraetController::class, 'andereAbmelden']);
+    Route::delete('/einstellungen/geraete/{geraet}', [GeraetController::class, 'abmelden'])->where('geraet', $id);
     Route::get('/einstellungen/zweiter-faktor', [ZweiterFaktorController::class, 'zeigen'])->name('faktor');
     Route::middleware('throttle:zugang')->group(function () {
         Route::post('/einstellungen/zweiter-faktor', [ZweiterFaktorController::class, 'beginnen']);

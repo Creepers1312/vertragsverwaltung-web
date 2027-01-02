@@ -14,17 +14,19 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
 #[Fillable(['name', 'email', 'password', 'darstellung', 'erinnerung_tage', 'erinnerung_kuendigung', 'erinnerung_stunde'])]
-#[Hidden(['password', 'remember_token', 'faktor_geheimnis', 'faktor_ersatz'])]
+#[Hidden(['password', 'remember_token', 'faktor_geheimnis', 'faktor_ersatz', 'email_neu_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    protected $attributes = ['darstellung' => 'dunkel', 'erinnerung_tage' => '[60, 30, 7, 1]', 'erinnerung_kuendigung' => true, 'erinnerung_stunde' => 7, 'faktor_geheimnis' => null, 'faktor_seit' => null, 'faktor_zuletzt' => 0, 'faktor_ersatz' => '[]'];
+    protected $attributes = ['darstellung' => 'dunkel', 'erinnerung_tage' => '[60, 30, 7, 1]', 'erinnerung_kuendigung' => true, 'erinnerung_stunde' => 7, 'faktor_geheimnis' => null, 'faktor_seit' => null, 'faktor_zuletzt' => 0, 'faktor_ersatz' => '[]',
+        'email_neu' => null, 'email_neu_token' => null, 'email_neu_bis' => null];
 
     protected function casts(): array
     {
-        return ['password' => 'hashed', 'erinnerung_tage' => 'array', 'erinnerung_kuendigung' => 'boolean', 'erinnerung_stunde' => 'integer', 'faktor_geheimnis' => 'encrypted', 'faktor_seit' => 'immutable_datetime', 'faktor_ersatz' => 'array'];
+        return ['password' => 'hashed', 'erinnerung_tage' => 'array', 'erinnerung_kuendigung' => 'boolean', 'erinnerung_stunde' => 'integer', 'faktor_geheimnis' => 'encrypted', 'faktor_seit' => 'immutable_datetime', 'faktor_ersatz' => 'array',
+            'email_neu_bis' => 'immutable_datetime'];
     }
 
     /** E-Mail-Adressen immer klein, damit Anmeldung und Eindeutigkeit nicht an der Schreibweise hängen */
@@ -42,6 +44,17 @@ class User extends Authenticatable
     public function mitgliedschaften(): HasMany
     {
         return $this->hasMany(Mitgliedschaft::class);
+    }
+
+    public function geraete(): HasMany
+    {
+        return $this->hasMany(Geraet::class);
+    }
+
+    /** Ein offener Link an eine neue Adresse gilt danach nicht mehr. Speichern muss der Aufrufer. */
+    public function emailWechselVerwerfen(): static
+    {
+        return $this->forceFill(['email_neu' => null, 'email_neu_token' => null, 'email_neu_bis' => null]);
     }
 
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void

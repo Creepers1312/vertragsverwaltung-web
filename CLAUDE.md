@@ -26,7 +26,8 @@
 - **Datenbankrollen:** Migrationen laufen als Eigentümer (`einrichten`), die Anwendung als `<DB_USERNAME>_app` ohne
   Schema-Rechte und ohne `BYPASSRLS` (`app:datenbankrolle` gleicht die Rechte nach jeder Migration ab).
 - **Anmeldung:** Nach einem richtigen Passwort immer `App\Support\Anmeldung::nachPasswort()`, nie `Auth::login()` direkt, sonst entfällt der zweite
-  Faktor. Codes prüft nur `App\Support\ZweiterFaktor`.
+  Faktor. Codes prüft nur `App\Support\ZweiterFaktor`. Jede Anmeldung hat einen Eintrag in `geraete`, geführt nur von `App\Support\Geraete`. Auch
+  „Angemeldet bleiben“ hängt daran, die Spalte `users.remember_token` ist ohne Bedeutung.
 - **Content-Security-Policy** ohne `unsafe-inline`: keine Inline-Skripte, keine `style`-Attribute in Blade, nichts von fremden Servern.
 - **Oberfläche:** Jede Seite beginnt mit `Seitenkopf` (bleibt beim Scrollen stehen), kurze Meldungen zeigt nur `Meldungen.vue` unten im Bild.
   Bis 760 px gilt die Ansicht fürs Smartphone: zuerst per CSS, `mobil` aus `mobil.js` nur, wenn andere Bausteine nötig sind.
