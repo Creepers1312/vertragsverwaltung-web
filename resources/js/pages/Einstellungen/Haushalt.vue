@@ -1,11 +1,10 @@
 <script setup>
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
-import { computed, nextTick, ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import Blatt from '../../Komponenten/Blatt.vue';
+import Einstellungskopf from '../../Komponenten/Einstellungskopf.vue';
 import Feld from '../../Komponenten/Feld.vue';
-import Reiter from '../../Komponenten/Reiter.vue';
 import Rueckfrage from '../../Komponenten/Rueckfrage.vue';
-import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 import Symbolknopf from '../../Komponenten/Symbolknopf.vue';
 import Zeile from '../../Komponenten/Zeile.vue';
 
@@ -13,7 +12,6 @@ const props = defineProps({ personen: Array, einladungen: Array, einladungslink:
 const page = usePage();
 const behalten = { preserveScroll: true };
 const rollen = { verwalter: 'Verwalter', mitglied: 'Mitglied' };
-const verwalter = computed(() => page.props.haushalt.verwalter);
 // Der letzte Verwalter lässt sich weder herabstufen noch entfernen, also gar nicht erst anbieten
 const letzter = (p) => p.rolle === 'verwalter' && props.personen.filter((x) => x.rolle === 'verwalter').length === 1;
 
@@ -60,12 +58,12 @@ const danach = { ...behalten, onFinish: () => (gewaehlt.value = null) };
 <template>
     <Head title="Haushalt und Personen" />
     <div class="schmal">
-        <Seitenkopf titel="Einstellungen"><template #unten><Reiter /></template></Seitenkopf>
+        <Einstellungskopf />
 
         <section class="karte liste">
             <Zeile titel="Name des Haushalts">
                 {{ page.props.haushalt.name }}
-                <template v-if="verwalter" #formular="{ schliessen }">
+                <template #formular="{ schliessen }">
                     <form class="stapel" @submit.prevent="nameSpeichern(schliessen)">
                         <Feld v-model="haushalt.name" label="Name des Haushalts" required maxlength="100" :fehler="haushalt.errors.name" />
                         <div class="reihe">
@@ -81,9 +79,9 @@ const danach = { ...behalten, onFinish: () => (gewaehlt.value = null) };
             <div class="listenkopf">
                 <div>
                     <h2>Personen</h2>
-                    <p class="klein gedaempft">Verwalter dürfen Personen einladen und den Haushalt ändern.</p>
+                    <p class="klein gedaempft">Verwalter sehen zusätzlich den Bereich „Verwaltung“.</p>
                 </div>
-                <button v-if="verwalter && !einladen" type="button" class="knopf haupt" @click="einladenOeffnen">Person einladen</button>
+                <button v-if="!einladen" type="button" class="knopf haupt" @click="einladenOeffnen">Person einladen</button>
             </div>
             <p v-if="page.props.errors.personen" class="fehler listenteil" role="alert">{{ page.props.errors.personen }}</p>
 
@@ -109,9 +107,9 @@ const danach = { ...behalten, onFinish: () => (gewaehlt.value = null) };
             <div v-for="p in personen" :key="p.id" class="person">
                 <div class="wer">
                     <div>{{ p.name }}<span v-if="p.ich" class="gedaempft"> (du)</span></div>
-                    <div v-if="p.email" class="klein gedaempft">{{ p.email }}</div>
+                    <div class="klein gedaempft">{{ p.email }}</div>
                 </div>
-                <div v-if="verwalter && !letzter(p)" class="reihe">
+                <div v-if="!letzter(p)" class="reihe">
                     <span class="marke">{{ rollen[p.rolle] }}</span>
                     <div class="symbole">
                         <Symbolknopf name="bearbeiten" :label="`Rolle von ${p.name} ändern`" aria-haspopup="dialog" @click="oeffnen(p, 'rolle')" />
@@ -131,7 +129,7 @@ const danach = { ...behalten, onFinish: () => (gewaehlt.value = null) };
 
         <Blatt v-if="gewaehlt?.was === 'rolle'" :titel="gewaehlt.name" @schliessen="gewaehlt = null">
             <form class="stapel" @submit.prevent="router.put(`/personen/${gewaehlt.id}`, { rolle }, danach)">
-                <Feld v-model="rolle" label="Rolle" hilfe="Verwalter dürfen Personen einladen und den Haushalt ändern."><option v-for="(text, wert) in rollen" :key="wert" :value="wert">{{ text }}</option></Feld>
+                <Feld v-model="rolle" label="Rolle" hilfe="Verwalter sehen zusätzlich den Bereich „Verwaltung“."><option v-for="(text, wert) in rollen" :key="wert" :value="wert">{{ text }}</option></Feld>
                 <div class="reihe blattfuss">
                     <button type="button" class="knopf" @click="gewaehlt = null">Abbrechen</button>
                     <button class="knopf haupt">Speichern</button>

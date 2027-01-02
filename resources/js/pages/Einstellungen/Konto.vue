@@ -1,8 +1,7 @@
 <script setup>
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import Einstellungskopf from '../../Komponenten/Einstellungskopf.vue';
 import Feld from '../../Komponenten/Feld.vue';
-import Reiter from '../../Komponenten/Reiter.vue';
-import Seitenkopf from '../../Komponenten/Seitenkopf.vue';
 import Zeile from '../../Komponenten/Zeile.vue';
 
 defineProps({ faktor: Object });
@@ -25,7 +24,7 @@ const passwortSpeichern = (schliessen) => passwort.put('/einstellungen/passwort'
 <template>
     <Head title="Mein Konto" />
     <div class="schmal">
-        <Seitenkopf titel="Einstellungen"><template #unten><Reiter /></template></Seitenkopf>
+        <Einstellungskopf />
         <section class="karte liste">
             <Zeile titel="Name" hilfe="So sehen dich die anderen im Haushalt.">
                 {{ page.props.ich.name }}
